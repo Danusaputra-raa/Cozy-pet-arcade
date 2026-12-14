@@ -485,6 +485,21 @@ body.kb-open #arcBack{display:none;}
 .memStage .fc{height:100%; aspect-ratio:auto; min-height:0; touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;}
 
+/* ===== Kotak hasil akhir: di dalam layar utama game atas =====
+   Saat game berakhir, #gameResult tampil menutup/mengganti layar
+   permainan di dalam panggung .arcPlay (bukan lagi di panel info
+   bawah), rapi di dalam kotaknya dan tidak mengganggu full screen.
+   Tombol X panggung tetap terlihat di pojok kanan atas. */
+#arcPlay #gameResult{position:absolute; inset:6px; z-index:4; margin:0;
+  padding:8px 14px; flex-direction:column; justify-content:center;
+  overflow-y:auto; line-height:1.4; font-size:12.5px;
+  box-shadow:0 6px 18px rgba(40,20,60,.35);}
+#arcPlay #gameResult .rkScore{font-size:17px; margin-bottom:2px;}
+#arcPlay #gameResult .big{padding:10px 6px; font-size:14px; margin-top:7px;}
+#arcPlay #gameResult button{padding:8px 6px; font-size:13px;}
+body.result-mode #gameCanvas, body.result-mode .memStage,
+body.result-mode #typeBar{visibility:hidden;}
+
 </style>
 </head>
 <body>
@@ -524,12 +539,12 @@ body.kb-open #arcBack{display:none;}
 <g fill="#ffd166" stroke="#e0a030" stroke-width=".6"><path d="M22 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M238 16 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M88 8 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z"/><path d="M174 10 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z"/></g></svg></div>
       <button class="hbtn" onclick="openSettings()" title="Pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#6b4a36" stroke-width="3.4" stroke-dasharray="3.6 3.6"/><circle cx="12" cy="12" r="6.4" fill="#6b4a36"/><circle cx="12" cy="12" r="2.6" fill="#fff4e0"/></svg></button>
     </div>
-    <div class="screen"><div class="scene"><canvas id="cv" width="200" height="125"></canvas><div class="bubble" id="bubble"></div><div class="clockcap"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="#fff"/><rect x="1.5" y="2.5" width="13" height="4" rx="2" fill="#ff7a6a"/><rect x="4.2" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><rect x="10" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><g fill="#8a6a5a"><rect x="3.6" y="8" width="2" height="2"/><rect x="7" y="8" width="2" height="2"/><rect x="10.4" y="8" width="2" height="2"/><rect x="3.6" y="11" width="2" height="2"/><rect x="7" y="11" width="2" height="2"/></g></svg><span id="clkDay">Hari 1</span><i class="csep"></i><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#fff"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="#8a6a5a" stroke-width="1.4"/><path d="M8 4.2 V8 L10.6 9.6" stroke="#8a6a5a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="clkTime">08:00</span><span id="clkIc">☀️</span></div><div class="arcStage" id="arcStage"><button class="arcX" onclick="closeArcade()" aria-label="Tutup"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6 L18 18 M18 6 L6 18" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg></button><div class="arcCar" id="arcCar"></div><div class="arcPlay" id="arcPlay"><canvas id="gameCanvas" width="300" height="170"></canvas></div></div></div><div class="log" id="log">Halo!</div></div>
+    <div class="screen"><div class="scene"><canvas id="cv" width="200" height="125"></canvas><div class="bubble" id="bubble"></div><div class="clockcap"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="#fff"/><rect x="1.5" y="2.5" width="13" height="4" rx="2" fill="#ff7a6a"/><rect x="4.2" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><rect x="10" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><g fill="#8a6a5a"><rect x="3.6" y="8" width="2" height="2"/><rect x="7" y="8" width="2" height="2"/><rect x="10.4" y="8" width="2" height="2"/><rect x="3.6" y="11" width="2" height="2"/><rect x="7" y="11" width="2" height="2"/></g></svg><span id="clkDay">Hari 1</span><i class="csep"></i><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#fff"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="#8a6a5a" stroke-width="1.4"/><path d="M8 4.2 V8 L10.6 9.6" stroke="#8a6a5a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="clkTime">08:00</span><span id="clkIc">☀️</span></div><div class="arcStage" id="arcStage"><button class="arcX" onclick="closeArcade()" aria-label="Tutup"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6 L18 18 M18 6 L6 18" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg></button><div class="arcCar" id="arcCar"></div><div class="arcPlay" id="arcPlay"><canvas id="gameCanvas" width="300" height="170"></canvas><div id="gameResult" class="result" style="display:none"></div></div></div></div><div class="log" id="log">Halo!</div></div>
     <div class="spanel arcInfo" id="arcInfo" style="display:none"><div class="sptab">ARCADE</div>
       <div class="arcHead"><span class="pill"><i id="icCoin"></i><b id="arcadeCoin">0</b></span><span class="pill"><i id="icBolt"></i><b id="arcadeEnergy">0</b></span><span class="pill" id="sndBtn" onclick="toggleSnd()" style="cursor:pointer"></span><span class="pill" id="gameScore" style="display:none">Skor: 0</span><span class="pill" id="gameTime" style="display:none"></span></div>
       <div class="arcTabs" id="arcTabs"><button class="on" onclick="arcTab('info')">Keterangan</button><button onclick="arcTab('rec')">Riwayat</button></div>
       <div id="arcPaneInfo"><div id="gameTitle"></div><div class="how" id="gameHow"></div><div id="gameMsg"></div></div><div id="arcPaneRec" style="display:none"></div>
-      <div id="gameResult" class="result" style="display:none"></div><p id="arcadeMsg"></p></div>
+      <p id="arcadeMsg"></p></div>
     <div class="spanel">
       <div class="sptab"><svg viewBox="0 0 24 24"><g fill="#fff6e8"><ellipse cx="12" cy="16" rx="5.5" ry="4.6"/><ellipse cx="5.5" cy="10" rx="2.2" ry="2.8"/><ellipse cx="10" cy="5.5" rx="2.2" ry="2.9"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="2.9"/><ellipse cx="18.8" cy="10" rx="2.2" ry="2.8"/></g></svg> Status Pet</div>
       <div class="sprow1"><div class="coinbar" id="coinbar"><span class="cbi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#ffc83d" stroke="#d99a1a" stroke-width="1.8"/><circle cx="12" cy="12" r="7" fill="none" stroke="#e8a826" stroke-width="1.5"/><path d="M12 7.6 l1.4 2.9 3.2 .4 -2.3 2.2 .6 3.2 -2.9 -1.6 -2.9 1.6 .6 -3.2 -2.3 -2.2 3.2 -.4z" fill="#fff3c4"/></svg></span><b id="coin">200</b></div><span class="spstage" id="stage">BAYI - Yuchi</span><span class="lvbadge" id="lvlTop">⭐ Lv <b id="lvl">1</b></span></div>
@@ -4293,6 +4308,8 @@ function stopGame(){
   var h=$('gameHTML'); h.onpointerdown=null; h.onpointerup=null; h.innerHTML='';
   document.body.classList.remove('mem-mode');
   var ms=$('memStage'); if(ms&&ms.parentNode) ms.parentNode.removeChild(ms);
+  document.body.classList.remove('result-mode');
+  var gr=$('gameResult'); if(gr) gr.style.display='none';
 }
 /* ---- riwayat permainan ---- */
 function recOf(id){ if(!s.rec) s.rec={}; var r=s.rec[id]; if(!r){ r=s.rec[id]={plays:0,best:(s.best&&s.best[id])||0,coins:0,wins:0,hist:[]}; } return r; }
@@ -4380,7 +4397,9 @@ function endGame(score,coins){
   sfxKalah(); if(coins>0) setTimeout(sfxKoin,900);
   s.coin+=coins; s.happy=Math.min(100,s.happy+12); s.energy=Math.max(0,s.energy-2);
   say('Main selesai! +'+coins+' Koin'); checkQuest('play'); missionAdd('coins',coins); update(); save();
-  var r=$('gameResult'); r.style.display='block';
+  var hh=$('gameHTML'); if(hh){ hh.onpointerdown=null; hh.onpointerup=null; hh.innerHTML=''; }
+  document.body.classList.add('result-mode');
+  var r=$('gameResult'); r.style.display='flex';
   var recTxt=rk.isBest?'<div class="rkNew">'+itemIcon('_trophy',18)+' Rekor baru!'+(rk.prev?' (sebelumnya '+rk.prev+')':'')+'</div>':'<div class="rkOld">Rekor '+(rk.prev)+' · peringkat #'+rk.rank+' dari '+rk.total+' permainan</div>';
   r.innerHTML='<div class="rkScore">Skor akhir: '+score+'</div>'+recTxt+(won?'<div>'+itemIcon('_star',15)+' MENANG! +'+xpg+' XP</div>':'')+(capped?'<div class="rkWarn">Batas hadiah harian tercapai (hadiah 30%)</div>':'')+'<div>Hadiah: '+itemIcon('_coin',16)+' +'+coins+' koin &nbsp; +12 Senang</div>'
    +'<button class="big" onclick="startMini(\''+G.id+'\')">MAIN LAGI</button><button onclick="openRec(\''+G.id+'\')" style="width:100%;background:#fff;margin-top:6px;border:2px solid var(--line)">'+itemIcon('_trophy',16)+' LIHAT RIWAYAT</button>';
