@@ -499,6 +499,13 @@ body.kb-open #arcBack{display:none;}
 #arcPlay #gameResult button{padding:8px 6px; font-size:13px;}
 body.result-mode #gameCanvas, body.result-mode .memStage,
 body.result-mode #typeBar{visibility:hidden;}
+/* Masa tenggang sesaat setelah game berakhir: ketukan ritme pemain
+   (atau klik susulan dari ketukan yang menyebabkan mati) tidak boleh
+   mengenai MAIN LAGI / LIHAT RIWAYAT / kembali / X yang baru muncul
+   di bawah jari. Kotak hasil tetap tampil sampai pemain sengaja
+   menekan tombolnya setelah tenggang lewat. */
+body.result-guard #gameResult, body.result-guard #arcBack,
+body.result-guard .arcX{pointer-events:none;}
 
 </style>
 </head>
@@ -4309,6 +4316,7 @@ function stopGame(){
   document.body.classList.remove('mem-mode');
   var ms=$('memStage'); if(ms&&ms.parentNode) ms.parentNode.removeChild(ms);
   document.body.classList.remove('result-mode');
+  document.body.classList.remove('result-guard');
   var gr=$('gameResult'); if(gr) gr.style.display='none';
 }
 /* ---- riwayat permainan ---- */
@@ -4384,7 +4392,7 @@ window.closeArcade=function(){ stopGame(); ARC.mode='off'; document.body.classLi
 window.closeGame=function(){ stopGame(); ARC.mode='car'; arcBuild(); arcShow('car'); $('gameResult').style.display='none'; setMsg(''); arcTab('info'); arcSel(ARC.sel); setTimeout(function(){ arcCenter(ARC.sel,false); },20); refreshArcade(); };
 
 function endGame(score,coins){
-  if(G.over) return; G.over=true;
+  if(G.over) return; G.over=true; G.token++;
   if(window.__kbCleanup){ window.__kbCleanup(); var ti=$('typeIn'); if(ti&&ti.blur) ti.blur(); }
   for(var i=0;i<G.timers.length;i++) clearInterval(G.timers[i]); G.timers=[];
   cancelAnimationFrame(G.raf); document.onkeydown=null;
@@ -4399,6 +4407,8 @@ function endGame(score,coins){
   say('Main selesai! +'+coins+' Koin'); checkQuest('play'); missionAdd('coins',coins); update(); save();
   var hh=$('gameHTML'); if(hh){ hh.onpointerdown=null; hh.onpointerup=null; hh.innerHTML=''; }
   document.body.classList.add('result-mode');
+  document.body.classList.add('result-guard');
+  setTimeout(function(){ document.body.classList.remove('result-guard'); },1200);
   var r=$('gameResult'); r.style.display='flex';
   var recTxt=rk.isBest?'<div class="rkNew">'+itemIcon('_trophy',18)+' Rekor baru!'+(rk.prev?' (sebelumnya '+rk.prev+')':'')+'</div>':'<div class="rkOld">Rekor '+(rk.prev)+' · peringkat #'+rk.rank+' dari '+rk.total+' permainan</div>';
   r.innerHTML='<div class="rkScore">Skor akhir: '+score+'</div>'+recTxt+(won?'<div>'+itemIcon('_star',15)+' MENANG! +'+xpg+' XP</div>':'')+(capped?'<div class="rkWarn">Batas hadiah harian tercapai (hadiah 30%)</div>':'')+'<div>Hadiah: '+itemIcon('_coin',16)+' +'+coins+' koin &nbsp; +12 Senang</div>'
