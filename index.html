@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>COZY PET ARCADE</title>
+<meta name="theme-color" content="#f7c9a8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cozy Pet">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <!-- File proyek: index.html (struktur), style.css (tampilan), script.js (logika). Taruh aset di folder assets/ -->
 <style>
 /* =====================================================
@@ -5682,6 +5689,13 @@ function stepHold(dt){
 })();
 (function(){ for(var k in BGSVG) bgSvgLoad(k); })();
 
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
