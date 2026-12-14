@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>COZY PET ARCADE</title>
 <meta name="theme-color" content="#f7c9a8">
 <meta name="mobile-web-app-capable" content="yes">
@@ -441,29 +441,38 @@ body.arcmode .arcStage{display:block;}
 .arcCard b{font-size:13px;} .arcCard .grec{font-size:10px; margin-top:0;}
 .arcCar{padding:0 calc(50% - 66px);}
 
-/* ===== Pecah Balon saat papan ketik HP muncul =====
-   Hanya aktif selama mini game Pecah Balon dan papan ketik terbuka
-   (kelas kb-typing dipasang dari JS memakai visualViewport). */
+/* ===== Pecah Balon: satu kotak di atas (balon di atas, kolom ketik
+   di bawahnya, masih satu kotak .scene yang sama) =====
+   Hanya di HP/tablet (pointer kasar) selama mini game Pecah Balon:
+   kelas type-mode dipasang JS, kolom ketik dipindah ke #typeBar di
+   dalam kotak permainan. Saat kolom fokus (papan ketik muncul)
+   kelas kb-open menyembunyikan header/nav dan memadatkan panel info,
+   dan tinggi kotak dibatasi ruang yang tersisa di atas papan ketik
+   (--typeStageH dari visualViewport, cadangan 100dvh), jadi seluruh
+   kotak tetap terlihat utuh. Tanpa position:fixed. */
 #typeIn{font-size:16px;}
-body.kb-typing{overflow:hidden; padding:4px 6px;}
-body.kb-typing .hdr, body.kb-typing .nav, body.kb-typing .diaryrow{display:none;}
-body.kb-typing .gb{padding:6px 8px 8px;}
-body.kb-typing .screen{margin:2px 0 4px;}
-body.kb-typing .scene{height:var(--kbStageH,190px); transition:height .25s ease;}
-body.kb-typing canvas#cv{height:100%;}
-body.kb-typing .screen .log{display:none;}
-body.kb-typing .arcPlay{padding:4px;}
-body.kb-typing .arcPlay #gameCanvas{width:auto; height:100%; max-width:100%; max-height:100%; transition:height .25s ease;}
-body.kb-typing #arcInfo{margin:4px 2px 6px; padding:8px 10px;}
-body.kb-typing #arcInfo .sptab, body.kb-typing #arcInfo .arcTabs,
-body.kb-typing #arcInfo #gameTitle, body.kb-typing #arcInfo .how{display:none;}
-body.kb-typing #arcInfo .arcHead{margin-bottom:2px;}
-body.kb-typing #gameMsg{margin-top:2px; min-height:14px;}
-body.kb-typing #arcCtl{position:fixed; left:8px; right:8px; z-index:60;
-  bottom:calc(var(--kbBottom,0px) + 6px); margin:0; padding:6px;
-  transition:bottom .25s ease;}
-body.kb-typing #arcBack{display:none;}
-body.kb-typing #typeIn{padding:10px;}
+body.type-mode .scene{height:var(--typeStageH,262px);
+  max-height:calc(100dvh - 118px); transition:height .25s ease;}
+body.type-mode .arcPlay{flex-direction:column; align-items:stretch;
+  justify-content:flex-start; padding:0;}
+body.type-mode .arcPlay #gameCanvas{flex:1 1 auto; min-height:0;
+  width:auto; height:calc(100% - 56px); max-width:100%;
+  margin:0 auto; margin-bottom:0; transition:height .25s ease;}
+body.type-mode #typeBar{flex:0 0 56px; display:flex; align-items:center;
+  padding:6px 8px; background:#fff3df; border-top:3px solid #fff;}
+body.type-mode #typeBar #typeIn{flex:1; padding:10px; margin:0;}
+body.kb-open{overflow:hidden; padding:4px 6px;}
+body.kb-open .hdr, body.kb-open .nav, body.kb-open .diaryrow{display:none;}
+body.kb-open .gb{padding:6px 8px 8px;}
+body.kb-open .screen{margin:2px 0 4px;}
+body.kb-open canvas#cv{height:100%;}
+body.kb-open .screen .log{display:none;}
+body.kb-open #arcInfo{margin:4px 2px 6px; padding:8px 10px;}
+body.kb-open #arcInfo .sptab, body.kb-open #arcInfo .arcTabs,
+body.kb-open #arcInfo #gameTitle, body.kb-open #arcInfo .how{display:none;}
+body.kb-open #arcInfo .arcHead{margin-bottom:2px;}
+body.kb-open #gameMsg{margin-top:2px; min-height:14px;}
+body.kb-open #arcBack{display:none;}
 
 </style>
 </head>
@@ -4704,47 +4713,58 @@ function balloonImg(word,col,type){
   if(type==='gold'){ x.fillStyle='#ffffff'; x.fillRect(Math.round(cx+rx*0.6),Math.round(cy-ry*0.6),2,2); }
   im={cv:cv,wd:wd,h:h}; BALC[k]=im; return im;
 }
-/* Tata letak Pecah Balon saat papan ketik HP muncul: area balon
-   mengecil di atas, kolom ketik menempel di atas papan ketik.
-   Memakai visualViewport; tanpa itu (desktop lama) tidak berubah. */
+/* Tata letak Pecah Balon di HP: balon dan kolom ketik satu kotak di
+   atas layar. Kolom ketik dipindah ke #typeBar di dalam kotak
+   permainan (.arcPlay di dalam .scene), di bawah area balon.
+   Kotak aktif sejak mini game mulai (type-mode) dan memadat sejak
+   kolom fokus (kb-open), tanpa menunggu terdeteksinya penyusutan
+   visualViewport dan tanpa position:fixed, jadi tidak bergantung
+   pada baseline/offset yang bisa meleset di PWA terpasang. Tinggi
+   kotak dibatasi ruang tersisa di atas papan ketik dari
+   visualViewport (cadangan CSS 100dvh + interactive-widget).
+   Desktop (pointer halus): tidak berubah sama sekali. */
 function kbTypingLayout(inp,ok){
-  var vv=window.visualViewport, body=document.body;
-  if(!vv||!body||!body.classList) return function(){};
+  var body=document.body;
+  if(!body||!body.classList) return function(){};
   if(window.matchMedia&&!window.matchMedia('(pointer:coarse)').matches) return function(){};
-  var baseH=vv.height, baseW=vv.width, on=false, dead=false;
+  var play=$('arcPlay'); if(!play) return function(){};
+  var vv=window.visualViewport||null, dead=false;
+  var bar=document.createElement('div'); bar.id='typeBar';
+  bar.appendChild(inp); play.appendChild(bar);
+  body.classList.add('type-mode');
+  function normalH(){
+    var w=play.clientWidth||300;
+    return Math.round(Math.min(w,400)*170/300)+56;
+  }
   function apply(){
     if(dead) return;
     if(ok&&!ok()){ cleanup(); return; }
     var focused=(document.activeElement===inp);
-    if(vv.width!==baseW&&!on){ baseW=vv.width; baseH=vv.height; }
-    if(!focused&&vv.height>baseH) baseH=vv.height;
-    var kbH=baseH-vv.height;
-    if(focused&&kbH>120){
-      var bottom=Math.max(0,window.innerHeight-(vv.offsetTop||0)-vv.height);
-      var stage=Math.max(120,Math.round(vv.height*0.46));
-      body.style.setProperty('--kbBottom',bottom+'px');
-      body.style.setProperty('--kbStageH',stage+'px');
-      if(!on){ on=true; body.classList.add('kb-typing'); }
+    var avail=vv?vv.height:window.innerHeight;
+    var h=normalH();
+    if(focused){
+      body.classList.add('kb-open');
+      h=Math.max(190,Math.min(h,Math.round(avail)-118));
       if(window.scrollY) window.scrollTo(0,0);
-    } else if(on){
-      on=false; body.classList.remove('kb-typing');
-      body.style.removeProperty('--kbBottom');
-      body.style.removeProperty('--kbStageH');
+    } else {
+      body.classList.remove('kb-open');
     }
+    body.style.setProperty('--typeStageH',h+'px');
   }
   function cleanup(){
     if(dead) return; dead=true;
-    vv.removeEventListener('resize',apply);
-    vv.removeEventListener('scroll',apply);
+    if(vv){ vv.removeEventListener('resize',apply); vv.removeEventListener('scroll',apply); }
+    window.removeEventListener('resize',apply);
     inp.removeEventListener('focus',apply);
     inp.removeEventListener('blur',apply);
-    if(on){ on=false; body.classList.remove('kb-typing'); }
-    body.style.removeProperty('--kbBottom');
-    body.style.removeProperty('--kbStageH');
+    if(bar.parentNode) bar.parentNode.removeChild(bar);
+    body.classList.remove('type-mode');
+    body.classList.remove('kb-open');
+    body.style.removeProperty('--typeStageH');
     if(window.__kbCleanup===cleanup) window.__kbCleanup=null;
   }
-  vv.addEventListener('resize',apply);
-  vv.addEventListener('scroll',apply);
+  if(vv){ vv.addEventListener('resize',apply); vv.addEventListener('scroll',apply); }
+  window.addEventListener('resize',apply);
   inp.addEventListener('focus',apply);
   inp.addEventListener('blur',apply);
   window.__kbCleanup=cleanup;

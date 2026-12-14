@@ -2,7 +2,7 @@
    kunjungan pertama, update tetap sampai ke pemain. */
 "use strict";
 
-const CACHE = "cozy-pet-arcade-v4";
+const CACHE = "cozy-pet-arcade-v5";
 const PRECACHE = [
   "./",
   "index.html",
@@ -39,17 +39,16 @@ self.addEventListener("fetch", event => {
     url.pathname.endsWith("/index.html");
 
   if (isPage) {
-    /* Stale-while-revalidate: tampilkan versi cache secepatnya,
-       ambil versi terbaru di latar untuk kunjungan berikutnya. */
+    /* Network-first: versi terbaru langsung dipakai saat online
+       (perbaikan tidak tertunda satu kunjungan), cache hanya
+       cadangan saat offline. */
     event.respondWith(
       caches.open(CACHE).then(cache =>
-        cache.match("index.html").then(cached => {
-          const network = fetch(req).then(res => {
-            if (res && res.ok) cache.put("index.html", res.clone());
-            return res;
-          }).catch(() => cached);
-          return cached || network;
-        }))
+        fetch(req).then(res => {
+          if (res && res.ok) cache.put("index.html", res.clone());
+          return res;
+        }).catch(() => cache.match("index.html"))
+      )
     );
     return;
   }
