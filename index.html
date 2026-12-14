@@ -441,6 +441,30 @@ body.arcmode .arcStage{display:block;}
 .arcCard b{font-size:13px;} .arcCard .grec{font-size:10px; margin-top:0;}
 .arcCar{padding:0 calc(50% - 66px);}
 
+/* ===== Pecah Balon saat papan ketik HP muncul =====
+   Hanya aktif selama mini game Pecah Balon dan papan ketik terbuka
+   (kelas kb-typing dipasang dari JS memakai visualViewport). */
+#typeIn{font-size:16px;}
+body.kb-typing{overflow:hidden; padding:4px 6px;}
+body.kb-typing .hdr, body.kb-typing .nav, body.kb-typing .diaryrow{display:none;}
+body.kb-typing .gb{padding:6px 8px 8px;}
+body.kb-typing .screen{margin:2px 0 4px;}
+body.kb-typing .scene{height:var(--kbStageH,190px); transition:height .25s ease;}
+body.kb-typing canvas#cv{height:100%;}
+body.kb-typing .screen .log{display:none;}
+body.kb-typing .arcPlay{padding:4px;}
+body.kb-typing .arcPlay #gameCanvas{width:auto; height:100%; max-width:100%; max-height:100%; transition:height .25s ease;}
+body.kb-typing #arcInfo{margin:4px 2px 6px; padding:8px 10px;}
+body.kb-typing #arcInfo .sptab, body.kb-typing #arcInfo .arcTabs,
+body.kb-typing #arcInfo #gameTitle, body.kb-typing #arcInfo .how{display:none;}
+body.kb-typing #arcInfo .arcHead{margin-bottom:2px;}
+body.kb-typing #gameMsg{margin-top:2px; min-height:14px;}
+body.kb-typing #arcCtl{position:fixed; left:8px; right:8px; z-index:60;
+  bottom:calc(var(--kbBottom,0px) + 6px); margin:0; padding:6px;
+  transition:bottom .25s ease;}
+body.kb-typing #arcBack{display:none;}
+body.kb-typing #typeIn{padding:10px;}
+
 </style>
 </head>
 <body>
@@ -4241,6 +4265,7 @@ function loopRun(ok,fn){
 }
 function skyLayer(cols,h){ var cv=document.createElement('canvas'); cv.width=AW; cv.height=h||AH; var x=cv.getContext('2d'), n=cols.length, bh=Math.ceil(cv.height/n); for(var i=0;i<n;i++){ x.fillStyle=cols[i]; x.fillRect(0,i*bh,AW,bh); } return cv; }
 function stopGame(){
+  if(window.__kbCleanup) window.__kbCleanup();
   G.token++; G.over=true;
   for(var i=0;i<G.timers.length;i++) clearInterval(G.timers[i]); G.timers=[];
   cancelAnimationFrame(G.raf); document.onkeydown=null;
@@ -4321,6 +4346,7 @@ window.closeGame=function(){ stopGame(); ARC.mode='car'; arcBuild(); arcShow('ca
 
 function endGame(score,coins){
   if(G.over) return; G.over=true;
+  if(window.__kbCleanup){ window.__kbCleanup(); var ti=$('typeIn'); if(ti&&ti.blur) ti.blur(); }
   for(var i=0;i<G.timers.length;i++) clearInterval(G.timers[i]); G.timers=[];
   cancelAnimationFrame(G.raf); document.onkeydown=null;
   coins=Math.max(0,Math.min(30,Math.round(coins))); if(persOf()==='aktif') coins=Math.min(30,Math.round(coins*1.1));
@@ -4678,6 +4704,53 @@ function balloonImg(word,col,type){
   if(type==='gold'){ x.fillStyle='#ffffff'; x.fillRect(Math.round(cx+rx*0.6),Math.round(cy-ry*0.6),2,2); }
   im={cv:cv,wd:wd,h:h}; BALC[k]=im; return im;
 }
+/* Tata letak Pecah Balon saat papan ketik HP muncul: area balon
+   mengecil di atas, kolom ketik menempel di atas papan ketik.
+   Memakai visualViewport; tanpa itu (desktop lama) tidak berubah. */
+function kbTypingLayout(inp,ok){
+  var vv=window.visualViewport, body=document.body;
+  if(!vv||!body||!body.classList) return function(){};
+  if(window.matchMedia&&!window.matchMedia('(pointer:coarse)').matches) return function(){};
+  var baseH=vv.height, baseW=vv.width, on=false, dead=false;
+  function apply(){
+    if(dead) return;
+    if(ok&&!ok()){ cleanup(); return; }
+    var focused=(document.activeElement===inp);
+    if(vv.width!==baseW&&!on){ baseW=vv.width; baseH=vv.height; }
+    if(!focused&&vv.height>baseH) baseH=vv.height;
+    var kbH=baseH-vv.height;
+    if(focused&&kbH>120){
+      var bottom=Math.max(0,window.innerHeight-(vv.offsetTop||0)-vv.height);
+      var stage=Math.max(120,Math.round(vv.height*0.46));
+      body.style.setProperty('--kbBottom',bottom+'px');
+      body.style.setProperty('--kbStageH',stage+'px');
+      if(!on){ on=true; body.classList.add('kb-typing'); }
+      if(window.scrollY) window.scrollTo(0,0);
+    } else if(on){
+      on=false; body.classList.remove('kb-typing');
+      body.style.removeProperty('--kbBottom');
+      body.style.removeProperty('--kbStageH');
+    }
+  }
+  function cleanup(){
+    if(dead) return; dead=true;
+    vv.removeEventListener('resize',apply);
+    vv.removeEventListener('scroll',apply);
+    inp.removeEventListener('focus',apply);
+    inp.removeEventListener('blur',apply);
+    if(on){ on=false; body.classList.remove('kb-typing'); }
+    body.style.removeProperty('--kbBottom');
+    body.style.removeProperty('--kbStageH');
+    if(window.__kbCleanup===cleanup) window.__kbCleanup=null;
+  }
+  vv.addEventListener('resize',apply);
+  vv.addEventListener('scroll',apply);
+  inp.addEventListener('focus',apply);
+  inp.addEventListener('blur',apply);
+  window.__kbCleanup=cleanup;
+  apply();
+  return cleanup;
+}
 GFN.typing=function(ok){
   var o=aCanvas(), cv=o.cv, c=o.c, bl=[], lives=3, sc=0, combo=0, spawn=0, typed='', pts=[], pops=[], gt=0, frz=0, flash=0, fcol='', pop0=0;
   var cols=['#ff8ab0','#7ec8ff','#ffb27a','#9be08a','#c9b8ff','#ffd0a0'];
@@ -4685,7 +4758,8 @@ GFN.typing=function(ok){
   var bg=skyLayer(['#ffb6c9','#ffc4cc','#ffd2c8','#ffe0c4','#ffeac4','#fff3d0'],170);
   H.innerHTML='<input id="typeIn" placeholder="ketik kata di balon..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">';
   setLives(3,3); setMsg('');
-  var inp=$('typeIn'); inp.focus();
+  var inp=$('typeIn'); kbTypingLayout(inp,ok);
+  try{ inp.focus({preventScroll:true}); }catch(e){ inp.focus(); }
   function mult(){ return Math.min(3,1+Math.floor(combo/6)); }
   function burst(b){ puff(pts,b.x,b.y,b.col,10,3.6); }
   function popB(i){
