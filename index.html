@@ -4729,20 +4729,20 @@ GFN.ttt=function(ok){
   function bestFor(turn){ var e=[],i; for(i=0;i<9;i++) if(!b[i]) e.push(i); var bv=turn==='X'?-2:2, bm=e[0]; for(var k=0;k<e.length;k++){ b[e[k]]=turn; var v=mm(b,turn==='X'?'O':'X'); b[e[k]]=''; if(turn==='X'?v>bv:v<bv){ bv=v; bm=e[k]; } } return bm; }
   function aiMove(){ var e=[],i; for(i=0;i<9;i++) if(!b[i]) e.push(i); var err=Math.max(0.04,0.32-wins*0.04); if(Math.random()<err) return e[rnd(e.length)]; return bestFor('X'); }
   function place(i,who){ b[i]=who; born[i]=0; }
-  function reset(){ b=['','','','','','','','','']; born=[]; busy=false; hl=null; btn.style.display='none'; setMsg('Ronde '+round+' · kamu jalan duluan'); }
+  function reset(){ b=['','','','','','','','','']; born=[]; busy=false; hl=null; btn.style.visibility='hidden'; setMsg('Ronde '+round+' · kamu jalan duluan'); }
   function endRound(r){
     busy=true; hl=winLine(b);
     if(r==='O'){ wins++; setScore(wins); beep(880,150,'triangle'); setMsg('Kamu menang ronde ini!'); if(wins%3===0&&lives<3){ lives++; setLives(lives,3); setMsg('Menang 3x! Nyawa bertambah'); } }
     else if(r==='X'){ lives--; setLives(lives,3); beep(160,250,'sawtooth'); setMsg('AI menang ronde ini... -1 nyawa'); }
     else setMsg('Seri! Tekan tombol untuk lanjut');
-    setTimeout(function(){ if(!ok()) return; if(lives<=0){ endGame(wins,wins*4); return; } round++; btn.innerText='RONDE BERIKUTNYA'; btn.style.display='block'; },1200);
+    setTimeout(function(){ if(!ok()) return; if(lives<=0){ endGame(wins,wins*4); return; } round++; btn.innerText='RONDE BERIKUTNYA'; btn.style.visibility='visible'; },1200);
   }
   function play(i){
     if(!ok()||!started||busy||b[i]) return; place(i,'O'); beep(520,50,'sine'); var r=res(b); if(r){ endRound(r); return; }
     busy=true; setMsg('AI berpikir...');
     setTimeout(function(){ if(!ok()) return; var m=aiMove(); place(m,'X'); busy=false; setMsg(''); var r2=res(b); if(r2) endRound(r2); },450);
   }
-  btn.onpointerdown=function(e){ e.preventDefault(); if(!ok()) return; started=true; reset(); };
+  btn.onclick=function(e){ e.preventDefault(); if(!ok()) return; started=true; reset(); };
   cv.onpointerdown=function(e){ var p=aPt(e,cv), cx=Math.floor((p.x-BX)/CS), cy=Math.floor((p.y-BY)/CS); if(cx>=0&&cy>=0&&cx<3&&cy<3) play(cy*3+cx); };
   setLives(lives,3); setScore(0); setMsg('Tekan MULAI untuk bermain!');
   function mark(i,who,scale){
