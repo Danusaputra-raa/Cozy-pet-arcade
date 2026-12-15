@@ -527,7 +527,6 @@ body.result-guard .arcX{pointer-events:none;}
 #tutNext:active{transform:translateY(2px); box-shadow:0 2px 0 #c45f22;}
 .tutIn.tut-swap{opacity:0; transform:translateY(7px);}
 @media (prefers-reduced-motion: reduce){ .tutCard,.tutCard.tut-anim,.tutIn,#tutRing{transition:none !important;} }
-#goalChip{display:inline-block; background:#fff1de; border:1.5px solid #f3c48f; color:#a35a24; border-radius:999px; padding:1px 9px; font-weight:800;}
 </style>
 </head>
 <body>
@@ -597,7 +596,7 @@ body.result-guard .arcX{pointer-events:none;}
       <button class="nb" onclick="navMark(this);openMisi()"><svg viewBox="0 0 40 40"><path d="M10 5 H31 Q34 5 34 8 V31 Q34 35 30 35 H12 Q8 35 8 31 V8 Q8 5 10 5Z" fill="#fff6e6" stroke="#6b4a36" stroke-width="2"/><path d="M8 8 Q8 5 11 5" fill="none" stroke="#6b4a36" stroke-width="2"/><g stroke="#6b4a36" stroke-width="1.8" stroke-linecap="round"><path d="M19 13 H28 M19 20 H28 M19 27 H28"/></g><g fill="none" stroke="#f08a3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13 l1.6 1.8 2.6 -3.2"/><path d="M12 20 l1.6 1.8 2.6 -3.2"/><path d="M12 27 l1.6 1.8 2.6 -3.2"/></g></svg><span>Misi</span><i class="bd" id="bdMisi"></i></button>
       <button class="nb" onclick="navMark(this);openTour()"><svg viewBox="0 0 40 40"><path d="M4 14 L14 10 L26 14 L36 10 V31 L26 35 L14 31 L4 35Z" fill="#fff4de" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round"/><path d="M14 10 V31 M26 14 V35" stroke="#6b4a36" stroke-width="1.6"/><path d="M28 3.5 a6.2 6.2 0 0 1 6.2 6.2 c0 4.6 -6.2 10.3 -6.2 10.3 s-6.2 -5.7 -6.2 -10.3 a6.2 6.2 0 0 1 6.2 -6.2z" fill="#4fb264" stroke="#2f7a45" stroke-width="1.8"/><circle cx="28" cy="9.7" r="2.3" fill="#fff"/></svg><span>Tour</span></button>
     </div>
-    <div class="diaryrow">🐾 <span id="diary">Diary Hari 1</span> <span id="goalChip"></span> 🐾</div>
+    <div class="diaryrow">🐾 <span id="goalChip">Diary: Hari 1</span> 🐾</div>
     <span id="clock" style="display:none"></span>
   </div>
 </div>
@@ -3023,7 +3022,7 @@ function update(){
   var hh=Math.floor(s.minute/60), mm=s.minute%60; setTxt('clkDay','Hari '+pd); setTxt('clkTime',(hh<10?'0'+hh:hh)+':'+(mm<10?'0'+mm:mm)); setTxt('clkIc',((hh>=6&&hh<18)?'☀️':'🌙'));
   var ne=nextEvoLv();
   setTxt('moodline','Sifat: '+persLabel()+(ne?' · Evolusi di Lv '+ne:' · Wujud akhir'));
-  var sn=STAGE_NAME[stg].toLowerCase(); if(typeof tutGoal==='function') tutGoal(); setTxt('diary','Diary: Hari '+pd+' · '+s.name+' · Lv '+s.level+' · '+sn.charAt(0).toUpperCase()+sn.slice(1)); drawAvatar();
+  var sn=STAGE_NAME[stg].toLowerCase(); sn=sn.charAt(0).toUpperCase()+sn.slice(1); var en=(typeof LANG!=='undefined'&&LANG==='en'); var snEn={BAYI:'Baby',ANAK:'Child',REMAJA:'Teen',MUDA:'Young Adult',DEWASA:'Adult',TUA:'Senior'}[stg]||sn; setTxt('goalChip',en?('Diary: Day '+pd+' · '+s.name+' · Lv '+s.level+' · '+snEn):('Diary: Hari '+pd+' · '+s.name+' · Lv '+s.level+' · '+sn)); drawAvatar();
   if(s.level>=MAXLV){ setTxt('evoLabel','⭐ Lv 100 MAX'); setW('b-evo',100); setTxt('evoTime','MAX'); }
   else { var need=xpNeed(s.level); setTxt('evoLabel','⭐ Lv '+s.level); setW('b-evo',Math.min(100,s.xp/need*100)); setTxt('evoTime',Math.floor(s.xp)+'/'+need+' XP'); }
   renderBadges();
@@ -5989,7 +5988,6 @@ var TUT_STEPS=[
 ];
 function tutActive(){ return !!(s&&s.tut&&!s.tut.done); }
 function tutText(st){ var t=(typeof LANG!=='undefined'&&LANG==='en')?st.en:st.id; return t.replace(/\{n\}/g,s?s.name:''); }
-function tutGoal(){ var g=document.getElementById('goalChip'); if(g&&s) g.innerText=(typeof LANG!=='undefined'&&LANG==='en')?('🎯 Goal: care for '+s.name+' · Lv '+s.level):('🎯 Tujuan: rawat '+s.name+' · Lv '+s.level); }
 
 var tutCardTop=null, tutRingHoldUntil=0, tutShownStep=-1, tutLastAdvance=0, tutCleanT=0, tutAnimUntil=0;
 function tutReduced(){ return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -6081,7 +6079,6 @@ function tutShow(){
   document.getElementById('tutNext').style.display=(st.ev==='next')?'':'none';
   var av=document.getElementById('tutAv');
   try{ var src=document.getElementById('pav'); if(av&&src) av.getContext('2d').drawImage(src,0,0); }catch(e){}
-  tutGoal();
   try{
     var focusEl=(i===9)?document.getElementById('arcNav'):(st.tgt&&st.tgt());
     if(focusEl&&focusEl.getBoundingClientRect){ var fr=focusEl.getBoundingClientRect();
@@ -6132,7 +6129,7 @@ function tutStart(fresh){
   if(!s) return;
   if(fresh) s.tut={step:0,done:false};
   else if(!s.tut) s.tut={step:12,done:true};
-  tutGoal(); tutShow();
+  tutShow();
 }
 document.addEventListener('click',function(e){
   if(!tutActive()) return;
