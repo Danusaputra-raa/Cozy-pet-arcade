@@ -507,6 +507,25 @@ body.result-mode #typeBar{visibility:hidden;}
 body.result-guard #gameResult, body.result-guard #arcBack,
 body.result-guard .arcX{pointer-events:none;}
 
+
+/* ===== Tutorial buku harian ===== */
+#tut{position:fixed; inset:0; z-index:400; display:none; background:rgba(74,58,74,.45); pointer-events:none;}
+#tutRing{position:fixed; z-index:401; display:none; border:3px solid #7CFC9A; border-radius:16px; box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 18px rgba(124,252,154,.9); pointer-events:none; transition:all .25s ease;}
+#tut.tut-up .tutCard{bottom:calc(188px + env(safe-area-inset-bottom));}
+.tutCard{transition:bottom .25s ease; pointer-events:auto; position:absolute; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); max-width:430px; margin:0 auto; background:linear-gradient(180deg,#fffaf0,#fff3df); border-radius:18px; box-shadow:0 18px 40px rgba(60,30,10,.35); overflow:hidden; font-family:inherit;}
+.tutCard:before{content:''; position:absolute; left:0; top:0; bottom:0; width:14px; background:linear-gradient(180deg,#ff9a5c,#f0762e);}
+.tutTape{position:absolute; top:-10px; left:64px; width:92px; height:24px; background:rgba(255,205,120,.85); transform:rotate(-3deg); border-radius:3px; box-shadow:0 2px 5px rgba(60,30,10,.15); z-index:2;}
+.tutIn{position:relative; padding:16px 16px 12px 28px; background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(214,178,140,.45) 27px 28px);}
+.tutHead{display:flex; align-items:center; gap:10px; margin-bottom:4px;}
+#tutAv{width:44px; height:44px; border-radius:50%; background:#ffe9d2; border:2px solid #f3c48f; image-rendering:pixelated;}
+.tutDay{font-weight:900; color:#e8793a; font-size:17px; line-height:1.1;}
+.tutPage{font-size:11.5px; color:#a07a5c; font-weight:700;}
+#tutTx{min-height:56px; font-size:15.5px; line-height:28px; color:#5a4030; font-weight:700;}
+.tutFoot{display:flex; align-items:center; justify-content:space-between; margin-top:6px;}
+#tutSkip{background:none; border:none; color:#a07a5c; font-size:13px; font-weight:700; text-decoration:underline; padding:8px 2px; cursor:pointer; font-family:inherit;}
+#tutNext{background:linear-gradient(180deg,#ffa04d,#f0762e); color:#fff; border:none; border-radius:999px; padding:11px 26px; font-size:15px; font-weight:900; letter-spacing:.6px; box-shadow:0 4px 0 #c45f22; cursor:pointer; font-family:inherit;}
+#tutNext:active{transform:translateY(2px); box-shadow:0 2px 0 #c45f22;}
+#goalChip{display:inline-block; background:#fff1de; border:1.5px solid #f3c48f; color:#a35a24; border-radius:999px; padding:1px 9px; font-weight:800;}
 </style>
 </head>
 <body>
@@ -576,11 +595,21 @@ body.result-guard .arcX{pointer-events:none;}
       <button class="nb" onclick="navMark(this);openMisi()"><svg viewBox="0 0 40 40"><path d="M10 5 H31 Q34 5 34 8 V31 Q34 35 30 35 H12 Q8 35 8 31 V8 Q8 5 10 5Z" fill="#fff6e6" stroke="#6b4a36" stroke-width="2"/><path d="M8 8 Q8 5 11 5" fill="none" stroke="#6b4a36" stroke-width="2"/><g stroke="#6b4a36" stroke-width="1.8" stroke-linecap="round"><path d="M19 13 H28 M19 20 H28 M19 27 H28"/></g><g fill="none" stroke="#f08a3a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13 l1.6 1.8 2.6 -3.2"/><path d="M12 20 l1.6 1.8 2.6 -3.2"/><path d="M12 27 l1.6 1.8 2.6 -3.2"/></g></svg><span>Misi</span><i class="bd" id="bdMisi"></i></button>
       <button class="nb" onclick="navMark(this);openTour()"><svg viewBox="0 0 40 40"><path d="M4 14 L14 10 L26 14 L36 10 V31 L26 35 L14 31 L4 35Z" fill="#fff4de" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round"/><path d="M14 10 V31 M26 14 V35" stroke="#6b4a36" stroke-width="1.6"/><path d="M28 3.5 a6.2 6.2 0 0 1 6.2 6.2 c0 4.6 -6.2 10.3 -6.2 10.3 s-6.2 -5.7 -6.2 -10.3 a6.2 6.2 0 0 1 6.2 -6.2z" fill="#4fb264" stroke="#2f7a45" stroke-width="1.8"/><circle cx="28" cy="9.7" r="2.3" fill="#fff"/></svg><span>Tour</span></button>
     </div>
-    <div class="diaryrow">🐾 <span id="diary">Diary Hari 1</span> 🐾</div>
+    <div class="diaryrow">🐾 <span id="diary">Diary Hari 1</span> <span id="goalChip"></span> 🐾</div>
     <span id="clock" style="display:none"></span>
   </div>
 </div>
 
+
+<div id="tut" style="display:none"><div id="tutRing"></div>
+  <div class="tutCard"><div class="tutTape"></div><div class="tutIn">
+    <div class="tutHead"><canvas id="tutAv" width="54" height="54"></canvas>
+      <div><div class="tutDay" id="tutDay">Hari 1</div><div class="tutPage" id="tutPage">Halaman 1 / 12</div></div></div>
+    <div id="tutTx"></div>
+    <div class="tutFoot"><button id="tutSkip" onclick="tutSkip()">Lewati tutorial</button>
+    <button id="tutNext" onclick="tutNext()">LANJUT</button></div>
+  </div></div>
+</div>
 <!-- MENU MAKAN / SNACK / TOKO / LOBI -->
 <div class="overlay" id="overlay"><div class="pop"><div class="xwrap"><button class="xclose" onclick="closeMenu()" aria-label="Tutup"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6 L18 18 M18 6 L6 18" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg></button></div><h3 id="popTitle">PILIH</h3><div id="popList"></div></div></div>
 
@@ -2954,7 +2983,7 @@ window.startGame=function(){
   s={species:chosen,name:nm,hunger:82,happy:78,energy:85,clean:82,health:100,coin:200,level:1,xp:0,xpCurve:2,pers:{},persSeen:'normal',crit:[],cout:[],eggs:[],crSeq:1,visit:null,day:1,minute:480,bornAt:Date.now(),stageSeen:'BAYI',inv:{nasi:3,biskuit:2,obat_dasar:1},own:{},equip:{},bg:'taman',out:[],sleeping:false,lightsOff:false,trough:{p:0},poops:[],digest:0,wantPoop:false,realtime:PREF_RT,best:{},eating:0,missions:null,weekly:null};
   rollMissions();
   $('selectScreen').style.display='none'; $('titleScreen').style.display='none'; titleStop(); try{ document.body.classList.add('ingame'); }catch(e){} $('gameScreen').style.display='block';
-  petX=100; initWorld(); pickBehavior(); say('Halo! Aku '+nm+'!'); petSay('Halo! Aku '+nm+'! Mohon bantuannya ya 💖',4500,2); update(); save(); startLoop();
+  petX=100; initWorld(); pickBehavior(); say('Halo! Aku '+nm+'!'); petSay('Halo! Aku '+nm+'! Mohon bantuannya ya 💖',4500,2); update(); save(); startLoop(); tutStart(true);
 };
 window.continueGame=function(n){
   if(n) currentSlot=n; var d=loadSave(); if(!d) return; s=d; s.eating=0; if(!s.inv) s.inv={};
@@ -2962,7 +2991,7 @@ window.continueGame=function(n){
   migrate(); s.stageSeen=levelStage(); catchUp();
   rollMissions();
   $('selectScreen').style.display='none'; $('titleScreen').style.display='none'; titleStop(); try{ document.body.classList.add('ingame'); }catch(e){} $('gameScreen').style.display='block';
-  petX=100; initWorld(); pickBehavior(); say(catchMsg||('Selamat datang kembali, '+s.name+' kangen kamu!')); petSay('Akhirnya kamu datang! 🥰',4000,2); update(); save(); startLoop();
+  petX=100; initWorld(); pickBehavior(); say(catchMsg||('Selamat datang kembali, '+s.name+' kangen kamu!')); petSay('Akhirnya kamu datang! 🥰',4000,2); update(); save(); startLoop(); tutStart(false);
 };
 var HEADC={BAYI:42,ANAK:30,REMAJA:23,MUDA:21,DEWASA:21,TUA:24};
 function drawAvatar(){
@@ -2992,7 +3021,7 @@ function update(){
   var hh=Math.floor(s.minute/60), mm=s.minute%60; setTxt('clkDay','Hari '+pd); setTxt('clkTime',(hh<10?'0'+hh:hh)+':'+(mm<10?'0'+mm:mm)); setTxt('clkIc',((hh>=6&&hh<18)?'☀️':'🌙'));
   var ne=nextEvoLv();
   setTxt('moodline','Sifat: '+persLabel()+(ne?' · Evolusi di Lv '+ne:' · Wujud akhir'));
-  var sn=STAGE_NAME[stg].toLowerCase(); setTxt('diary','Diary: Hari '+pd+' · '+s.name+' · Lv '+s.level+' · '+sn.charAt(0).toUpperCase()+sn.slice(1)); drawAvatar();
+  var sn=STAGE_NAME[stg].toLowerCase(); if(typeof tutGoal==='function') tutGoal(); setTxt('diary','Diary: Hari '+pd+' · '+s.name+' · Lv '+s.level+' · '+sn.charAt(0).toUpperCase()+sn.slice(1)); drawAvatar();
   if(s.level>=MAXLV){ setTxt('evoLabel','⭐ Lv 100 MAX'); setW('b-evo',100); setTxt('evoTime','MAX'); }
   else { var need=xpNeed(s.level); setTxt('evoLabel','⭐ Lv '+s.level); setW('b-evo',Math.min(100,s.xp/need*100)); setTxt('evoTime',Math.floor(s.xp)+'/'+need+' XP'); }
   renderBadges();
@@ -5915,6 +5944,123 @@ function stepHold(dt){
 })();
 (function(){ for(var k in BGSVG) bgSvgLoad(k); })();
 
+
+/* ===== Tutorial buku harian Hari 1 (12 halaman) ===== */
+function tutNav(i){ return document.querySelectorAll('.nav .nb')[i]; }
+var TUT_STEPS=[
+ {ev:'next', tgt:function(){ return document.querySelector('#gameScreen .scene'); },
+  id:'Halo, aku {n}! Ini buku harianku. Aku baru menetas dan butuh bantuanmu merawatku. Yuk, kita mulai!',
+  en:'Hi, I am {n}! This is my diary. I just hatched and need your help to care for me. Let us begin!'},
+ {ev:'next', tgt:function(){ return document.querySelector('#gameScreen .stats'); },
+  id:'Bar ini menunjukkan kebutuhanku: Makan, Senang, Energi, Bersih, dan Sehat. Kalau ada yang turun, aku butuh bantuanmu.',
+  en:'These bars show my needs: Food, Happy, Energy, Clean, and Health. When one drops, I need your help.'},
+ {ev:'next', tgt:function(){ return tutNav(0); },
+  id:'Tombol Rawat adalah tempat merawatku: memberi makan, mandi, tidur, obat, dan elus. Yuk kita buka!',
+  en:'The Care button is where you look after me: feeding, bathing, sleeping, medicine, and petting. Let us open it!'},
+ {ev:'rawat', tgt:function(){ return tutNav(0); },
+  id:'Ketuk tombol Rawat untuk melihat cara merawatku.',
+  en:'Tap the Care button to see how to look after me.'},
+ {ev:'makan', tgt:function(){ return document.querySelector('#popList .rtile'); },
+  id:'Di sini ada menu Makan, Mandi, Tidur, Obat, dan Elus. Ketuk Makan untuk memilih makanan dari Lobi supaya perutku kenyang.',
+  en:'Here are Food, Bath, Sleep, Medicine, and Pet. Tap Food to pick a meal from the Lobby so my tummy stays full.'},
+ {ev:'toko', tgt:function(){ return tutNav(2); },
+  id:'Ketuk Toko untuk membeli makanan, obat, dan gaya baru dengan koin. Aku dapat 200 koin untuk mulai!',
+  en:'Tap Shop to buy food, medicine, and new styles with coins. I have 200 coins to start!'},
+ {ev:'misi', tgt:function(){ return tutNav(5); },
+  id:'Ketuk Misi untuk melihat tugas harian dan mingguan. Selesaikan misinya, lalu klaim hadiahnya sendiri ya!',
+  en:'Tap Quests to see daily and weekly tasks. Finish them, then claim the rewards yourself!'},
+ {ev:'lobi', tgt:function(){ return tutNav(1); },
+  id:'Ketuk Lobi untuk memakai barang yang kamu punya: makanan, pakaian, dan latar tempat tinggalku.',
+  en:'Tap Lobby to use the things you own: food, outfits, and the scenery of my home.'},
+ {ev:'arcade', tgt:function(){ return tutNav(3); },
+  id:'Ketuk tombol Game di tengah untuk masuk Arcade. Di sana banyak mini game seru untuk dapat koin!',
+  en:'Tap the Game button in the middle to enter the Arcade, full of mini games to earn coins!'},
+ {ev:'main', tgt:function(){ return tutNav(3); },
+  id:'Coba ketuk MAIN untuk mencoba satu mini game. Kalau sudah, ketuk tombol Game lagi untuk kembali padaku.',
+  en:'Try tapping PLAY to try a mini game. When you are done, tap the Game button again to come back to me.'},
+ {ev:'next', tgt:function(){ return tutNav(6); },
+  id:'Tombol Tour membawamu ke Festival: ada kios Tebak Cangkang, Capit Boneka, dan Kincir Ajaib berhadiah.',
+  en:'The Tour button takes you to the Festival: Shell Guess, Plush Claw, and Magic Pinwheel stalls with prizes.'},
+ {ev:'next', tgt:function(){ return document.getElementById('goalChip'); },
+  id:'Kemajuanku tersimpan otomatis, dan aku berevolusi saat naik level. Terima kasih sudah merawatku, sampai jumpa di halaman berikutnya!',
+  en:'My progress saves automatically, and I evolve as I level up. Thanks for caring for me, see you on the next page!'}
+];
+function tutActive(){ return !!(s&&s.tut&&!s.tut.done); }
+function tutText(st){ var t=(typeof LANG!=='undefined'&&LANG==='en')?st.en:st.id; return t.replace(/\{n\}/g,s?s.name:''); }
+function tutGoal(){ var g=document.getElementById('goalChip'); if(g&&s) g.innerText=(typeof LANG!=='undefined'&&LANG==='en')?('🎯 Goal: care for '+s.name+' · Lv '+s.level):('🎯 Tujuan: rawat '+s.name+' · Lv '+s.level); }
+function tutRing(){
+  var ring=document.getElementById('tutRing'); if(!ring) return;
+  if(!tutActive()){ ring.style.display='none'; return; }
+  var st=TUT_STEPS[s.tut.step], el=st&&st.tgt&&st.tgt();
+  if(!el||!el.getBoundingClientRect){ ring.style.display='none'; return; }
+  var r=el.getBoundingClientRect();
+  if(r.width<2||r.height<2){ ring.style.display='none'; return; }
+  var card=document.querySelector('.tutCard'), cr=card&&card.getBoundingClientRect();
+  if(cr&&r.bottom>cr.top+4&&r.top<cr.bottom-4&&r.right>cr.left+4&&r.left<cr.right-4){ ring.style.display='none'; return; }
+  ring.style.display='block';
+  ring.style.left=(r.left-5)+'px'; ring.style.top=(r.top-5)+'px';
+  ring.style.width=(r.width+10)+'px'; ring.style.height=(r.height+10)+'px';
+}
+function tutShow(){
+  var ov=document.getElementById('tut'); if(!ov) return;
+  if(!tutActive()){ ov.style.display='none'; tutRing(); return; }
+  var i=s.tut.step, st=TUT_STEPS[i];
+  ov.style.display='block'; ov.className=(TUT_STEPS[i].ev==='next')?'':'tut-up';
+  document.getElementById('tutDay').innerText=(typeof LANG!=='undefined'&&LANG==='en')?'Day 1':'Hari 1';
+  document.getElementById('tutPage').innerText=((typeof LANG!=='undefined'&&LANG==='en')?'Page ':'Halaman ')+(i+1)+' / 12';
+  document.getElementById('tutTx').innerText=tutText(st);
+  document.getElementById('tutSkip').innerText=(typeof LANG!=='undefined'&&LANG==='en')?'Skip tutorial':'Lewati tutorial';
+  document.getElementById('tutNext').innerText=(i===11)?((typeof LANG!=='undefined'&&LANG==='en')?'DONE':'SELESAI'):((typeof LANG!=='undefined'&&LANG==='en')?'NEXT':'LANJUT');
+  document.getElementById('tutNext').style.display=(st.ev==='next')?'':'none';
+  var av=document.getElementById('tutAv');
+  try{ var src=document.getElementById('pav'); if(av&&src) av.getContext('2d').drawImage(src,0,0); }catch(e){}
+  tutGoal(); tutRing();
+  if(st.ev!=='next'){ var te=st.tgt&&st.tgt(); if(te&&te.scrollIntoView) try{ te.scrollIntoView({block:'end'}); }catch(e){} }
+  setTimeout(tutRing,60); setTimeout(tutRing,350);
+}
+function tutAdvance(){
+  if(!tutActive()) return;
+  s.tut.step++;
+  if(s.tut.step>=12){ s.tut.step=12; s.tut.done=true; }
+  save(); tutShow();
+}
+window.tutNext=function(){ if(tutActive()&&TUT_STEPS[s.tut.step].ev==='next'){ tutAdvance(); } };
+window.tutSkip=function(){
+  if(!s) return; s.tut={step:12,done:true}; save();
+  try{ closeMenu(); }catch(e){}
+  if(typeof ARC!=='undefined'&&ARC.mode!=='off'&&typeof closeArcade==='function') closeArcade();
+  tutShow();
+};
+function tutStart(fresh){
+  if(!s) return;
+  if(fresh) s.tut={step:0,done:false};
+  else if(!s.tut) s.tut={step:12,done:true};
+  tutGoal(); tutShow();
+}
+document.addEventListener('click',function(e){
+  if(!tutActive()) return;
+  var card=document.querySelector('.tutCard');
+  if(card&&card.contains(e.target)) return;
+  var st=TUT_STEPS[s.tut.step];
+  if(st.ev==='next'){ e.preventDefault(); e.stopPropagation(); return; }
+  if(s.tut.step===9){
+    var nav=document.getElementById('arcNav');
+    if(nav&&nav.contains(e.target)) return;
+  }
+  var el=st.tgt&&st.tgt();
+  if(el&&(el===e.target||el.contains(e.target))){
+    setTimeout(function(){
+      if(!tutActive()) return;
+      if(s.tut.step>=4&&s.tut.step<=8){ try{ closeMenu(); }catch(x){} }
+      tutAdvance();
+    },60);
+    return;
+  }
+  e.preventDefault(); e.stopPropagation();
+},true);
+window.addEventListener('resize',tutRing);
+window.addEventListener('scroll',tutRing,true);
+setInterval(function(){ if(tutActive()) tutRing(); },600);
 </script>
 <script>
 if ("serviceWorker" in navigator) {
