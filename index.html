@@ -510,12 +510,12 @@ body.result-guard .arcX{pointer-events:none;}
 
 /* ===== Tutorial buku harian ===== */
 #tut{position:fixed; inset:0; z-index:400; display:none; background:rgba(74,58,74,.45); pointer-events:none;}
-#tutRing{position:fixed; z-index:401; display:none; border:3px solid #7CFC9A; border-radius:16px; box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 18px rgba(124,252,154,.9); pointer-events:none; transition:all .25s ease;}
-#tut.tut-up .tutCard{bottom:calc(188px + env(safe-area-inset-bottom));}
-.tutCard{transition:top .25s ease,bottom .25s ease; pointer-events:auto; position:absolute; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); max-width:430px; margin:0 auto; background:linear-gradient(180deg,#fffaf0,#fff3df); border-radius:18px; box-shadow:0 18px 40px rgba(60,30,10,.35); overflow:hidden; font-family:inherit;}
+#tutRing{position:fixed; z-index:401; display:none; opacity:0; border:3px solid #7CFC9A; border-radius:16px; box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 18px rgba(124,252,154,.9); pointer-events:none; transition:opacity .2s ease;}
+.tutCard{will-change:transform; pointer-events:auto; position:absolute; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); max-width:430px; margin:0 auto; background:linear-gradient(180deg,#fffaf0,#fff3df); border-radius:18px; box-shadow:0 18px 40px rgba(60,30,10,.35); overflow:hidden; font-family:inherit;}
 .tutCard:before{content:''; position:absolute; left:0; top:0; bottom:0; width:14px; background:linear-gradient(180deg,#ff9a5c,#f0762e);}
 .tutTape{position:absolute; top:-10px; left:64px; width:92px; height:24px; background:rgba(255,205,120,.85); transform:rotate(-3deg); border-radius:3px; box-shadow:0 2px 5px rgba(60,30,10,.15); z-index:2;}
-.tutIn{position:relative; padding:16px 16px 12px 28px; background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(214,178,140,.45) 27px 28px);}
+.tutCard.tut-anim{transition:transform .38s cubic-bezier(.22,.9,.28,1),height .38s cubic-bezier(.22,.9,.28,1);}
+.tutIn{transition:opacity .24s ease,transform .24s ease; position:relative; padding:16px 16px 12px 28px; background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(214,178,140,.45) 27px 28px);}
 .tutHead{display:flex; align-items:center; gap:10px; margin-bottom:4px;}
 #tutAv{width:44px; height:44px; border-radius:50%; background:#ffe9d2; border:2px solid #f3c48f; image-rendering:pixelated;}
 .tutDay{font-weight:900; color:#e8793a; font-size:17px; line-height:1.1;}
@@ -525,6 +525,8 @@ body.result-guard .arcX{pointer-events:none;}
 #tutSkip{background:none; border:none; color:#a07a5c; font-size:13px; font-weight:700; text-decoration:underline; padding:8px 2px; cursor:pointer; font-family:inherit;}
 #tutNext{background:linear-gradient(180deg,#ffa04d,#f0762e); color:#fff; border:none; border-radius:999px; padding:11px 26px; font-size:15px; font-weight:900; letter-spacing:.6px; box-shadow:0 4px 0 #c45f22; cursor:pointer; font-family:inherit;}
 #tutNext:active{transform:translateY(2px); box-shadow:0 2px 0 #c45f22;}
+.tutIn.tut-swap{opacity:0; transform:translateY(7px);}
+@media (prefers-reduced-motion: reduce){ .tutCard,.tutCard.tut-anim,.tutIn,#tutRing{transition:none !important;} }
 #goalChip{display:inline-block; background:#fff1de; border:1.5px solid #f3c48f; color:#a35a24; border-radius:999px; padding:1px 9px; font-weight:800;}
 </style>
 </head>
@@ -5989,9 +5991,15 @@ function tutActive(){ return !!(s&&s.tut&&!s.tut.done); }
 function tutText(st){ var t=(typeof LANG!=='undefined'&&LANG==='en')?st.en:st.id; return t.replace(/\{n\}/g,s?s.name:''); }
 function tutGoal(){ var g=document.getElementById('goalChip'); if(g&&s) g.innerText=(typeof LANG!=='undefined'&&LANG==='en')?('🎯 Goal: care for '+s.name+' · Lv '+s.level):('🎯 Tujuan: rawat '+s.name+' · Lv '+s.level); }
 
-function tutPlace(){
+var tutCardTop=null, tutRingHoldUntil=0, tutShownStep=-1, tutLastAdvance=0, tutCleanT=0, tutAnimUntil=0;
+function tutReduced(){ return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function tutPlace(forceH){
   var card=document.querySelector('.tutCard'); if(!card||!tutActive()) return;
-  var st=TUT_STEPS[s.tut.step], vh=window.innerHeight, h=card.offsetHeight;
+  /* Selama kartu bergerak/mengubah tinggi, jangan hitung ulang posisi:
+     tinggi antara membuat target posisi bergeser di tengah gerakan
+     dan kartu bergerak dua kali. Penempatan akhir sekali di cleanup. */
+  if(!forceH&&Date.now()<tutAnimUntil) return;
+  var st=TUT_STEPS[s.tut.step], vh=window.innerHeight, h=forceH||card.offsetHeight;
   if(!h) return;
   var avoids=[], el=st.tgt&&st.tgt();
   if(el&&el.getBoundingClientRect){ var r=el.getBoundingClientRect(); if(r.width>2&&r.height>2) avoids.push(r); }
@@ -6015,26 +6023,56 @@ function tutPlace(){
     if(score<bestScore){ bestScore=score; best=top; }
   });
   best=Math.max(8,Math.min(best,vh-h-8));
-  if(Math.abs((parseFloat(card.style.top)||-9999)-best)>2){ card.style.top=best+'px'; card.style.bottom='auto'; }
+  if(tutCardTop===null||tutReduced()){
+    card.classList.remove('tut-anim'); card.style.transform='';
+    card.style.top=best+'px'; card.style.bottom='auto'; tutCardTop=best; return;
+  }
+  if(Math.abs(tutCardTop-best)<=2) return;
+  /* FLIP: pasang posisi akhir seketika, lalu geser visualnya dengan
+     transform dari posisi lama ke posisi akhir. Tidak ada lompatan
+     tata letak dan tidak ada transisi top/bottom yang bertabrakan. */
+  var visual=card.getBoundingClientRect().top;
+  card.classList.remove('tut-anim');
+  card.style.top=best+'px'; card.style.bottom='auto'; tutCardTop=best;
+  card.style.transform='translateY('+(visual-best)+'px)';
+  void card.offsetHeight;
+  card.classList.add('tut-anim');
+  card.style.transform='translateY(0px)';
+  tutAnimUntil=Date.now()+400;
 }
 function tutRing(){
   var ring=document.getElementById('tutRing'); if(!ring) return;
-  if(!tutActive()){ ring.style.display='none'; return; }
+  if(!tutActive()){ ring.style.opacity='0'; ring.style.display='none'; ring.dataset.k=''; return; }
   var st=TUT_STEPS[s.tut.step], el=st&&st.tgt&&st.tgt();
-  if(!el||!el.getBoundingClientRect){ ring.style.display='none'; return; }
+  if(!el||!el.getBoundingClientRect){ ring.style.opacity='0'; ring.dataset.k=''; return; }
   var r=el.getBoundingClientRect();
-  if(r.width<2||r.height<2){ ring.style.display='none'; return; }
+  if(r.width<2||r.height<2){ ring.style.opacity='0'; ring.dataset.k=''; return; }
   var card=document.querySelector('.tutCard'), cr=card&&card.getBoundingClientRect();
-  if(cr&&r.bottom>cr.top+4&&r.top<cr.bottom-4&&r.right>cr.left+4&&r.left<cr.right-4){ ring.style.display='none'; return; }
+  if(Date.now()<tutRingHoldUntil||(cr&&r.bottom>cr.top+4&&r.top<cr.bottom-4&&r.right>cr.left+4&&r.left<cr.right-4)){
+    ring.style.opacity='0'; ring.dataset.k=''; return;
+  }
+  /* Posisi dipasang seketika selagi cincin tak terlihat, lalu memudar
+     masuk di target baru. Cincin tidak meluncur/berubah bentuk
+     melintasi layar seperti transisi geometri lama. */
+  var k=[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)].join(',');
   ring.style.display='block';
   ring.style.left=(r.left-5)+'px'; ring.style.top=(r.top-5)+'px';
   ring.style.width=(r.width+10)+'px'; ring.style.height=(r.height+10)+'px';
+  if(ring.dataset.k!==k){
+    ring.dataset.k=k;
+    if(tutReduced()){ ring.style.opacity='1'; }
+    else{ ring.style.opacity='0'; void ring.offsetHeight; ring.style.opacity='1'; }
+  }
 }
 function tutShow(){
   var ov=document.getElementById('tut'); if(!ov) return;
   if(!tutActive()){ ov.style.display='none'; tutRing(); return; }
   var i=s.tut.step, st=TUT_STEPS[i];
-  ov.style.display='block'; ov.className=(TUT_STEPS[i].ev==='next')?'':'tut-up';
+  var card=document.querySelector('.tutCard'), inner=card&&card.querySelector('.tutIn');
+  var stepChanged=(i!==tutShownStep);
+  var oldH=(stepChanged&&card&&tutCardTop!==null)?card.offsetHeight:0;
+  ov.style.display='block'; ov.className='';
+  if(stepChanged&&inner&&!tutReduced()) inner.classList.add('tut-swap');
   document.getElementById('tutDay').innerText=(typeof LANG!=='undefined'&&LANG==='en')?'Day 1':'Hari 1';
   document.getElementById('tutPage').innerText=((typeof LANG!=='undefined'&&LANG==='en')?'Page ':'Halaman ')+(i+1)+' / 12';
   document.getElementById('tutTx').innerText=tutText(st);
@@ -6049,18 +6087,43 @@ function tutShow(){
     if(focusEl&&focusEl.getBoundingClientRect){ var fr=focusEl.getBoundingClientRect();
       if(fr.top<0||fr.bottom>window.innerHeight) focusEl.scrollIntoView({block:'center'}); }
   }catch(e){}
-  tutPlace(); tutRing();
-  setTimeout(function(){ tutPlace(); tutRing(); },60); setTimeout(function(){ tutPlace(); tutRing(); },350);
+  if(stepChanged){
+    tutShownStep=i;
+    /* Cincin menunggu kartu selesai bergerak, lalu memudar masuk. */
+    tutRingHoldUntil=Date.now()+(tutReduced()?0:320);
+    if(inner&&!tutReduced()){
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ inner.classList.remove('tut-swap'); }); });
+    }
+  }
+  var newH=card?card.offsetHeight:0;
+  var animH=!!(oldH&&newH&&Math.abs(oldH-newH)>2&&!tutReduced());
+  if(animH) card.style.height=oldH+'px';
+  tutPlace(newH||undefined); tutRing();
+  if(animH){
+    tutAnimUntil=Date.now()+400;
+    void card.offsetHeight;
+    card.classList.add('tut-anim');
+    requestAnimationFrame(function(){ card.style.height=newH+'px'; });
+  }
+  clearTimeout(tutCleanT);
+  tutCleanT=setTimeout(function(){
+    if(card){ card.style.height=''; card.style.transform=''; card.classList.remove('tut-anim'); }
+    tutPlace(); tutRing();
+  },460);
+  requestAnimationFrame(function(){ tutPlace(); tutRing(); });
 }
 function tutAdvance(){
   if(!tutActive()) return;
+  var now=Date.now();
+  if(now-tutLastAdvance<380) return;
+  tutLastAdvance=now;
   s.tut.step++;
   if(s.tut.step>=12){ s.tut.step=12; s.tut.done=true; }
   save(); tutShow();
 }
 window.tutNext=function(){ if(tutActive()&&TUT_STEPS[s.tut.step].ev==='next'){ tutAdvance(); } };
 window.tutSkip=function(){
-  if(!s) return; s.tut={step:12,done:true}; save();
+  if(!s) return; s.tut={step:12,done:true}; tutShownStep=-1; tutCardTop=null; save();
   try{ closeMenu(); }catch(e){}
   if(typeof ARC!=='undefined'&&ARC.mode!=='off'&&typeof closeArcade==='function') closeArcade();
   tutShow();
