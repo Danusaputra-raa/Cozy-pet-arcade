@@ -6852,5 +6852,447 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+<script>
+/* ===== LATAR RAMADHAN (SVG pixel art, rangka asli tidak diubah) ===== */
+THEMES.ramadhan={n:'Malam Ramadhan',i:'🌙',c:650,lv:18,d:'Bulan sabit, lentera, beduk & masjid mungil.'};
+THEME_ORDER.splice(THEME_ORDER.indexOf('gurun'),0,'ramadhan');
+var RAM_LANT=[[34,26],[72,20],[110,24],[148,20],[182,27]];
+function sRamadhan(){
+  var o=BGS(111), r=o.r, i, x, y;
+  bgTerrain(o,{far:'#5656a0',farTop:'#6e6eb8',farDk:'#46468c',mid:'#3f7a72',midTop:'#529a8c',midDk:'#35685f',grass:'#57a878',stripe:'#4c9a6c',top:'#74c492',path:'#f2dcb0',pathE1:'#fff0cc',pathE1b:'#f8e6bc',pathE2:'#d8ba82',tuft:'#3f8a5c',tuftHi:'#5cb87c',speckA:'#e4c88c',speckB:'#fff2d2',pebble:'#c8aa74',pebbleHi:'#ecd8a8'});
+  /* bintang & bulan sabit TIDAK digambar di SVG statis: keduanya hanya
+     muncul malam hari lewat dRamadhan() mengikuti faktor malam (nf),
+     supaya siang langitnya bersih cerah tanpa bulan sabit. */
+  /* masjid mungil kiri belakang */
+  o.shadow(30,94,30,3,'#1e2a4a',0.45);
+  o.rc(10,66,40,27,'#8a6a9a'); o.rc(11,67,38,25,'#f3e6cf');
+  for(y=71;y<92;y+=5) o.rc(11,y,38,1,'#e6d2ae');
+  o.rc(8,63,44,4,'#2a8a8a'); o.rc(8,63,44,1,'#4ab8b0');
+  /* kubah */
+  for(i=0;i<16;i++){ var hw=Math.round(15*Math.sin(Math.PI*(i+1)/17))+2; o.rc(30-hw,47+i,hw*2,1,(i%3===2)?'#1f7a7a':'#2a9a94'); }
+  o.rc(29,42,2,6,'#d8a83a'); o.ell(30,40,3.4,3.4,'#ffd166');
+  for(y=36;y<=44;y++) for(x=26;x<=35;x++){ var dx2=(x+.5-32)/3, dy2=(y+.5-39)/3; if(dx2*dx2+dy2*dy2<=1) o.px(x,y,undefined); }
+  /* menara */
+  o.rc(52,44,7,49,'#8a6a9a'); o.rc(53,45,5,47,'#f3e6cf'); o.rc(52,58,7,2,'#2a8a8a'); o.rc(52,72,7,2,'#2a8a8a');
+  o.tri(55.5,32,11,12,'#2a9a94'); o.rc(55,27,1,6,'#d8a83a'); o.ell(55.5,26,2.4,2.4,'#ffd166');
+  o.rc(54,50,3,6,'#ffe9a8'); o.px(55,49,'#ffe9a8'); o.rc(54,80,3,6,'#ffe9a8'); o.px(55,79,'#ffe9a8');
+  /* jendela lengkung hangat + pintu masjid */
+  var wx=[16,26,38];
+  for(i=0;i<3;i++){ o.rc(wx[i],74,5,9,'#8a6a4a'); o.rc(wx[i]+1,75,3,7,'#ffe9a8'); o.px(wx[i]+2,74,'#ffe9a8'); o.rc(wx[i]+2,75,1,7,'#e8c87a'); }
+  o.rc(27,84,7,9,'#6a4a7a'); o.rc(28,85,5,8,'#8a5a8a'); o.px(30,84,'#8a5a8a');
+  /* pohon kurma tengah-kiri */
+  o.shadow(76,94,16,3,'#1e2a4a',0.4);
+  for(i=0;i<34;i++){ var tx=Math.round(74+Math.sin(i/34*1.4)*4); o.rc(tx,92-i,4,1,(i%4<2)?'#a8703e':'#8a5a30'); o.px(tx,92-i,'#c08a52'); }
+  var ang=[-170,-140,-108,-72,-40,-12,165,18];
+  for(i=0;i<ang.length;i++){ var a=ang[i]*Math.PI/180,k; for(k=0;k<17;k++){ var px=79+Math.cos(a)*k, py=57+Math.sin(a)*k*0.5+k*k*0.045; o.rc(Math.round(px),Math.round(py),2,2,(k%3===0)?'#2f8a5c':'#3fa06a'); if(k>2) o.px(Math.round(px),Math.round(py)-1,'#5cc084'); } }
+  var dt=[[72,62],[76,64],[82,63],[86,65],[79,66]];
+  for(i=0;i<dt.length;i++){ o.rc(dt[i][0],dt[i][1],2,3,'#e88a3a'); o.px(dt[i][0],dt[i][1],'#ffb060'); }
+  /* beduk di samping masjid, di antara menara dan pohon kurma */
+  o.shadow(68,94,11,2,'#1e2a4a',0.4);
+  o.rc(61,85,2,9,'#6a4a2a'); o.rc(73,85,2,9,'#6a4a2a'); o.rc(60,90,16,2,'#7a5636'); o.rc(60,85,16,1,'#8a6238');
+  o.line(62,93,67,87,'#5a3e22'); o.line(74,93,69,87,'#5a3e22');
+  o.ell(68,80,8.5,7,'#9a683c'); o.ell(68,79,8,6,'#b07a44'); o.rc(63,74,10,1,'#c89058');
+  o.rc(65,74,1,12,'#6a4020'); o.rc(69,74,1,12,'#6a4020'); o.rc(72,75,1,10,'#6a4020');
+  for(i=0;i<5;i++){ o.px(63+i,75+i*2,'#e8d2a8'); o.px(67+i,75+i*2,'#e8d2a8'); }
+  o.ell(61.5,80,4,7,'#d8b878'); o.ell(61.5,80,3.2,6.2,'#f8ecd0'); o.ell(61.5,80,1.4,2.8,'#ecd8ae');
+  o.ell(74.5,80,2.2,5.6,'#8a5a34');
+  o.line(77,93,80,83,'#a8703e'); o.ell(80.5,82,2,2.2,'#d8b878'); o.px(80,81,'#f0d8a8');
+  /* pagar + semak */
+  for(x=92;x<150;x+=6){ o.rc(x,80,4,8,'#f6ead2'); o.rc(x+1,79,2,1,'#f6ead2'); o.rc(x+3,80,1,8,'#d8c4a0'); }
+  o.rc(92,82,58,1,'#d8c4a0'); o.rc(92,86,58,1,'#d8c4a0');
+  bgBlob(o,98,89,8,5,'#2f7a54','#3f9a68','#54b87e'); o.px(95,88,'#ffd166'); o.px(101,90,'#ff9ab0'); o.px(98,87,'#ffffff');
+  /* rumah pet kanan, jendela hangat */
+  o.shadow(174,94,28,3,'#1e2a4a',0.45);
+  o.rc(155,64,38,29,'#8a6a7a'); o.rc(156,65,36,27,'#ffe9c9');
+  for(y=69;y<92;y+=5) o.rc(156,y,36,1,'#f0d4ac');
+  o.rc(156,65,2,27,'#d9a878'); o.rc(190,65,2,27,'#c98f5e'); o.rc(155,89,38,4,'#a88a6e');
+  for(i=0;i<22;i++){ var half=3+Math.round(i*1.08), rx0=174-half, bw=half*2, band=(i%4<2);
+    o.rc(rx0-1,43+i,bw+2,1,'#4a4a7a'); o.rc(rx0,43+i,bw,1,band?'#5a6ab8':'#4a5aa8');
+    o.rc(rx0,43+i,Math.min(2,bw),1,'#7a8ad0'); o.rc(rx0+bw-3,43+i,3,1,'#3c4a90'); }
+  o.rc(172,43,4,2,'#3c4a90'); o.ell(174,58,4,4,'#ffe9a8'); o.rc(173,54,2,8,'#f6ead2'); o.rc(170,58,8,1,'#f6ead2');
+  o.rc(167,73,14,19,'#6a4a6a'); o.rc(168,74,12,18,'#a8703e'); o.rc(169,74,10,1,'#c08a52');
+  o.rc(170,77,3,5,'#96602f'); o.rc(175,77,3,5,'#96602f'); o.rc(170,84,3,6,'#96602f'); o.rc(175,84,3,6,'#96602f'); o.rc(177,84,2,2,'#ffd166');
+  o.rc(165,92,18,2,'#c8b294'); o.rc(171,94,6,7,'#f2dcb0');
+  var hx=[158,184];
+  for(i=0;i<2;i++){ o.rc(hx[i]-1,71,10,10,'#f6ead2'); o.rc(hx[i],72,8,8,'#ffe9a8'); o.rc(hx[i],72,8,3,'#fff4cc'); o.rc(hx[i]+3,72,1,8,'#f6ead2'); o.rc(hx[i],75,8,1,'#f6ead2'); o.rc(hx[i]-1,81,10,3,'#a8703e'); o.px(hx[i]+1,80,'#ff9ab0'); o.px(hx[i]+4,80,'#ffd166'); o.px(hx[i]+7,80,'#9be08a'); }
+  /* ketupat kecil di pintu */
+  o.line(163,70,163,74,'#d8a83a'); o.tri(163,74,7,4,'#58b86a'); o.tri(163,82,7,-4,'#3f9a54'); o.px(163,78,'#c8f0c8');
+  /* tali lentera melengkung di atas */
+  for(x=0;x<200;x++){ y=Math.round(16+Math.sin(x*0.031)*5); if(x%2===0) o.px(x,y,'#d8b868'); }
+  for(i=0;i<RAM_LANT.length;i++){ var lx=RAM_LANT[i][0], ly=RAM_LANT[i][1];
+    o.line(lx,Math.round(16+Math.sin(lx*0.031)*5),lx,ly-6,'#d8b868');
+    o.rc(lx-2,ly-6,5,1,'#d8a83a'); o.ell(lx,ly,4,5.4,'#eed9ae'); o.ell(lx-1,ly-1,2.6,3.8,'#f6ead0');
+    o.rc(lx-2,ly+5,5,1,'#d8a83a'); o.line(lx,ly+6,lx,ly+9,'#c8a858'); o.px(lx-2,ly-3,'#ffffff'); }
+  /* bunga malam di rumput */
+  for(i=0;i<26;i++){ o.px(Math.floor(r()*200),104+Math.floor(r()*16),['#ffd166','#ff9ab0','#c9b8ff','#ffffff'][i%4]); }
+  return o.svg();
+}
+BGSVG.ramadhan=sRamadhan;
+var RAM_RM=false; try{ RAM_RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+function dRamadhan(nf){
+  var i,t=fr;
+  /* bulan sabit emas: hanya malam (nf>0), mengikuti posisi bulan bawaan
+     game lalu ditimpa jadi sabit, jadi tidak ada bulan dobel dan siang
+     tidak ada bulan sabit sama sekali. Bintang malam dari game sendiri. */
+  if(nf>0.05){
+    var h=s.minute/60, hh2=h<12?h+24:h, t2=(hh2-17.5)/13;
+    if(t2>=0&&t2<=1){
+      var mx=-8+(SW+16)*t2, my=62-Math.sin(t2*Math.PI)*46, sk=skyAt(s.minute,curTheme);
+      ctx.globalAlpha=Math.min(1,nf*1.2);
+      ell(ctx,mx,my,6.5,6.5,'#ffd166'); ell(ctx,mx-1.5,my-1,5,5,'#ffe08a');
+      ell(ctx,mx+3.2,my-1.6,5.4,5.4,mix(sk.top,sk.bot,Math.max(0,Math.min(1,my/96))));
+      ctx.fillStyle='#fff2b8'; ctx.fillRect(Math.round(mx)+7,Math.round(my)-7,1,1);
+      ctx.fillStyle='#ffd166'; ctx.fillRect(Math.round(mx)+6,Math.round(my)-7,1,1); ctx.fillRect(Math.round(mx)+8,Math.round(my)-7,1,1);
+      ctx.fillRect(Math.round(mx)+7,Math.round(my)-8,1,1); ctx.fillRect(Math.round(mx)+7,Math.round(my)-6,1,1);
+      ctx.globalAlpha=1;
+    }
+  }
+  /* lentera: siang padam/tenang (badan pucat di SVG), malam menyala dan
+     kelap-kelip lembut bergantian tiap lentera. Gerak dikurangi: nyala
+     tetap tenang tanpa kedip. */
+  if(nf>0.03){
+    for(i=0;i<RAM_LANT.length;i++){
+      var lx=RAM_LANT[i][0], ly=RAM_LANT[i][1];
+      var tw=RAM_RM?0.8:(0.5+0.5*Math.sin(t*0.11+i*1.7));
+      tw=0.25+0.75*tw*tw;
+      ell(ctx,lx,ly,7+2*tw,8+2*tw,'rgba(255,190,90,'+(nf*(0.03+0.10*tw)).toFixed(3)+')');
+      ctx.globalAlpha=nf*(0.35+0.65*tw);
+      ell(ctx,lx,ly,3.6,5,'#ffca5a'); ell(ctx,lx-1,ly-1,2.3,3.5,'#ffe9a8');
+      ctx.fillStyle='#fff6d8'; ctx.fillRect(lx-1,ly-2,1,2);
+      ctx.globalAlpha=1;
+    }
+  }
+  if(nf>0.05){ glowRect(158,72,8,8,'#ffe27a',nf); glowRect(184,72,8,8,'#ffe27a',nf); }
+  fireflies(nf>0.25?nf:0,FF.length,'#ffe98a');
+}
+TH.ramadhan={build:function(c){},dyn:dRamadhan,fore:function(nf){flowerRow(['#ffd166','#ff9ab0','#c9b8ff','#ffffff']);},sky:['#3a3a8c',0.25],nightCol:'rgba(24,24,80,0.32)'};
+</script>
+
+<script>
+/* ===== LATAR LEBARAN: KAMPUNG HALAMAN (khusus acara, tidak dijual) =====
+   Tempat dan ornamen sengaja berbeda dari versi pertama dan Ramadhan:
+   gerbang kampung Idul Fitri di tengah, jalan setapak menuju penonton,
+   masjid joglo bertingkat di kanan, flamboyan berbunga oranye dan
+   warung kue di kiri, sawah terasering, janur kuning, obor takbir.
+   Tanpa sabit di langit: siang bersih, malam lampu gerbang dan obor
+   kelap-kelip. Rangka game asli tidak diubah. */
+THEMES.lebaran={n:'Lebaran Kampung',i:'🌾',c:680,lv:20,d:'Gerbang kampung, masjid joglo, flamboyan & sawah.'};
+/* lebaran khusus acara 1-5 Syawal: tidak dijual, tidak masuk THEME_ORDER */
+var LEB2_BULBS=[[76,54],[88,51],[100,50],[112,51],[124,54],[80,66],[120,66]];
+var LEB2_OBOR=[[64,88],[136,88],[56,99],[144,99]];
+function trap(o,cx,y,wTop,wBot,h,c){
+  for(var i=0;i<h;i++){ var w=Math.round(wTop+(wBot-wTop)*(h===1?0:i/(h-1))); o.rc(Math.round(cx-w/2),y+i,w,1,c); }
+}
+function ketupat2(o,cx,cy,w,h,utama,gelap,terang){
+  var i,hf;
+  for(i=0;i<h;i++){ hf=Math.max(1,Math.round(w/2*(1-Math.abs(i-(h-1)/2)/((h-1)/2))));
+    o.rc(Math.round(cx-hf),Math.round(cy-h/2)+i,hf*2,1,i<h/2?utama:gelap); }
+  o.line(cx-w/2+1,cy-h/4,cx,cy+h/2-1,terang); o.line(cx+w/2-1,cy-h/4,cx,cy+h/2-1,terang);
+  o.line(cx-w/2+1,cy+h/4,cx,cy-h/2+1,terang); o.line(cx+w/2-1,cy+h/4,cx,cy-h/2+1,terang);
+  o.px(cx,cy,'#ffffff');
+}
+function teksKecil(o,txt,x,y,c){
+  var F={I:['111','010','010','010','111'],D:['110','101','101','101','110'],
+    U:['101','101','101','101','111'],L:['100','100','100','100','111'],
+    F:['111','100','110','100','100'],T:['111','010','010','010','010'],
+    R:['110','101','110','101','101'],' ':['000','000','000','000','000']};
+  for(var i=0;i<txt.length;i++){ var g=F[txt[i]]; if(!g) continue;
+    for(var j=0;j<5;j++) for(var k=0;k<3;k++) if(g[j][k]==='1') o.px(x+i*4+k,y+j,c); }
+}
+function janur(o,x,y){
+  /* untaian daun kelapa muda kuning melengkung */
+  for(var i=0;i<14;i++){
+    var xx=Math.round(x+Math.sin(i*0.75)*2), yy=y+i;
+    o.px(xx,yy,'#f6d94c'); o.px(xx+1,yy,'#e8b83a');
+    if(i%3===0){ o.px(xx-1,yy,'#ffe98a'); o.px(xx+2,yy,'#ffe98a'); }
+  }
+}
+function sLebaranKampung(){
+  var o=BGS(331), r=o.r, i, x, y;
+  bgTerrain(o,{far:'#9fd8ae',farTop:'#c2eec6',farDk:'#7fc492',mid:'#69bd7c',midTop:'#8ed69a',midDk:'#55a468',grass:'#79d68a',stripe:'#68c478',top:'#a4eba8',path:'#f2dcab',pathE1:'#fff2cc',pathE1b:'#f8e8bc',pathE2:'#d8ba7e',tuft:'#4fae68',tuftHi:'#7ad894',speckA:'#e4c88e',speckB:'#fff6d8',pebble:'#d0b078',pebbleHi:'#f4e2b4'});
+
+  /* sawah terasering di kejauhan: pita bertingkat mengikuti lereng */
+  var teras=[[60,'#b8e28a'],[66,'#8ed47e'],[72,'#c8ec96'],[78,'#74c476'],[84,'#a8dc84']];
+  for(i=0;i<teras.length;i++){
+    var ty=teras[i][0];
+    for(x=0;x<200;x++){
+      var yy=ty+Math.round(Math.sin(x*0.035+i)*1.5)+((x>>4)%2);
+      o.rc(x,yy,1,5,teras[i][1]); o.px(x,yy,'#e8f6b8');
+      if((x+i*7)%17===0) o.px(x,yy+2,'#d8f2e8');
+    }
+  }
+  /* petak sawah berkilau kiri-kanan tengah */
+  o.rc(0,88,58,5,'#a8e29a'); o.rc(142,88,58,5,'#a8e29a');
+  for(x=2;x<58;x+=7) o.rc(x,90,4,1,'#dcf6e4');
+  for(x=144;x<198;x+=7) o.rc(x,90,4,1,'#dcf6e4');
+
+  /* jalan setapak dari gerbang menuju penonton */
+  for(y=86;y<125;y++){
+    var t=(y-86)/39, hw=Math.round(9+t*25);
+    o.rc(100-hw,y,hw*2,1,(y%6<3)?'#f4e0ae':'#eed49c');
+    o.px(100-hw,y,'#fff4d0'); o.px(100+hw-1,y,'#d8ba7e');
+  }
+  for(i=0;i<7;i++){ var sy=90+i*5, sw=7+i*2; o.rc(100-sw,sy,sw*2,1,'#e2c88e'); o.rc(100-sw+2,sy,sw*2-4,1,'#f8eac0'); }
+
+  /* rumah tetangga kecil di belakang gerbang kiri */
+  o.shadow(62,94,17,3,'#3a6a4a',0.3);
+  o.rc(50,76,24,17,'#c89a72'); o.rc(51,77,22,15,'#fff0d4');
+  trap(o,62,64,12,34,12,'#3f9a8a'); trap(o,62,64,8,28,3,'#63c4ae');
+  o.rc(59,82,6,11,'#8a5a3a'); o.rc(53,80,4,5,'#c8ecf4'); o.rc(68,80,4,5,'#c8ecf4');
+  o.rc(48,74,28,2,'#2f7a6e');
+
+  /* masjid joglo bertingkat di kanan, tanpa kubah bawang */
+  o.shadow(170,96,31,3,'#3a6a4a',0.35);
+  o.rc(141,91,58,5,'#b8946e'); o.rc(143,89,54,2,'#d8bc8e');
+  o.rc(147,72,46,19,'#8a6a4a'); o.rc(149,74,42,17,'#ffe9bc');
+  for(x=151;x<190;x+=9){ o.rc(x,72,3,19,'#7a5234'); o.rc(x,72,1,19,'#a87444'); }
+  o.rc(164,78,12,13,'#6a4a34'); o.rc(166,80,8,11,'#ffd98a'); o.rc(169,80,2,11,'#b87a44');
+  o.rc(153,78,6,8,'#c8ecdc'); o.rc(182,78,6,8,'#c8ecdc');
+  /* atap joglo tiga tingkat */
+  trap(o,170,58,34,66,15,'#5a4632'); trap(o,170,58,30,58,4,'#7a5c3e');
+  for(y=62;y<73;y+=3) o.rc(170-Math.round(17+(y-58)*1.15),y,Math.round(34+(y-58)*2.3),1,'#463626');
+  o.rc(136,71,68,3,'#2f7a6e'); o.rc(136,71,68,1,'#63c4ae');
+  trap(o,170,45,20,42,14,'#4a3a2c'); trap(o,170,45,16,36,4,'#6a5238');
+  o.rc(148,57,44,3,'#2f7a6e'); o.rc(148,57,44,1,'#63c4ae');
+  trap(o,170,34,8,24,12,'#3e3226'); trap(o,170,34,5,18,3,'#5c4832');
+  o.rc(158,44,24,2,'#2f7a6e');
+  o.rc(169,28,2,7,'#b87a1e');
+  o.ell(170,26,3,3,'#ffd166'); o.px(170,22,'#ffd166'); o.px(166,26,'#ffd166'); o.px(174,26,'#ffd166');
+  /* menara ramping di belakang kanan */
+  o.rc(194,52,5,41,'#c8a878'); o.rc(195,53,3,39,'#fff3dc');
+  o.rc(193,64,7,2,'#2f7a6e'); o.rc(193,78,7,2,'#2f7a6e');
+  trap(o,196,42,2,10,11,'#3f9a8a'); o.rc(196,37,1,6,'#b87a1e'); o.ell(196,36,2,2,'#ffd166');
+  o.rc(195,57,2,4,'#ffe9a8'); o.rc(195,84,2,4,'#ffe9a8');
+
+  /* flamboyan berbunga oranye di kiri */
+  o.shadow(30,97,22,3,'#3a6a4a',0.35);
+  for(i=0;i<34;i++){ var tx=Math.round(25+i*0.22+Math.sin(i*0.2)*1.5); o.rc(tx,95-i,5,1,(i%4<2)?'#9a6a42':'#7c5230'); o.px(tx,95-i,'#c08a54'); }
+  o.line(31,72,15,56,'#7c5230'); o.line(32,68,48,54,'#7c5230'); o.line(31,76,42,62,'#8a5f38');
+  o.ell(30,45,25,13,'#4fae68'); o.ell(16,52,15,9,'#5cbc74'); o.ell(45,52,15,9,'#5cbc74');
+  o.ell(30,40,19,9,'#ff8a4a'); o.ell(17,47,13,7,'#ff7a3e'); o.ell(44,47,13,7,'#ffa04e');
+  o.ell(30,35,13,6,'#ffb05a');
+  for(i=0;i<90;i++){
+    var ax=Math.round(7+r()*48), ay=Math.round(29+r()*27);
+    o.px(ax,ay,['#ff6a3a','#ff8a4a','#ffb05a','#ffd166','#e85a3a'][i%5]);
+    if(i%3===0) o.px(ax+1,ay,'#ffd166');
+  }
+  for(i=0;i<18;i++) o.px(Math.floor(r()*62),98+Math.floor(r()*8),['#ff8a4a','#ffb05a','#ffd166'][i%3]);
+
+  /* warung kue Lebaran di bawah flamboyan */
+  o.shadow(30,99,24,3,'#3a6a4a',0.35);
+  o.rc(8,76,3,21,'#8a5a34'); o.rc(49,76,3,21,'#8a5a34');
+  for(i=0;i<7;i++){ var aw=6+i*7; trap(o,aw+3,66,5,9,10,(i%2)?'#fff3dc':'#2fae9a'); }
+  o.rc(5,75,50,2,'#2f7a6e');
+  o.rc(7,88,46,3,'#a8703e'); o.rc(7,88,46,1,'#c89058'); o.rc(9,91,3,7,'#8a5a34'); o.rc(48,91,3,7,'#8a5a34');
+  o.rc(8,91,44,6,'#fff0d4'); o.rc(8,91,44,1,'#ffe0b8');
+  /* toples kue, amplop THR, ketupat kecil di warung */
+  var jar2=[[13,'#ffd166'],[20,'#ff9ab0'],[27,'#b8e28a'],[34,'#ffb05a']];
+  for(i=0;i<4;i++){ o.rc(jar2[i][0],80,6,8,'#e8f4f8'); o.rc(jar2[i][0]+1,82,4,6,jar2[i][1]); o.rc(jar2[i][0],79,6,1,'#d84a5a'); o.px(jar2[i][0]+1,81,'#ffffff'); }
+  o.rc(42,82,7,5,'#3fae6a'); o.line(42,82,45,85,'#d8f6d8'); o.line(48,82,45,85,'#d8f6d8');
+  o.rc(43,86,7,5,'#e85a6a'); o.line(43,86,46,89,'#ffe0e4'); o.line(49,86,46,89,'#ffe0e4');
+  o.line(17,76,17,79,'#d8a83a'); ketupat2(o,17,84,8,8,'#58b86a','#3f9a54','#c8f0c8');
+
+  /* gerbang kampung di tengah: tiang bambu + papan IDUL FITRI */
+  o.shadow(100,99,34,3,'#3a6a4a',0.3);
+  var pole=[74,123];
+  for(i=0;i<2;i++){
+    o.rc(pole[i],48,4,50,'#c8a84e'); o.rc(pole[i],48,1,50,'#f0d88a'); o.rc(pole[i]+3,48,1,50,'#a88434');
+    for(y=54;y<96;y+=9) o.rc(pole[i],y,4,1,'#8a6a2e');
+    o.ell(pole[i]+2,47,3,3,'#3fae6a');
+  }
+  o.rc(66,36,68,15,'#2f7a6e'); o.rc(68,38,64,11,'#fff6dc'); o.rc(68,38,64,1,'#ffe9a8');
+  teksKecil(o,'IDUL FITRI',80,41,'#2f7a6e');
+  ketupat2(o,73,43,7,7,'#58b86a','#3f9a54','#c8f0c8');
+  ketupat2(o,128,43,7,7,'#f0b840','#d89a2e','#ffe9a8');
+  janur(o,72,52); janur(o,126,52);
+  /* lampu hias gerbang, siang padam pucat */
+  for(i=0;i<LEB2_BULBS.length;i++){
+    var bx=LEB2_BULBS[i][0], by=LEB2_BULBS[i][1];
+    o.line(bx,by-6,bx,by-3,'#8a6a2e');
+    o.ell(bx,by,2.4,3,'#f6ead0'); o.ell(bx-0.7,by-0.7,1.4,2,'#fffaf0'); o.px(bx-1,by-2,'#ffffff');
+  }
+
+  /* siluet takbir keliling membawa obor di jalan */
+  var takbir=[[62,'#3a6a8a'],[138,'#7a4a7a']];
+  for(i=0;i<takbir.length;i++){
+    var px0=takbir[i][0], pc=takbir[i][1];
+    o.ell(px0,86,2.2,2.4,'#e8b88a'); o.rc(px0-2,84,4,1,'#ffffff');
+    o.tri(px0,88,7,8,pc); o.rc(px0-3,94,2,4,'#5a4a3a'); o.rc(px0+1,94,2,4,'#5a4a3a');
+  }
+  /* obor di tepi jalan, siang belum menyala */
+  for(i=0;i<LEB2_OBOR.length;i++){
+    var ox=LEB2_OBOR[i][0], oy=LEB2_OBOR[i][1];
+    o.rc(ox,oy,2,12,'#8a5a34'); o.rc(ox-1,oy-3,4,4,'#6a4630'); o.rc(ox,oy-2,2,2,'#a87444');
+  }
+  /* bunga dan kelopak flamboyan di rumput */
+  for(i=0;i<34;i++){ o.px(Math.floor(r()*200),104+Math.floor(r()*16),['#ffb05a','#ffd166','#ffffff','#ff9ab0'][i%4]); }
+  return o.svg();
+}
+BGSVG.lebaran=sLebaranKampung;
+var LEB2_RM=false; try{ LEB2_RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+function dLebaranKampung(nf){
+  var i,t=fr;
+  /* Siang bersih tanpa sabit/bintang tambahan. Malam lampu gerbang
+     kelap-kelip dan obor takbir menyala bergetar lembut. */
+  if(nf>0.03){
+    for(i=0;i<LEB2_BULBS.length;i++){
+      var bx=LEB2_BULBS[i][0], by=LEB2_BULBS[i][1];
+      var tw=LEB2_RM?0.8:(0.5+0.5*Math.sin(t*0.14+i*2.1));
+      tw=0.25+0.75*tw*tw;
+      ell(ctx,bx,by,6+2*tw,7+2*tw,'rgba(255,205,110,'+(nf*(0.03+0.10*tw)).toFixed(3)+')');
+      ctx.globalAlpha=nf*(0.35+0.65*tw);
+      ell(ctx,bx,by,2.2,2.9,'#ffca5a'); ell(ctx,bx-0.7,by-0.7,1.3,2,'#ffe9a8');
+      ctx.fillStyle='#fff6d8'; ctx.fillRect(bx-1,by-2,1,2);
+      ctx.globalAlpha=1;
+    }
+    for(i=0;i<LEB2_OBOR.length;i++){
+      var ox=LEB2_OBOR[i][0]+1, oy=LEB2_OBOR[i][1]-4;
+      var fl=LEB2_RM?0.75:(0.55+0.45*Math.sin(t*0.35+i*1.7)+0.18*Math.sin(t*0.9+i));
+      fl=Math.max(0.25,Math.min(1.15,fl));
+      ell(ctx,ox,oy,5+2*fl,6+2*fl,'rgba(255,170,70,'+(nf*0.12*fl).toFixed(3)+')');
+      ctx.globalAlpha=nf;
+      ell(ctx,ox,oy,2.2*fl+0.8,3.4*fl+1,'#ff8a3a');
+      ell(ctx,ox,oy+0.8,1.4*fl+0.5,2.2*fl+0.6,'#ffd166');
+      ctx.fillStyle='#fff6d8'; ctx.fillRect(ox,oy-1,1,2);
+      ctx.globalAlpha=1;
+    }
+    glowRect(166,80,8,11,'#ffe27a',nf);
+    glowRect(53,80,4,5,'#ffe27a',nf); glowRect(68,80,4,5,'#ffe27a',nf);
+  }
+  fireflies(nf>0.25?nf:0,FF.length,'#ffe98a');
+}
+TH.lebaran={build:function(c){},dyn:dLebaranKampung,fore:function(nf){flowerRow(['#ffb05a','#ffd166','#ffffff','#ff9ab0']);},sky:['#ffb36b',0.14],nightCol:'rgba(38,34,86,0.30)'};
+</script>
+
+<script>
+/* ===== ACARA KALENDER RAMADHAN & LEBARAN =====
+   Tanggal Hijriah otomatis dari kalender Islam bawaan browser memakai
+   tanggal HP pemain, tanpa data manual tahunan. Rangka game asli
+   (logo, panel, navigasi, tombol, CSS) tidak diubah; yang ditambah
+   hanya latar acara, makanan Lebaran, sapaan edisi khusus, pencapaian
+   diary, dan THR. EV.offset = koreksi hari bila ketetapan pemerintah
+   berbeda dari kalender hitungan. */
+var EV={phase:'biasa',hijri:null,offset:0,sim:null};
+var EV_FOODS=['ketupat','opor','nastar','kastengel','putrisalju'];
+ITEMS.ketupat={n:'Ketupat',i:'🍙',c:18,lv:1,cat:'food',eff:{hunger:30,happy:16}};
+ITEMS.opor={n:'Opor Ayam',i:'🍲',c:24,lv:1,cat:'food',eff:{hunger:38,happy:20}};
+ITEMS.nastar={n:'Kue Nastar',i:'🍍',c:16,lv:1,cat:'food',eff:{happy:26,hunger:8}};
+ITEMS.kastengel={n:'Kastengel',i:'🧀',c:16,lv:1,cat:'food',eff:{happy:24,hunger:10}};
+ITEMS.putrisalju={n:'Putri Salju',i:'❄️',c:15,lv:1,cat:'food',eff:{happy:25,hunger:7}};
+ICONS.ketupat=function(){return iP('M24 8 L40 24 L24 42 L8 24Z','#58b86a')+iL('M14 18 L34 34 M34 18 L14 34 M24 8 V42','#2f7a44',2)+iH(17,16);};
+ICONS.opor=function(){return iBowl('#fff2d8',iE(24,21,11,4.5,'#f2c14e',1)+iC(19,19,4,'#d98a42')+iC(29,20,3.4,'#b85a32')+iC(25,17,2,'#58b86a'));};
+ICONS.nastar=function(){return iC(16,30,8,'#f2c14e')+iC(31,30,8,'#eeb23e')+iC(24,18,8,'#f6cf6a')+iC(24,17,2.4,'#8a5a2a')+iH(19,13);};
+ICONS.kastengel=function(){return iR(8,28,20,8,3,'#f2c14e')+iR(20,17,20,8,3,'#eeb23e')+iL('M14 31 h8 M26 20 h8','#fff0c8',2.4);};
+ICONS.putrisalju=function(){return iE(17,32,10,6,'#fffaf0')+iE(32,32,10,6,'#ffffff')+iE(24,21,10,6,'#fff6e8')+iL('M20 18 l1 1 M28 17 l1 1 M15 30 l1 1','#e8dcc8',2);};
+/* Teks Inggris acara masuk kamus yang sama */
+[['Malam Ramadhan','Ramadhan Night'],['Bulan sabit, lentera, beduk & masjid mungil.','Crescent moon, lanterns, bedug drum & a tiny mosque.'],
+ ['Lebaran Kampung','Eid Village'],['Gerbang kampung, masjid joglo, flamboyan & sawah.','Village gate, joglo mosque, flamboyant tree & rice fields.'],
+ ['Opor Ayam','Chicken Opor'],['Kue Nastar','Pineapple Tart'],['Putri Salju','Snow White Cookies']
+].forEach(function(r){ LX.push(r); LMAP.en[r[0]]=r[1]; });
+function evHijri(d){
+  try{
+    var p=new Intl.DateTimeFormat('en-u-ca-islamic-nu-latn',{day:'numeric',month:'numeric',year:'numeric'}).formatToParts(d),o={};
+    p.forEach(function(x){o[x.type]=parseInt(x.value,10);});
+    if(!o.day||!o.month||!o.year) return null;
+    return {d:o.day,m:o.month,y:o.year};
+  }catch(e){ return null; }
+}
+function evPhase(h){
+  if(!h) return 'biasa';
+  if(h.m===9) return 'ramadhan';
+  if(h.m===10&&h.d>=1&&h.d<=5) return 'lebaran';
+  if(h.m===8&&h.d>=23) return 'pre';
+  if(h.m===10&&h.d>5) return 'after';
+  return 'biasa';
+}
+function evSpeech(){
+  if(!s) return null;
+  var h=s.minute/60, nm=s.name, en=(LANG==='en');
+  if(EV.phase==='lebaran'){
+    if(h<10) return en?'Happy Eid al-Fitr! Please forgive me, body and soul 🌙✨':'Selamat Idul Fitri! Maaf lahir batin ya 🌙✨';
+    if(h<16) return en?'The ketupat and opor are so good! THR for you, do not spend it all at once 🧧':'Ketupat opornya enak! THR buat kamu, jangan dihabiskan sekaligus 🧧';
+    return en?'Eid with '+nm+' is so much fun. Please forgive me, my love 💖':'Lebaran bareng '+nm+' seru ya. Maaf lahir batin, sayangku 💖';
+  }
+  if(EV.phase==='ramadhan'){
+    if(h>=3&&h<5.5) return en?'Suhoor first, do not oversleep 🌙':'Sahur dulu yuk, jangan sampai kesiangan 🌙';
+    if(h>=5.5&&h<10) return en?'Are you fasting today? Stay strong, I am with you ☀️':'Puasa engga hari ini? Semangat ya, aku temani ☀️';
+    if(h>=10&&h<16) return s.hunger<40
+      ? (en?'I am fasting too, we will eat together at iftar 🐾':'Aku ikut puasa, nanti kita makan bareng pas berbuka 🐾')
+      : (en?'Hold on a little longer, you are strong. I am proud of you 💪':'Tahan sedikit lagi, kamu kuat. Aku bangga 💪');
+    if(h>=16&&h<18.25) return en?'The bedug is almost here, get the takjil ready 🥁':'Sebentar lagi beduk, siapin takjilnya 🥁';
+    if(h>=18.25&&h<19.5) return en?'Alhamdulillah, are you full? Do not sleep right away 😊':'Alhamdulillah, kenyang ya? Jangan langsung tidur 😊';
+    return en?'Tarawih first, or rest with me? 🌙':'Tarawih dulu atau istirahat sama aku? 🌙';
+  }
+  if(EV.phase==='pre') return en?'Ramadhan is coming soon, get ready 🌙':'Sebentar lagi Ramadhan, siap-siap ya 🌙';
+  return null;
+}
+var _pickGreeting=pickGreeting;
+pickGreeting=function(){ var m=evSpeech(); return m||_pickGreeting(); };
+function evRecord(key,labelId,labelEn){
+  if(!s||!EV.hijri) return false;
+  if(!s.event) s.event={ach:{},thr:{},diary:[]};
+  var k=key+'-'+EV.hijri.y;
+  if(s.event.ach[k]) return false;
+  s.event.ach[k]=1;
+  var line='📖 Diary: '+(LANG==='en'?labelEn:labelId)+' ('+EV.hijri.d+'/'+EV.hijri.m+'/'+EV.hijri.y+' H)';
+  s.event.diary.push(line); say(line);
+  return true;
+}
+function evApply(speak){
+  var d=EV.sim?new Date(EV.sim+'T12:00:00+07:00'):new Date();
+  if(EV.offset) d=new Date(d.getTime()+EV.offset*86400000);
+  EV.hijri=evHijri(d); EV.phase=evPhase(EV.hijri);
+  /* Makanan Lebaran hanya di Toko selama 1-5 Syawal; stok Lobi tetap
+     sampai habis dimakan, karena barangnya tetap dikenal game. */
+  EV_FOODS.forEach(function(id,idx){
+    var i=SHOP_ORDER.indexOf(id);
+    if(EV.phase==='lebaran'&&i<0) SHOP_ORDER.splice(idx,0,id);
+    if(EV.phase!=='lebaran'&&i>=0) SHOP_ORDER.splice(i,1);
+  });
+  if(!s) return;
+  if(!s.event) s.event={ach:{},thr:{},diary:[]};
+  var changed=false;
+  if(EV.phase==='ramadhan'){
+    /* Latar terpasang otomatis gratis sebulan penuh; kepemilikan dari
+       pembelian di Toko tidak disentuh. */
+    curTheme='ramadhan';
+    if(evRecord('ramadhan','Ramadhan Pertama Bersama','First Ramadhan Together')) changed=true;
+  }else if(EV.phase==='lebaran'){
+    /* Latar khusus acara, tidak dijual; s.bg pilihan pemain utuh. */
+    curTheme='lebaran';
+    if(evRecord('lebaran','Lebaran Pertama Bersama','First Eid Together')) changed=true;
+    var tk='thr-'+EV.hijri.y;
+    if(!s.event.thr[tk]){
+      s.event.thr[tk]=1; s.coin+=100; changed=true;
+      say(LANG==='en'?'🧧 Eid THR +100 coins from '+s.name+'!':'🧧 THR Lebaran +100 koin dari '+s.name+'!');
+    }
+  }else{
+    /* Latar acara pergi; kembali ke latar pilihan pemain. Ramadhan yang
+       sudah dibeli tetap milik pemain dan bisa dipakai dari Lobi. */
+    curTheme=(s.bg==='lebaran')?'taman':(s.bg||'taman');
+    if(curTheme==='ramadhan'&&!own('bg_ramadhan')) curTheme='taman';
+    if(!TH[curTheme]) curTheme='taman';
+  }
+  skyC.m=-1; getTheme(curTheme);
+  update();
+  if(changed) save();
+  if(speak){
+    var m=evSpeech();
+    if(m){ petSay(m,7000,3); say(m); }
+  }
+}
+var _startGame=startGame, _continueGame=continueGame;
+startGame=function(){ _startGame(); evApply(true); };
+continueGame=function(n){ _continueGame(n); evApply(true); };
+/* Periksa ulang berkala dan saat kembali ke game, supaya acara datang
+   dan pergi sendiri tepat waktu walau game dibiarkan terbuka. */
+setInterval(function(){
+  var before=EV.phase; evApply(false);
+  if(s&&EV.phase!==before){ var m=evSpeech(); if(m){ petSay(m,7000,3); say(m); } }
+},60000);
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) evApply(false); });
+evApply(false);
+</script>
 </body>
 </html>
