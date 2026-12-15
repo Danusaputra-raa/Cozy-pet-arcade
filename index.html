@@ -302,6 +302,40 @@
 .ibtn{display:inline-block; padding:5px 14px; border-radius:12px; background:#7ed68a; color:#fff; font-size:11px; font-weight:bold; box-shadow:0 3px 0 rgba(0,0,0,.1);}
 .ibtn.on{background:var(--acc);}
 .ilock{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; background:rgba(255,248,238,.72); font-size:11px; font-weight:bold; color:var(--ink2);}
+
+/* ===== papan gabus pinboard Toko & Lobi (desain J) ===== */
+.pinboard{position:relative; margin:8px 0 6px; padding:26px 10px 14px; border-radius:18px; border:7px solid #9a6538; background:radial-gradient(circle at 18% 22%,rgba(255,235,200,.35) 0 2px,transparent 3px),radial-gradient(circle at 72% 64%,rgba(120,70,30,.25) 0 2px,transparent 3px),radial-gradient(circle at 42% 86%,rgba(255,235,200,.3) 0 2px,transparent 3px),linear-gradient(160deg,#d9a05f,#c98d54 55%,#bd8148); background-size:46px 46px,58px 58px,52px 52px,100% 100%; box-shadow:inset 0 0 0 2px rgba(255,240,210,.35),inset 0 10px 18px rgba(90,50,15,.28),0 8px 16px rgba(110,70,30,.2);}
+.pinTitle{position:absolute; top:6px; left:0; right:0; text-align:center; font-size:11px; font-weight:bold; letter-spacing:1.2px; color:#fff6e3; text-shadow:0 1px 2px rgba(90,50,15,.55);}
+.pinboard .sec{color:#fff6e3; text-shadow:0 1px 2px rgba(90,50,15,.5); margin:10px 2px 8px;}
+.pinboard .sec small{color:#ffe9c4;}
+.pinboard .igrid{grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px 8px; margin:2px 0 4px;}
+.pinboard .icard{overflow:visible; padding:15px 4px 9px; border-radius:10px; background:linear-gradient(180deg,#fffef9,#fff8ea); border:2px solid #f3e2c8; box-shadow:0 5px 9px rgba(90,50,15,.3); transform:rotate(-1.1deg);}
+.pinboard .icard:nth-child(3n+2){transform:rotate(.9deg);}
+.pinboard .icard:nth-child(3n){transform:rotate(-.5deg);}
+.pinboard .icard:active{transform:rotate(0deg) translateY(2px);}
+.pinboard .icard.psel{border-color:#f06423; box-shadow:0 0 0 2px #f06423,0 7px 12px rgba(90,50,15,.35); transform:rotate(0deg) scale(1.04); z-index:2;}
+.pinboard .icard.wide{grid-column:span 3;}
+.pinboard .icard .itile{width:54px; height:54px; margin-bottom:4px; border-radius:16px;}
+.pinboard .icard.wide .itile{width:66px; height:66px;}
+.pinboard .iname{min-height:26px; font-size:11px;}
+.pinboard .ifoot{margin-top:4px;}
+.pinboard .ibadge{top:5px; right:5px; font-size:9px; padding:2px 6px;}
+.pinboard .ilock{border-radius:8px;}
+.pinboard .emptybox{background:rgba(255,248,238,.92); border-color:#e8c491;}
+.pinboard .shopTip{background:rgba(255,248,238,.92);}
+.icard .pin{position:absolute; top:-8px; left:50%; margin-left:-7px; width:14px; height:14px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#ffd7e2,#ff6b90 65%,#e8455a); box-shadow:0 2px 3px rgba(90,50,15,.45),inset 0 -2px 3px rgba(0,0,0,.18); z-index:3;}
+.pinboard .icard:nth-child(3n+2) .pin{background:radial-gradient(circle at 35% 30%,#fff3b0,#ffc93a 65%,#e89a00);}
+.pinboard .icard:nth-child(3n) .pin{background:radial-gradient(circle at 35% 30%,#cfeaff,#5ab0f0 65%,#2e7fc2);}
+.pinNote{margin:8px 4px 4px; padding:9px 12px; border-radius:4px; background:linear-gradient(180deg,#fff7b0,#ffef8f); color:#7a5a12; font-size:11px; font-weight:bold; text-align:center; transform:rotate(-1deg); box-shadow:0 4px 8px rgba(110,70,30,.18);}
+.pinDetail{position:sticky; bottom:-14px; z-index:5; display:flex; align-items:center; gap:10px; margin:10px -14px -14px; padding:10px 14px 14px; background:linear-gradient(180deg,#fffaf0,#fff1dc); border-top:2px dashed #e8c491; text-align:left;}
+.pdIcon{flex:none; width:52px; height:52px; display:flex; align-items:center; justify-content:center; border-radius:16px; background:radial-gradient(circle at 35% 28%,#fff,#ffeedb); box-shadow:inset 0 -3px 0 rgba(0,0,0,.06);}
+.pdTxt{flex:1; min-width:0;}
+.pdTxt b{display:block; font-size:14px; color:var(--ink); line-height:1.2;}
+.pdTxt small{display:block; margin-top:2px; font-size:10px; color:var(--ink3); line-height:1.35;}
+.pdTxt .ichips{justify-content:flex-start; margin:4px 0 0;}
+.pinAct{flex:none; min-width:92px; padding:14px 14px; border-radius:16px; background:linear-gradient(180deg,#ff9a4a,#f06423); color:#fff; font-size:14px; font-weight:bold; box-shadow:0 4px 0 #c44d15,0 7px 12px rgba(200,90,20,.3);}
+.pinAct:active{transform:translateY(2px); box-shadow:0 2px 0 #c44d15;}
+.pinAct.off{background:linear-gradient(180deg,#cbb7a4,#b39a82); box-shadow:0 4px 0 #8f7860;}
 .rowic{display:flex; align-items:center; gap:10px; min-width:0;}
 .rowic .itile.sm{width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center; border-radius:14px; background:radial-gradient(circle at 35% 28%,#fff,#ffeedb);}
 .rtxt{display:block; font-size:12px; font-weight:bold; text-align:left;}
@@ -1192,7 +1226,8 @@ function chipsFor(it){
   return o||('<span class="chip">'+(it.d||'')+'</span>');
 }
 function cardHTML(o){
-  var h='<div class="icard '+(o.tone||'t1')+(o.off?' off':'')+(o.on?' on':'')+(o.wide?' wide':'')+'" onclick="'+o.click+'">';
+  var h='<div class="icard '+(o.tone||'t1')+(o.off?' off':'')+(o.on?' on':'')+(o.sel?' psel':'')+(o.wide?' wide':'')+'" onclick="'+o.click+'">';
+  if(o.pin) h+='<span class="pin"></span>';
   if(o.badge) h+='<span class="ibadge'+(o.badgeCls?' '+o.badgeCls:'')+'">'+o.badge+'</span>';
   h+='<div class="itile">'+o.icon+'</div><div class="iname">'+o.name+'</div>';
   if(o.chips) h+='<div class="ichips">'+o.chips+'</div>';
@@ -1200,6 +1235,32 @@ function cardHTML(o){
   if(o.lock) h+='<div class="ilock">'+itemIcon('_lock',26)+'<span>Level '+o.lock+'</span></div>';
   return h+'</div>';
 }
+
+/* ---------- papan gabus: kartu terpin + panel detail ---------- */
+var PIN_REG={}, PIN_FIRST=null, PIN_SEL={shop:'',lobi:''};
+function pinReset(){ PIN_REG={}; PIN_FIRST=null; }
+function pinCard(ctx,key,o){
+  var full=ctx+':'+key;
+  PIN_REG[full]={icon:o.icon,name:o.name,sub:o.dsub||'',chips:o.dchips||'',act:o.act||'',click:o.actClick||o.click,off:!!o.actOff};
+  if(!PIN_FIRST) PIN_FIRST=full;
+  o.pin=1; o.sel=(PIN_SEL[ctx]===full)||(!PIN_SEL[ctx]&&PIN_FIRST===full); o.chips=''; o.click="pinPick('"+ctx+"','"+key+"')";
+  return cardHTML(o);
+}
+window.pinKeepScroll=function(){ var el=document.querySelector('.pop'); if(!el) return; var st=el.scrollTop;
+  setTimeout(function(){ var e2=document.querySelector('.pop'); if(e2&&$('overlay').style.display==='flex') e2.scrollTop=st; },0); };
+window.pinPick=function(ctx,key){ PIN_SEL[ctx]=ctx+':'+key; pinKeepScroll(); if(ctx==='shop') openShop(); else openLobi(); };
+function pinBoard(title,inner,note){
+  return '<div class="pinboard"><div class="pinTitle">📌 '+title+'</div>'+inner+'</div>'
+    +(note?'<div class="pinNote">✏️ '+note+'</div>':'');
+}
+function pinDetail(ctx){
+  var key=PIN_SEL[ctx]; if(!key||!PIN_REG[key]) key=PIN_FIRST; if(!key) return '';
+  PIN_SEL[ctx]=key; var d=PIN_REG[key];
+  return '<div class="pinDetail"><div class="pdIcon">'+d.icon+'</div><div class="pdTxt"><b>'+d.name+'</b>'
+    +(d.sub?'<small>'+d.sub+'</small>':'')+(d.chips?'<div class="ichips">'+d.chips+'</div>':'')+'</div>'
+    +(d.act?'<button class="pinAct'+(d.off?' off':'')+'" onclick="pinKeepScroll();'+d.click+'">'+d.act+'</button>':'')+'</div>';
+}
+function pinTitleFor(list,active){ for(var i=0;i<list.length;i++) if(list[i][0]===active) return 'PAPAN '+list[i][1].toUpperCase()+' '+(s.name||'').toUpperCase(); return 'PAPAN '+(s.name||'').toUpperCase(); }
 function rewardHTML(rw){
   if(rw.k==='coin') return itemIcon('_coin',16)+' '+rw.v;
   if(rw.k==='item') return itemIcon(rw.id,18)+' '+ITEMS[rw.id].n+' x'+rw.n;
@@ -1406,20 +1467,23 @@ function sellName(kind,id){
 }
 function slotName(sl){ for(var i=0;i<SLOTS.length;i++) if(SLOTS[i][0]===sl) return SLOTS[i][1]; return ''; }
 function sellRow(kind,id,icon,name,sub,reason){
-  var left='<span class="rowic"><span class="itile sm">'+icon+'</span><span class="rtxt">'+name+(sub?'<small>'+sub+'</small>':'')+'</span></span>';
-  if(reason) return '<div class="opt off">'+left+'<span class="price" style="background:#eee;font-size:10px">'+reason+'</span></div>';
-  return '<div class="opt" onclick="askSell(\''+kind+'\',\''+id+'\')">'+left+'<span class="price">+'+sellPrice(kind,id)+'</span></div>';
+  var pr=sellPrice(kind,id);
+  return pinCard('shop','sell_'+kind+'_'+id,{tone:'t1',icon:icon,name:name,off:!!reason,
+    foot:reason?'<span class="ihave">'+reason+'</span>':'<span class="iprice">+'+pr+'</span>',
+    dsub:(sub?sub+' · ':'')+'harga jual 🪙 '+pr,
+    act:reason?reason.toUpperCase():'JUAL 🪙 '+pr, actOff:!!reason,
+    actClick:reason?"openShop(null,'"+reason+"')":"askSell('"+kind+"','"+id+"')"});
 }
 function sellTab(){
-  var h=secI('_coin','JUAL BARANG DI LOBI <small>(harga jual 50%)</small>'), any=false, k, id, it;
-  for(id in ITEMS){ var n=invCount(id); if(n<1) continue; any=true; it=ITEMS[id]; h+=sellRow('item',id,itemIcon(id,32),it.n,'Punya '+n+' · dijual 1 per tap',null); }
-  for(id in GEAR){ var gc=ownN(id); if(gc<1) continue; any=true; var g=GEAR[id]; h+=sellRow('gear',id,itemIcon(id,32),g.n+(gc>1?' '+gc+'×':''),slotName(g.slot)+(gc>1?' · dijual 1 per tap':''),(gc===1&&s.equip[g.slot]===id)?'dipakai':null); }
-  for(k=1;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; var bc=ownN('bg_'+id); if(bc<1) continue; any=true; h+=sellRow('bg',id,itemIcon('_bg',32),'Latar '+THEMES[id].n+(bc>1?' '+bc+'×':''),bc>1?'dijual 1 per tap':'',(bc===1&&s.bg===id)?'aktif':null); }
-  for(k=0;k<FRIEND_ORDER.length;k++){ id=FRIEND_ORDER[k]; if(!own('f_'+id)) continue; any=true; h+=sellRow('friend',id,itemIcon('_paw',32),'Teman '+FRIENDS[id].n,'',isOut(id)?'menemani':null); }
-  for(k=0;k<s.eggs.length;k++){ any=true; h+=sellRow('egg',s.eggs[k].uid,itemIcon('egg',32),'Telur Misterius','Menetas dalam '+fmtLeft(s.eggs[k].hatchAt-Date.now()),null); }
-  for(k=0;k<s.crit.length;k++){ var cc=s.crit[k], d=CRIT[cc.sp]; any=true; h+=sellRow('crit',cc.uid,critImg(cc.sp,36,27),cc.name,d.n+' · '+d.rl,(s.cout.indexOf(cc.uid)>=0)?'di taman':null); }
-  if(!any) h+='<div class="emptybox">'+itemIcon('_bag',54)+'<b>Lobi masih kosong</b><small>Belum ada yang bisa dijual.</small></div>';
-  return h;
+  var rows='', any=false, k, id, it;
+  for(id in ITEMS){ var n=invCount(id); if(n<1) continue; any=true; it=ITEMS[id]; rows+=sellRow('item',id,itemIcon(id,40),it.n,'Punya '+n+' · dijual 1 per tap',null); }
+  for(id in GEAR){ var gc=ownN(id); if(gc<1) continue; any=true; var g=GEAR[id]; rows+=sellRow('gear',id,itemIcon(id,40),g.n+(gc>1?' '+gc+'×':''),slotName(g.slot)+(gc>1?' · dijual 1 per tap':''),(gc===1&&s.equip[g.slot]===id)?'dipakai':null); }
+  for(k=1;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; var bc=ownN('bg_'+id); if(bc<1) continue; any=true; rows+=sellRow('bg',id,itemIcon('_bg',40),'Latar '+THEMES[id].n+(bc>1?' '+bc+'×':''),bc>1?'dijual 1 per tap':'',(bc===1&&s.bg===id)?'aktif':null); }
+  for(k=0;k<FRIEND_ORDER.length;k++){ id=FRIEND_ORDER[k]; if(!own('f_'+id)) continue; any=true; rows+=sellRow('friend',id,itemIcon('_paw',40),'Teman '+FRIENDS[id].n,'',isOut(id)?'menemani':null); }
+  for(k=0;k<s.eggs.length;k++){ any=true; rows+=sellRow('egg',s.eggs[k].uid,itemIcon('egg',40),'Telur Misterius','Menetas dalam '+fmtLeft(s.eggs[k].hatchAt-Date.now()),null); }
+  for(k=0;k<s.crit.length;k++){ var cc=s.crit[k], d=CRIT[cc.sp]; any=true; rows+=sellRow('crit',cc.uid,critImg(cc.sp,44,33),cc.name,d.n+' · '+d.rl,(s.cout.indexOf(cc.uid)>=0)?'di taman':null); }
+  return secI('_coin','JUAL BARANG DI LOBI <small>(harga jual 50%)</small>')
+    +(any?'<div class="igrid">'+rows+'</div>':'<div class="emptybox">'+itemIcon('_bag',54)+'<b>Lobi masih kosong</b><small>Belum ada yang bisa dijual.</small></div>');
 }
 window.askSell=function(kind,id){
   var p=sellPrice(kind,id); if(!p&&kind!=='item') return;
@@ -1438,43 +1502,74 @@ function doSell(kind,id){
 
 /* ---- TOKO ---- */
 window.openShop=function(tab,msg){
-  if(!s) return; if(tab) shopTab=tab; popCtx='shop';
+  if(!s) return; if(tab&&tab!==shopTab) PIN_SEL.shop=''; if(tab) shopTab=tab; popCtx='shop'; pinReset();
   var h=topTabs('shop')+subTabs(STABS,shopTab,'openShop')+'<div class="wallet">'+coinI(s.coin)+'<span class="lvpill">'+itemIcon('_star',16)+'Level '+s.level+'</span></div>';
   if(msg) h+='<div class="shopMsg">'+msg+'</div>';
-  var k, id, it;
+  var k, id, it, b='';
   if(shopTab==='food'||shopTab==='med'){
-    h+=secI(shopTab==='food'?'nasi':'vitamin',CATS[shopTab]+' <small>(maks '+INV_MAX+' per barang)</small>')+'<div class="igrid">';
+    b+=secI(shopTab==='food'?'nasi':'vitamin',CATS[shopTab]+' <small>(maks '+INV_MAX+' per barang)</small>')+'<div class="igrid">';
     for(k=0;k<SHOP_ORDER.length;k++){
       id=SHOP_ORDER[k]; it=ITEMS[id]; if(it.cat!==shopTab) continue; if(it.fav&&it.fav!==s.species) continue;
       var have=invCount(id), lk=locked(it.lv);
-      h+=cardHTML({tone:toneOf(it.c),icon:itemIcon(id,46),name:it.n,chips:chipsFor(it),badge:it.fav?'FAVORIT':'',badgeCls:'fav',foot:coinI(it.c)+'<span class="ihave">di Lobi '+have+'</span>',off:(!lk&&(s.coin<it.c||have>=INV_MAX)),lock:lk?it.lv:0,click:lk?"openShop(null,'"+lockMsg(it.lv)+"')":"buyItem('"+id+"')"});
+      b+=pinCard('shop',id,{tone:toneOf(it.c),icon:itemIcon(id,42),name:it.n,badge:it.fav?'FAVORIT':'',badgeCls:'fav',
+        foot:coinI(it.c),off:(!lk&&(s.coin<it.c||have>=INV_MAX)),lock:lk?it.lv:0,
+        dsub:'di Lobi '+have+' dari maks '+INV_MAX, dchips:chipsFor(it),
+        act:'BELI 🪙 '+it.c, actOff:(lk||s.coin<it.c||have>=INV_MAX),
+        actClick:lk?"openShop(null,'"+lockMsg(it.lv)+"')":"buyItem('"+id+"')"});
     }
-    h+='</div>';
+    b+='</div>';
   } else if(shopTab==='acc'){
     for(var si=0;si<SLOTS.length;si++){
-      h+=secI(SLOTICON[SLOTS[si][0]],SLOTS[si][1])+'<div class="igrid">';
+      b+=secI(SLOTICON[SLOTS[si][0]],SLOTS[si][1])+'<div class="igrid">';
       for(var gid in GEAR){ var g=GEAR[gid]; if(g.slot!==SLOTS[si][0]||g.fest) continue; var ow=own(gid), lk2=locked(g.lv);
-        h+=cardHTML({tone:toneOf(g.c),icon:itemIcon(gid,46),name:g.n,foot:ow?'<span class="idone">'+itemIcon('_check',16)+'Dimiliki'+(ownN(gid)>1?' '+ownN(gid)+'×':'')+'</span>':coinI(g.c),off:ow||(!lk2&&s.coin<g.c),lock:(!ow&&lk2)?g.lv:0,click:ow?"openShop(null,'Sudah dimiliki. Pasang dari Lobi.')":(lk2?"openShop(null,'"+lockMsg(g.lv)+"')":"buyGear('"+gid+"')")}); }
-      h+='</div>';
+        b+=pinCard('shop',gid,{tone:toneOf(g.c),icon:itemIcon(gid,42),name:g.n,
+          foot:ow?'<span class="idone">'+itemIcon('_check',14)+'Dimiliki</span>':coinI(g.c),
+          off:ow||(!lk2&&s.coin<g.c),lock:(!ow&&lk2)?g.lv:0,
+          dsub:SLOTS[si][1].toLowerCase()+' untuk '+s.name+(ow&&ownN(gid)>1?' · dimiliki '+ownN(gid)+'×':''),
+          act:ow?'DIMILIKI':'BELI 🪙 '+g.c, actOff:(ow||lk2||s.coin<g.c),
+          actClick:ow?"openShop(null,'Sudah dimiliki. Pasang dari Lobi.')":(lk2?"openShop(null,'"+lockMsg(g.lv)+"')":"buyGear('"+gid+"')")}); }
+      b+='</div>';
     }
   } else if(shopTab==='bg'){
-    h+='<div class="sec">LATAR BARU (ganti suasana kapan saja dari Lobi)</div>';
-    for(k=1;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; if(THEMES[id].fest) continue; var th=THEMES[id], left='<span style="display:flex;gap:8px;align-items:center">'+imgTag(themeThumb(id),84,52)+'<span>'+th.i+' '+th.n+'<small>'+th.d+'</small></span></span>';
-      h+=own('bg_'+id)?'<div class="opt off">'+left+'<span class="price">✔</span></div>':shopRow("buyBg('"+id+"')",left,'🪙 '+th.c,th.lv,s.coin<th.c); }
+    b+='<div class="sec">LATAR BARU <small>(ganti suasana kapan saja dari Lobi)</small></div><div class="igrid">';
+    for(k=1;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; if(THEMES[id].fest) continue; var th=THEMES[id], owb=own('bg_'+id), lkb=locked(th.lv);
+      b+=pinCard('shop','bg_'+id,{tone:toneOf(th.c),icon:imgTag(themeThumb(id),58,36),name:th.n,
+        foot:owb?'<span class="idone">'+itemIcon('_check',14)+'Dimiliki</span>':coinI(th.c),
+        off:owb||(!lkb&&s.coin<th.c),lock:(!owb&&lkb)?th.lv:0,dsub:th.d,
+        act:owb?'DIMILIKI':'BELI 🪙 '+th.c, actOff:(owb||lkb||s.coin<th.c),
+        actClick:owb?"openShop(null,'Sudah dimiliki. Pasang dari Lobi.')":(lkb?"openShop(null,'"+lockMsg(th.lv)+"')":"buyBg('"+id+"')")}); }
+    b+='</div>';
   } else if(shopTab==='friend'){
-    h+='<div class="sec">TEMAN PET (sangat langka! tidak bisa dimainkan, hanya menemani)</div>';
-    for(k=0;k<FRIEND_ORDER.length;k++){ id=FRIEND_ORDER[k]; var f=FRIENDS[id], left2='<span style="display:flex;gap:8px;align-items:center">'+imgTag(friendThumb(id),52,61)+'<span>'+f.i+' '+f.n+'<small>'+f.d+'</small></span></span>';
-      h+=own('f_'+id)?'<div class="opt off">'+left2+'<span class="price">✔</span></div>':shopRow("buyFriend('"+id+"')",left2,'🪙 '+f.c,f.lv,s.coin<f.c); }
+    b+='<div class="sec">TEMAN PET <small>(sangat langka! hanya menemani)</small></div><div class="igrid">';
+    for(k=0;k<FRIEND_ORDER.length;k++){ id=FRIEND_ORDER[k]; var f=FRIENDS[id], owf=own('f_'+id), lkf=locked(f.lv);
+      b+=pinCard('shop','f_'+id,{tone:toneOf(f.c),icon:imgTag(friendThumb(id),42,49),name:f.n,
+        foot:owf?'<span class="idone">'+itemIcon('_check',14)+'Dimiliki</span>':coinI(f.c),
+        off:owf||(!lkf&&s.coin<f.c),lock:(!owf&&lkf)?f.lv:0,dsub:f.d,
+        act:owf?'DIMILIKI':'BELI 🪙 '+f.c, actOff:(owf||lkf||s.coin<f.c),
+        actClick:owf?"openShop(null,'Sudah dimiliki. Panggil dari Lobi.')":(lkf?"openShop(null,'"+lockMsg(f.lv)+"')":"buyFriend('"+id+"')")}); }
+    b+='</div>';
   } else if(shopTab==='pet'){
     var full=(s.crit.length+s.eggs.length>=KANDANG_MAX), lkE=locked(EGG_LV);
-    h+=secI('egg','GACHA HEWAN')+'<div class="igrid">'+cardHTML({tone:'t4',wide:1,icon:itemIcon('egg',58),name:'Telur Misterius',chips:'<span class="chip">Menetas 1 hari</span><span class="chip mk">Biasa</span><span class="chip sn">Langka</span><span class="chip sh">Sangat langka</span>',foot:coinI(EGG_PRICE)+'<span class="ihave">kandang '+(s.crit.length+s.eggs.length)+'/'+KANDANG_MAX+'</span>',off:(!lkE&&(s.coin<EGG_PRICE||full)),lock:lkE?EGG_LV:0,click:lkE?"openShop(null,'"+lockMsg(EGG_LV)+"')":'buyEgg()'})+'</div>';
-    h+=secI('pakan_hewan','PAKAN HEWAN <small>(maks '+PET_INV_MAX+')</small>')+'<div class="igrid">';
+    b+=secI('egg','GACHA HEWAN')+'<div class="igrid">'
+      +pinCard('shop','egg',{tone:'t4',wide:1,icon:itemIcon('egg',52),name:'Telur Misterius',
+        foot:coinI(EGG_PRICE),off:(!lkE&&(s.coin<EGG_PRICE||full)),lock:lkE?EGG_LV:0,
+        dsub:'Menetas dalam 1 hari · kandang '+(s.crit.length+s.eggs.length)+'/'+KANDANG_MAX,
+        dchips:'<span class="chip">Biasa</span><span class="chip mk">Langka</span><span class="chip sh">Sangat langka</span>',
+        act:'BELI 🪙 '+EGG_PRICE, actOff:(lkE||s.coin<EGG_PRICE||full),
+        actClick:lkE?"openShop(null,'"+lockMsg(EGG_LV)+"')":'buyEgg()'})+'</div>';
+    b+=secI('pakan_hewan','PAKAN HEWAN <small>(maks '+PET_INV_MAX+')</small>')+'<div class="igrid">';
     for(k=0;k<PET_ORDER.length;k++){ id=PET_ORDER[k]; it=ITEMS[id]; var lk3=locked(it.lv);
-      h+=cardHTML({tone:toneOf(it.c),icon:itemIcon(id,46),name:it.n,desc:it.d,foot:coinI(it.c)+'<span class="ihave">di Lobi '+invCount(id)+'</span>',off:(!lk3&&(s.coin<it.c||invCount(id)>=PET_INV_MAX)),lock:lk3?it.lv:0,click:lk3?"openShop(null,'"+lockMsg(it.lv)+"')":"buyItem('"+id+"')"}); }
-    h+='</div><div class="shopTip">Hewan dari telur tinggal di KANDANG. Beri pakan sekali sehari ya!</div>';
+      b+=pinCard('shop',id,{tone:toneOf(it.c),icon:itemIcon(id,42),name:it.n,
+        foot:coinI(it.c),off:(!lk3&&(s.coin<it.c||invCount(id)>=PET_INV_MAX)),lock:lk3?it.lv:0,
+        dsub:(it.d||'')+' · di Lobi '+invCount(id),
+        act:'BELI 🪙 '+it.c, actOff:(lk3||s.coin<it.c||invCount(id)>=PET_INV_MAX),
+        actClick:lk3?"openShop(null,'"+lockMsg(it.lv)+"')":"buyItem('"+id+"')"}); }
+    b+='</div><div class="shopTip">Hewan dari telur tinggal di KANDANG. Beri pakan sekali sehari ya!</div>';
   } else {
-    h+=sellTab();
+    b+=sellTab();
   }
+  h+=pinBoard(pinTitleFor(STABS,shopTab),b,'Catatan '+s.name+': pilih yang paling kamu suka ya!');
+  h+=pinDetail('shop');
   showPop('TOKO',h);
 };
 window.buyItem=function(id){
@@ -1507,41 +1602,63 @@ window.buyEgg=function(){
 
 /* ---- LOBI ---- */
 window.openLobi=function(tab,msg){
-  if(!s) return; if(tab) lobiTab=tab; popCtx='lobi';
-  var h=topTabs('lobi')+subTabs(LTABS,lobiTab,'openLobi'), k, id, it;
+  if(!s) return; if(tab&&tab!==lobiTab) PIN_SEL.lobi=''; if(tab) lobiTab=tab; popCtx='lobi'; pinReset();
+  var h=topTabs('lobi')+subTabs(LTABS,lobiTab,'openLobi'), k, id, it, b='';
   if(msg) h+='<div class="shopMsg">'+msg+'</div>';
   if(lobiTab==='item'){
-    if(!invTotal()) h+='<div class="emptybox">'+itemIcon('_bag',54)+'<b>Lobi masih kosong</b><small>Beli makanan & obat di Toko ya!</small></div>';
+    if(!invTotal()) b+='<div class="emptybox">'+itemIcon('_bag',54)+'<b>Lobi masih kosong</b><small>Beli makanan & obat di Toko ya!</small></div>';
     for(var cat in CATS){
       var rows='';
       for(id in ITEMS){ it=ITEMS[id]; var n=invCount(id); if(it.cat!==cat||n<1) continue;
         rows+=(cat==='hewan')
-          ?cardHTML({tone:toneOf(it.c),icon:itemIcon(id,46),name:it.n,desc:it.d,badge:'x'+n,foot:'<span class="ihave">dipakai di Kandang</span>',click:"openLobi(null,'Pakan hewan dipakai di Kandang atau saat tamu hewan liar datang.')"})
-          :cardHTML({tone:toneOf(it.c),icon:itemIcon(id,46),name:it.n,chips:chipsFor(it),badge:'x'+n,foot:'<span class="ibtn">PAKAI</span>',click:"useItem('"+id+"')"}); }
-      if(rows) h+=secI(CATICON[cat],CATS[cat])+'<div class="igrid">'+rows+'</div>';
+          ?pinCard('lobi',id,{tone:toneOf(it.c),icon:itemIcon(id,42),name:it.n,badge:'x'+n,
+             foot:'<span class="ihave">di Kandang</span>',dsub:(it.d||'')+' · punya x'+n+' · dipakai di Kandang',
+             act:'PAKAI',actClick:"openLobi(null,'Pakan hewan dipakai di Kandang atau saat tamu hewan liar datang.')"})
+          :pinCard('lobi',id,{tone:toneOf(it.c),icon:itemIcon(id,42),name:it.n,badge:(it.fav&&it.fav===s.species)?'FAVORIT x'+n:'x'+n,badgeCls:(it.fav&&it.fav===s.species)?'fav':'',
+             foot:'<span class="ibtn">PAKAI</span>',dsub:'Punya x'+n,dchips:chipsFor(it),
+             act:'PAKAI',actClick:"useItem('"+id+"')"}); }
+      if(rows) b+=secI(CATICON[cat],CATS[cat])+'<div class="igrid">'+rows+'</div>';
     }
-    h+='<div class="shopTip">Mau menjual barang? Buka Toko, tab Jual.</div>';
+    b+='<div class="shopTip">Mau menjual barang? Buka Toko, tab Jual.</div>';
   } else if(lobiTab==='acc'){
     h+=lookSection(); var any=false, dup=false;
     for(var si=0;si<SLOTS.length;si++){
       var rows2='';
       for(var gid in GEAR){ var g=GEAR[gid]; if(g.slot!==SLOTS[si][0]||!own(gid)) continue; any=true; var on=(s.equip[g.slot]===gid), gn2=ownN(gid); if(gn2>1) dup=true;
-        rows2+=cardHTML({tone:toneOf(g.c),icon:itemIcon(gid,46),name:g.n+(gn2>1?' '+gn2+'×':''),on:on,badge:on?'DIPAKAI':'',badgeCls:'fav',foot:'<span class="ibtn'+(on?' on':'')+'">'+(on?'COPOT':'PAKAI')+'</span>',click:"toggleGear('"+gid+"')"}); }
-      if(rows2) h+=secI(SLOTICON[SLOTS[si][0]],SLOTS[si][1])+'<div class="igrid">'+rows2+'</div>';
+        rows2+=pinCard('lobi',gid,{tone:toneOf(g.c),icon:itemIcon(gid,42),name:g.n+(gn2>1?' '+gn2+'×':''),on:on,
+          badge:on?'DIPAKAI':'',badgeCls:'fav',
+          foot:'<span class="ibtn'+(on?' on':'')+'">'+(on?'COPOT':'PAKAI')+'</span>',
+          dsub:SLOTS[si][1].toLowerCase()+' untuk '+s.name+(on?' · sedang dipakai':''),
+          act:on?'COPOT':'PAKAI',actClick:"toggleGear('"+gid+"')"}); }
+      if(rows2) b+=secI(SLOTICON[SLOTS[si][0]],SLOTS[si][1])+'<div class="igrid">'+rows2+'</div>';
     }
-    if(dup) h+='<div class="shopTip">Barang ganda (2×) bisa dijual di Toko, tab Jual, untuk menambah koin.</div>';
-    if(!any) h+='<div class="emptybox">'+itemIcon('topi_pesta',54)+'<b>Belum punya gaya</b><small>Beli topi, kalung, syal, sepatu & bola di Toko, tab Gaya.</small></div>';
+    if(dup) b+='<div class="shopTip">Barang ganda (2×) bisa dijual di Toko, tab Jual, untuk menambah koin.</div>';
+    if(!any) b+='<div class="emptybox">'+itemIcon('topi_pesta',54)+'<b>Belum punya gaya</b><small>Beli topi, kalung, syal, sepatu & bola di Toko, tab Gaya.</small></div>';
   } else if(lobiTab==='bg'){
+    b+='<div class="sec">LATAR <small>(ganti suasana rumah)</small></div><div class="igrid">';
     for(k=0;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; if(id!=='taman'&&!own('bg_'+id)) continue; var th=THEMES[id], act=(s.bg===id);
-      h+='<div class="opt" onclick="setBg(\''+id+'\')"><span style="display:flex;gap:8px;align-items:center">'+imgTag(themeThumb(id),84,52)+'<span>'+th.i+' '+th.n+(ownN('bg_'+id)>1?' '+ownN('bg_'+id)+'×':'')+'<small>'+(act?'● latar aktif':th.d)+'</small></span></span><span class="use" style="'+(act?'background:#ff8ab0':'')+'">'+(act?'AKTIF':'PASANG')+'</span></div>'; }
-    h+='<div class="shopTop" style="margin-top:6px">Mau latar lain? Beli di ⭐ TOKO › Latar.</div>';
+      b+=pinCard('lobi','bg_'+id,{tone:toneOf(th.c||0),icon:imgTag(themeThumb(id),58,36),name:th.n+(ownN('bg_'+id)>1?' '+ownN('bg_'+id)+'×':''),on:act,
+        badge:act?'AKTIF':'',badgeCls:'fav',
+        foot:'<span class="ibtn'+(act?' on':'')+'">'+(act?'AKTIF':'PASANG')+'</span>',
+        dsub:act?'latar aktif sekarang':th.d,
+        act:act?'AKTIF':'PASANG',actOff:act,actClick:"setBg('"+id+"')"}); }
+    b+='</div><div class="shopTip">Mau latar lain? Beli di ⭐ TOKO › Latar.</div>';
   } else {
     var anyF=false;
+    b+='<div class="sec">TEMAN <small>(maksimal 2 menemani)</small></div>';
+    var rows3='';
     for(k=0;k<FRIEND_ORDER.length;k++){ id=FRIEND_ORDER[k]; if(!own('f_'+id)) continue; anyF=true; var f=FRIENDS[id], out=isOut(id);
-      h+='<div class="opt" onclick="toggleFriend(\''+id+'\')"><span style="display:flex;gap:8px;align-items:center">'+imgTag(friendThumb(id),52,61)+'<span>'+f.i+' '+f.n+'<small>'+(out?'● sedang menemani '+s.name:'Beristirahat di Lobi')+'</small></span></span><span class="use" style="'+(out?'background:#ff8ab0':'')+'">'+(out?'SIMPAN':'PANGGIL')+'</span></div>'; }
-    if(!anyF) h+='<div class="shopTop">Belum punya teman. Teman dijual sangat mahal di ⭐ TOKO › Teman!</div>';
-    else h+='<div class="shopTop" style="margin-top:6px">Maksimal 2 teman menemani sekaligus. Teman tidak bisa dimainkan.</div>';
+      rows3+=pinCard('lobi','f_'+id,{tone:toneOf(f.c),icon:imgTag(friendThumb(id),42,49),name:f.n,on:out,
+        badge:out?'MENEMANI':'',badgeCls:'fav',
+        foot:'<span class="ibtn'+(out?' on':'')+'">'+(out?'SIMPAN':'PANGGIL')+'</span>',
+        dsub:out?'sedang menemani '+s.name:'beristirahat di Lobi',
+        act:out?'SIMPAN':'PANGGIL',actClick:"toggleFriend('"+id+"')"}); }
+    b+=anyF?'<div class="igrid">'+rows3+'</div>'
+      :'<div class="emptybox">'+itemIcon('_paw',54)+'<b>Belum punya teman</b><small>Teman dijual sangat mahal di ⭐ TOKO › Teman!</small></div>';
+    if(anyF) b+='<div class="shopTip">Maksimal 2 teman menemani sekaligus. Teman tidak bisa dimainkan.</div>';
   }
+  h+=pinBoard(pinTitleFor(LTABS,lobiTab),b,'Catatan '+s.name+': ini barang-barangku, pakai yang paling cocok ya!');
+  h+=pinDetail('lobi');
   showPop('LOBI',h);
 };
 window.toggleGear=function(id){
