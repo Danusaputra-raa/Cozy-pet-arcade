@@ -183,9 +183,12 @@
   .screen{position:relative; border-radius:26px; border:4px solid #fff7ee; margin:6px 0 4px; box-shadow:0 14px 30px rgba(60,30,10,.2),0 3px 8px rgba(60,30,10,.1);}
   .screen:after{content:''; position:absolute; left:8%; right:8%; bottom:-14px; height:24px; background:rgba(50,25,10,.18); filter:blur(14px); border-radius:50%; z-index:-1; pointer-events:none;}
   .log{background:rgba(82,52,38,.94); color:#ffe9d0; font-size:12px; height:34px;}
-  .clockcap{position:absolute; top:9px; right:9px; z-index:4; display:flex; align-items:center; gap:5px; line-height:1; padding:5px 10px; border-radius:999px; background:rgba(45,32,38,.58); border:1px solid rgba(255,255,255,.4); color:#fff; font-size:11px; font-weight:bold; letter-spacing:.3px; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); box-shadow:0 3px 8px rgba(0,0,0,.2); pointer-events:none;}
+  /* Label Kertas Diary (pilihan Zein): kertas krem bergaris, bilah oranye, selotip */
+  .clockcap{position:absolute; top:13px; right:10px; z-index:4; display:flex; align-items:center; gap:5px; line-height:1; padding:6px 11px 6px 17px; border-radius:5px 12px 12px 5px; background:repeating-linear-gradient(180deg,#fff8e7 0 11px,#f3e2bd 11px 12px); border:2px solid #e8cf9f; color:#6b4028; font-size:11px; font-weight:800; letter-spacing:.3px; box-shadow:0 3px 8px rgba(120,70,30,.25); transform:rotate(-1deg); pointer-events:none;}
+  .clockcap:before{content:''; position:absolute; left:0; top:0; bottom:0; width:8px; background:#f07f3c; border-radius:4px 0 0 4px;}
+  .clockcap:after{content:''; position:absolute; top:-7px; left:42%; width:42px; height:12px; background:rgba(255,231,150,.85); transform:rotate(-4deg); border-radius:2px;}
   .clockcap svg{width:14px; height:14px; flex:none;}
-  .clockcap .csep{width:1px; height:11px; background:rgba(255,255,255,.55); display:block;}
+  .clockcap .csep{width:2px; height:12px; border-radius:2px; background:#d9b77c; display:block;}
   .spanel{position:relative; margin:22px 2px 12px; padding:16px 12px 12px; border-radius:24px; background:rgba(255,248,238,.86); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:2px solid rgba(255,255,255,.85); box-shadow:0 12px 28px rgba(60,30,10,.16),0 2px 6px rgba(60,30,10,.06);}
   .spanel:after{content:''; position:absolute; left:8%; right:8%; bottom:-13px; height:24px; background:rgba(40,20,10,.2); filter:blur(14px); border-radius:50%; z-index:-1; pointer-events:none;}
   .sptab{position:absolute; top:-15px; left:12px; display:flex; align-items:center; gap:6px; padding:5px 13px 5px 10px; border-radius:14px 14px 14px 4px; font-size:12px; font-weight:bold; color:#fff6e8; background:linear-gradient(180deg,#cf5a3c,#a8432d); box-shadow:0 5px 9px rgba(120,40,20,.32);}
@@ -225,7 +228,7 @@
     .logoWrap svg{max-width:215px;} .hbtn{width:40px; height:40px;} .hbtn svg{width:21px; height:21px;}
     .nb{font-size:9px;} .nb svg{width:28px; height:28px;} .nb.mid .gm{width:56px; height:56px;} .nb.mid .gm svg{width:33px; height:33px;}
     .spstage{font-size:12px;} .pav{width:62px; height:62px;} .pav canvas{width:52px; height:52px;}
-    .stats{gap:8px 12px; padding:11px 11px;} .srow{font-size:11px;} .srow .sl{width:48px;} .clockcap{font-size:10px; padding:4px 8px;}
+    .stats{gap:8px 12px; padding:11px 11px;} .srow{font-size:11px;} .srow .sl{width:48px;} .clockcap{font-size:10px; padding:5px 9px 5px 15px;}
   }
   /* ARCADE */
   .pills{display:flex; gap:6px; justify-content:center; margin:6px 0; flex-wrap:wrap;}
@@ -320,7 +323,7 @@
 .spanel,.stats,.nav,.screen{contain:layout style;}
 .spanel,.stats{backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(255,248,238,.95);}
 .nav{backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(255,249,240,.97);}
-.clockcap{backdrop-filter:none; -webkit-backdrop-filter:none; background:rgba(45,32,38,.72);}
+/* clockcap: label kertas diary, tanpa backdrop */
 .screen:after,.spanel:after{display:none;}
 body.ingame .logoWrap{animation:none;}
 
