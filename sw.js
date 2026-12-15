@@ -2,7 +2,7 @@
    kunjungan pertama, update tetap sampai ke pemain. */
 "use strict";
 
-const CACHE = "cozy-pet-arcade-v22";
+const CACHE = "cozy-pet-arcade-v23";
 const PRECACHE = [
   "./",
   "index.html",
