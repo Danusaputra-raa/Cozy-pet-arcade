@@ -512,7 +512,7 @@ body.result-guard .arcX{pointer-events:none;}
 #tut{position:fixed; inset:0; z-index:400; display:none; background:rgba(74,58,74,.45); pointer-events:none;}
 #tutRing{position:fixed; z-index:401; display:none; border:3px solid #7CFC9A; border-radius:16px; box-shadow:0 0 0 3px rgba(255,255,255,.85),0 0 18px rgba(124,252,154,.9); pointer-events:none; transition:all .25s ease;}
 #tut.tut-up .tutCard{bottom:calc(188px + env(safe-area-inset-bottom));}
-.tutCard{transition:bottom .25s ease; pointer-events:auto; position:absolute; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); max-width:430px; margin:0 auto; background:linear-gradient(180deg,#fffaf0,#fff3df); border-radius:18px; box-shadow:0 18px 40px rgba(60,30,10,.35); overflow:hidden; font-family:inherit;}
+.tutCard{transition:top .25s ease,bottom .25s ease; pointer-events:auto; position:absolute; left:10px; right:10px; bottom:calc(10px + env(safe-area-inset-bottom)); max-width:430px; margin:0 auto; background:linear-gradient(180deg,#fffaf0,#fff3df); border-radius:18px; box-shadow:0 18px 40px rgba(60,30,10,.35); overflow:hidden; font-family:inherit;}
 .tutCard:before{content:''; position:absolute; left:0; top:0; bottom:0; width:14px; background:linear-gradient(180deg,#ff9a5c,#f0762e);}
 .tutTape{position:absolute; top:-10px; left:64px; width:92px; height:24px; background:rgba(255,205,120,.85); transform:rotate(-3deg); border-radius:3px; box-shadow:0 2px 5px rgba(60,30,10,.15); z-index:2;}
 .tutIn{position:relative; padding:16px 16px 12px 28px; background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(214,178,140,.45) 27px 28px);}
@@ -5951,7 +5951,7 @@ var TUT_STEPS=[
  {ev:'next', tgt:function(){ return document.querySelector('#gameScreen .scene'); },
   id:'Halo, aku {n}! Ini buku harianku. Aku baru menetas dan butuh bantuanmu merawatku. Yuk, kita mulai!',
   en:'Hi, I am {n}! This is my diary. I just hatched and need your help to care for me. Let us begin!'},
- {ev:'next', tgt:function(){ return document.querySelector('#gameScreen .stats'); },
+ {ev:'next', tgt:function(){ return document.querySelector('#gameScreen .stats:not(.arcCtl)'); },
   id:'Bar ini menunjukkan kebutuhanku: Makan, Senang, Energi, Bersih, dan Sehat. Kalau ada yang turun, aku butuh bantuanmu.',
   en:'These bars show my needs: Food, Happy, Energy, Clean, and Health. When one drops, I need your help.'},
  {ev:'next', tgt:function(){ return tutNav(0); },
@@ -5988,6 +5988,35 @@ var TUT_STEPS=[
 function tutActive(){ return !!(s&&s.tut&&!s.tut.done); }
 function tutText(st){ var t=(typeof LANG!=='undefined'&&LANG==='en')?st.en:st.id; return t.replace(/\{n\}/g,s?s.name:''); }
 function tutGoal(){ var g=document.getElementById('goalChip'); if(g&&s) g.innerText=(typeof LANG!=='undefined'&&LANG==='en')?('🎯 Goal: care for '+s.name+' · Lv '+s.level):('🎯 Tujuan: rawat '+s.name+' · Lv '+s.level); }
+
+function tutPlace(){
+  var card=document.querySelector('.tutCard'); if(!card||!tutActive()) return;
+  var st=TUT_STEPS[s.tut.step], vh=window.innerHeight, h=card.offsetHeight;
+  if(!h) return;
+  var avoids=[], el=st.tgt&&st.tgt();
+  if(el&&el.getBoundingClientRect){ var r=el.getBoundingClientRect(); if(r.width>2&&r.height>2) avoids.push(r); }
+  if(s.tut.step===9){ var an=document.getElementById('arcNav'); if(an){ var ar=an.getBoundingClientRect(); if(ar.width>2&&ar.height>2) avoids.push(ar); } }
+  if(st.ev!=='next'&&el&&el.closest&&el.closest('.nav')){ var nv=document.querySelector('.nav'); if(nv) avoids.push(nv.getBoundingClientRect()); }
+  var aTop=avoids.length?Math.min.apply(null,avoids.map(function(r){return r.top;})):vh;
+  var aBot=avoids.length?Math.max.apply(null,avoids.map(function(r){return r.bottom;})):0;
+  var cands=(st.ev==='next')
+    ? [vh-h-10, aTop-h-12, aBot+12, 10]
+    : [aTop-h-12, aBot+12, vh-h-10, 10];
+  var best=null,bestScore=1e18;
+  cands.forEach(function(top,idx){
+    var score=idx*4; /* utamakan kandidat awal bila sama-sama bersih */
+    if(top<8) score+=(8-top)*50;
+    if(top+h>vh-8) score+=(top+h-(vh-8))*50;
+    avoids.forEach(function(r){
+      var ox=Math.max(0,Math.min(card.offsetWidth+10,r.right)-Math.max(10,r.left));
+      var oy=Math.max(0,Math.min(top+h,r.bottom)-Math.max(top,r.top));
+      score+=ox*oy;
+    });
+    if(score<bestScore){ bestScore=score; best=top; }
+  });
+  best=Math.max(8,Math.min(best,vh-h-8));
+  if(Math.abs((parseFloat(card.style.top)||-9999)-best)>2){ card.style.top=best+'px'; card.style.bottom='auto'; }
+}
 function tutRing(){
   var ring=document.getElementById('tutRing'); if(!ring) return;
   if(!tutActive()){ ring.style.display='none'; return; }
@@ -6014,9 +6043,14 @@ function tutShow(){
   document.getElementById('tutNext').style.display=(st.ev==='next')?'':'none';
   var av=document.getElementById('tutAv');
   try{ var src=document.getElementById('pav'); if(av&&src) av.getContext('2d').drawImage(src,0,0); }catch(e){}
-  tutGoal(); tutRing();
-  if(st.ev!=='next'){ var te=st.tgt&&st.tgt(); if(te&&te.scrollIntoView) try{ te.scrollIntoView({block:'end'}); }catch(e){} }
-  setTimeout(tutRing,60); setTimeout(tutRing,350);
+  tutGoal();
+  try{
+    var focusEl=(i===9)?document.getElementById('arcNav'):(st.tgt&&st.tgt());
+    if(focusEl&&focusEl.getBoundingClientRect){ var fr=focusEl.getBoundingClientRect();
+      if(fr.top<0||fr.bottom>window.innerHeight) focusEl.scrollIntoView({block:'center'}); }
+  }catch(e){}
+  tutPlace(); tutRing();
+  setTimeout(function(){ tutPlace(); tutRing(); },60); setTimeout(function(){ tutPlace(); tutRing(); },350);
 }
 function tutAdvance(){
   if(!tutActive()) return;
@@ -6058,9 +6092,9 @@ document.addEventListener('click',function(e){
   }
   e.preventDefault(); e.stopPropagation();
 },true);
-window.addEventListener('resize',tutRing);
+window.addEventListener('resize',function(){ tutPlace(); tutRing(); });
 window.addEventListener('scroll',tutRing,true);
-setInterval(function(){ if(tutActive()) tutRing(); },600);
+setInterval(function(){ if(tutActive()){ tutPlace(); tutRing(); } },600);
 </script>
 <script>
 if ("serviceWorker" in navigator) {
