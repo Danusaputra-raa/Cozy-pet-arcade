@@ -4004,8 +4004,16 @@ function bgmStart(seg){
   BGM.master=m; BGM.seg=seg; BGM.song=SONGS[seg]; BGM.step=0; BGM.next=c.currentTime+0.15;
 }
 function bgmWatch(){
-  if(!BGM.on||!AC) return;
+  if(!BGM.on||!AC){ if(typeof evMusicStop==='function') evMusicStop(); return; }
   if(AC.state==='suspended'&&!(typeof document!=='undefined'&&document.hidden)){ try{ AC.resume(); }catch(e){} }
+  /* Selama Ramadhan/Lebaran musik acara berputar mulus seharian
+     menggantikan musik latar biasa, supaya tidak bertabrakan. */
+  if(typeof evMusicActive==='function'&&evMusicActive()){
+    if(BGM.master) bgmStop();
+    evMusicWatch();
+    return;
+  }
+  if(typeof evMusicStop==='function'&&typeof EVM!=='undefined'&&EVM.mode) evMusicStop();
   if(BGM.master){ try{ BGM.master.gain.setTargetAtTime(bgmVol(),AC.currentTime,1.0); }catch(e){} }
   var seg=arcadeOpen()?'game':bgmSegOf(bgmMinute()); if(seg!==BGM.seg||!BGM.master) bgmStart(seg);
 }
@@ -4015,7 +4023,7 @@ function bgmStop(){
 }
 window.toggleBgm=function(){
   BGM.on=!BGM.on; try{ localStorage.setItem('cpa_bgm',BGM.on?'1':'0'); }catch(e){}
-  if(BGM.on){ audioReady(); bgmWatch(); } else bgmStop();
+  if(BGM.on){ audioReady(); bgmWatch(); } else { bgmStop(); if(typeof evMusicStop==='function') evMusicStop(); }
   reopenSettings();
 };
 window.toggleSnd=function(){ SND=!SND; try{ localStorage.setItem('cpa_snd',SND?'1':'0'); }catch(e){} var b=$('sndBtn'); if(b) b.innerHTML=sndIcon(); };
@@ -7293,6 +7301,460 @@ setInterval(function(){
 },60000);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) evApply(false); });
 evApply(false);
+</script>
+<script>
+/* ===== SUARA & KEMBANG API ACARA RAMADHAN-LEBARAN =====
+   Sintesis Web Audio murni, tanpa aset MP3, tanpa lonceng. Rangka game
+   asli tidak diubah.
+   - Musik acara diputar BERULANG SEHARIAN secara mulus: penjadwal
+     birama lookahead, akhir frasa menyambung awal frasa berikutnya
+     tepat di ketukan, TANPA fade out, TANPA jeda hening, volume
+     master tetap. Ramadhan melow 56 BPM selama Ramadhan; selama
+     Lebaran instrumen takbiran beduk 96 BPM dan kasidah Lebaran
+     112 BPM bergantian tiap putaran penuh, sambungannya juga tepat
+     di ketukan. Musik acara menggantikan musik latar biasa selama
+     acara (supaya tidak bertabrakan), mengikuti pengaturan Musik
+     (BGM.on) dan bisa dimatikan dari Pengaturan. Volume latar sopan
+     supaya efek suara tetap jelas.
+   - Kembang api hanya di langit Lebaran Kampung malam hari, digambar
+     kode di kanvas latar yang sama. Suaranya terpisah dan sinkron
+     visual: desis mulai saat roket muncul, dentum tepat saat mekar,
+     crackle mengikuti titik jatuh. Mengikuti pengaturan Efek suara. */
+var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
+(function(){
+  var D4=293.66;
+  var BAYATI=[0,150,300,500,700,900,1000,1200];
+  var HIJAZ=[0,100,400,500,700,800,1000,1200];
+  function mq(scale,deg,base){ return (base||D4)*Math.pow(2,scale[deg]/1200); }
+  function out(pan,dest){
+    if(!AC.createStereoPanner) return dest;
+    var p=AC.createStereoPanner();
+    p.pan.value=Math.max(-0.75,Math.min(0.75,pan||0));
+    p.connect(dest); return p;
+  }
+  function nada(t,dur,peak,f0,f1,pan,attack,lp,dest){
+    var o=AC.createOscillator(),g=AC.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(f0,t);
+    if(f1) o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(peak,t+(attack||0.008));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    var head=o;
+    if(lp){ var f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp; o.connect(f); head=f; }
+    head.connect(g); g.connect(out(pan,dest));
+    o.start(t); o.stop(t+dur+0.05);
+  }
+  function desis(t,dur,peak,type,f0,f1,pan,attack,dest){
+    var s=AC.createBufferSource(); s.buffer=noiseBuf(AC); s.loop=true;
+    var f=AC.createBiquadFilter(); f.type=type;
+    f.frequency.setValueAtTime(f0,t);
+    if(f1) f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(peak,t+(attack||0.02));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    s.connect(f); f.connect(g); g.connect(out(pan,dest));
+    s.start(t,Math.random()*0.7); s.stop(t+dur+0.05);
+    return {src:s,gain:g};
+  }
+  /* perkusi: versi riang (Lebaran/takbiran) dan versi melow (Ramadhan) */
+  function beduk(t,vol,deep,pan,dest){
+    nada(t,1.0,0.16*vol,deep?92:126,deep?52:74,pan,0.006,420,dest);
+    nada(t,0.45,0.05*vol,deep?184:252,deep?108:150,pan,0.005,680,dest);
+    desis(t,0.13,0.034*vol,'lowpass',850,280,pan,0.003,dest);
+  }
+  function bedukMelow(t,vol,dest){
+    nada(t,1.35,0.13*vol,84,46,0.14,0.008,380,dest);
+    nada(t,0.60,0.040*vol,168,92,0.14,0.006,620,dest);
+    desis(t,0.16,0.026*vol,'lowpass',750,240,0.14,0.004,dest);
+  }
+  function dum(t,vol,pan,dest){
+    nada(t,0.58,0.105*vol,132,78,pan,0.005,520,dest);
+    nada(t,0.28,0.032*vol,264,158,pan,0.004,760,dest);
+    desis(t,0.09,0.024*vol,'lowpass',1100,420,pan,0.002,dest);
+  }
+  function tak(t,vol,pan,dest){
+    nada(t,0.16,0.038*vol,760,690,pan,0.0015,1800,dest);
+    nada(t,0.10,0.020*vol,1180,1040,pan,0.0015,2400,dest);
+    desis(t,0.07,0.030*vol,'bandpass',2300,1700,pan,0.001,dest);
+  }
+  function dumMelow(t,vol,dest){
+    nada(t,0.85,0.085*vol,122,70,-0.30,0.006,480,dest);
+    nada(t,0.38,0.026*vol,244,140,-0.30,0.005,700,dest);
+    desis(t,0.11,0.018*vol,'lowpass',950,360,-0.30,0.003,dest);
+  }
+  function takMelow(t,vol,dest){
+    nada(t,0.22,0.026*vol,620,560,-0.30,0.003,1500,dest);
+    desis(t,0.09,0.020*vol,'bandpass',1900,1400,-0.30,0.002,dest);
+  }
+  function pola(t,e,polaStr,vol,pan,dest,melow){
+    for(var pos=0;pos<8;pos++){
+      var ch=polaStr.charAt(pos); if(ch==='.') continue;
+      var keras=(ch===ch.toUpperCase())?1:(melow?0.45:0.55);
+      if(ch.toLowerCase()==='d'){ if(melow) dumMelow(t+pos*e,vol*keras,dest); else dum(t+pos*e,vol*keras,pan,dest); }
+      else { if(melow) takMelow(t+pos*e,vol*keras,dest); else tak(t+pos*e,vol*keras,pan,dest); }
+    }
+  }
+  /* gambus/oud Karplus-Strong; buffer di-cache supaya tiap putaran
+     loop bunyinya sama persis dan ringan di HP */
+  var OUDCACHE={};
+  function oudBuf(freq,dur,melow){
+    var key=freq.toFixed(1)+'|'+dur.toFixed(2)+'|'+(melow?1:0);
+    if(OUDCACHE[key]) return OUDCACHE[key];
+    var n=Math.floor(AC.sampleRate*dur),buf=AC.createBuffer(1,n,AC.sampleRate);
+    var d=buf.getChannelData(0);
+    [1,Math.pow(2,5/1200)].forEach(function(ratio,course){
+      var f=freq*ratio,p=Math.max(2,Math.round(AC.sampleRate/f));
+      var ring=new Float32Array(p),s=0,i,j;
+      for(i=0;i<p;i++){ s+=(melow?0.24:0.32)*((Math.random()*2-1)-s); ring[i]=s; }
+      var idx=0,prev=0,damp=melow?(f<350?0.9975:0.996):(f<350?0.996:0.994);
+      var gain=course?(melow?0.52:0.55):0.9;
+      for(j=0;j<n;j++){
+        var cur=ring[idx],nxt=ring[(idx+1)%p];
+        var val=damp*0.5*(cur+nxt);
+        val=(melow?0.90:0.88)*val+(melow?0.10:0.12)*prev;
+        ring[idx]=val; d[j]+=cur*gain; prev=cur; idx=(idx+1)%p;
+      }
+    });
+    for(var k=0;k<n;k++) d[k]*=Math.exp(-k/(AC.sampleRate*dur*(melow?0.86:0.72)));
+    OUDCACHE[key]=buf; return buf;
+  }
+  function oud(t,freq,dur,vol,pan,dest,melow){
+    var src=AC.createBufferSource(); src.buffer=oudBuf(freq,dur,melow);
+    var lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=melow?2100:2600;
+    var g=AC.createGain(); g.gain.value=(melow?0.15:0.16)*vol;
+    src.connect(lp); lp.connect(g); g.connect(out(pan,dest)); src.start(t);
+    desis(t,melow?0.030:0.035,(melow?0.009:0.012)*vol,'lowpass',melow?1500:1800,melow?600:700,pan,melow?0.002:0.001,dest);
+  }
+  function gambus(t,e,scale,notes,vol,pan,dest,base,melow){
+    notes.forEach(function(x){
+      var dur=melow?(x[2]*e+1.35):Math.max(0.75,x[2]*e+0.40);
+      oud(t+x[0]*e,mq(scale,x[1],base),dur,vol,pan,dest,melow);
+    });
+  }
+  function ney(t,freq,dur,vol,pan,dest,from,melow){
+    var o=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();
+    o.type='sine'; o.frequency.setValueAtTime(from||freq,t);
+    if(from) o.frequency.exponentialRampToValueAtTime(freq,t+(melow?0.45:0.22));
+    var vib=AC.createOscillator(),vg=AC.createGain();
+    vib.frequency.value=melow?3.9:4.6; vg.gain.setValueAtTime(0,t);
+    vg.gain.linearRampToValueAtTime(freq*(melow?0.0055:0.0045),t+Math.min(melow?1.1:0.75,dur*(melow?0.6:0.55)));
+    vib.connect(vg); vg.connect(o.frequency);
+    lp.type='lowpass'; lp.frequency.value=melow?1250:1500;
+    var peak=(melow?0.048:0.055)*vol,atk=melow?0.38:0.16;
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(peak,t+atk);
+    g.gain.setValueAtTime(peak,t+Math.max(atk+0.02,dur-(melow?0.65:0.28)));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(lp); lp.connect(g); g.connect(out(pan,dest));
+    o.start(t); o.stop(t+dur+0.05); vib.start(t); vib.stop(t+dur+0.05);
+    nada(t,dur,(melow?0.008:0.010)*vol,freq*2,null,pan,atk,melow?1900:2200,dest);
+    desis(t,dur,(melow?0.009:0.010)*vol,'bandpass',melow?850:950,melow?680:760,pan,atk,dest);
+  }
+  function qanun(t,freq,dur,vol,pan,dest,step){
+    for(var x=0,i=0;x<dur-0.08;x+=step,i++)
+      oud(t+x,freq,0.42,vol*(i%2?0.55:0.78),pan,dest,false);
+  }
+
+  /* ---------- RAMADHAN MELOW 56 BPM: loop 8 birama ----------
+     Rebana jarang dua birama bergantian, beduk awal tiap dua birama,
+     gambus dan ney Bayati. Birama terakhir pulang ke tonik dan ekor
+     petikannya menyambung ketukan pertama putaran berikutnya. */
+  function ramBar(bar,t,dest){
+    var e=30/56;
+    pola(t,e,bar%2?'D.....t.':'D...d...',0.40,-0.30,dest,true);
+    if(bar%2===0) bedukMelow(t,0.58,dest);
+    if(bar===0){ gambus(t,e,BAYATI,[[0,4,4],[4,3,2],[6,2,2]],0.50,0.20,dest,null,true);
+                 gambus(t,e,BAYATI,[[0,0,8]],0.32,0.34,dest,D4/2,true); }
+    else if(bar===1){ gambus(t,e,BAYATI,[[0,5,2],[2,4,2],[4,3,2],[6,2,2]],0.48,0.20,dest,null,true); }
+    else if(bar===2){ ney(t,mq(BAYATI,3),5*e,0.95,-0.12,dest,mq(BAYATI,2),true);
+                      ney(t+4*e,mq(BAYATI,2),4*e,0.90,-0.12,dest,mq(BAYATI,3),true);
+                      gambus(t,e,BAYATI,[[0,0,8]],0.32,0.34,dest,D4/2,true); }
+    else if(bar===3){ ney(t,mq(BAYATI,4),8*e-0.10,1.0,-0.12,dest,mq(BAYATI,3),true); }
+    else if(bar===4){ gambus(t,e,BAYATI,[[0,4,2],[2,3,2],[4,2,2],[6,1,2]],0.48,0.20,dest,null,true);
+                      gambus(t,e,BAYATI,[[0,0,8]],0.32,0.34,dest,D4/2,true); }
+    else if(bar===5){ ney(t,mq(BAYATI,2),8*e-0.10,0.95,-0.12,dest,mq(BAYATI,3),true); }
+    else if(bar===6){ gambus(t,e,BAYATI,[[0,2,2],[2,1,2],[4,0,4]],0.48,0.20,dest,null,true);
+                      ney(t+4*e,mq(BAYATI,0),4*e,0.85,-0.12,dest,mq(BAYATI,1),true); }
+    else { ney(t,mq(BAYATI,0),8*e,0.90,-0.12,dest,mq(BAYATI,1),true);
+           gambus(t,e,BAYATI,[[0,2,2],[2,1,2],[4,0,6]],0.46,0.20,dest,null,true); }
+  }
+
+  /* ---------- TAKBIRAN BEDUK 96 BPM: loop 12 birama ----------
+     Dua putaran frasa takbiran, putaran kedua ney menggandakan.
+     Tanpa penutup memudar: gulungan beduk birama terakhir mendarat
+     tepat di ketukan pertama putaran berikutnya. */
+  var TAK_FRASA=[
+    [[0,4,2],[2,4,1],[3,3,1],[4,2,4]],
+    [[0,4,2],[2,5,1],[3,4,1],[4,3,2],[6,2,2]],
+    [[0,5,2],[2,4,1],[3,3,1],[4,2,2],[6,1,2]],
+    [[0,2,2],[2,1,2],[4,0,4]],
+    [[0,3,1],[1,4,2],[3,3,1],[4,2,4]],
+    [[0,2,1],[1,1,1],[2,2,2],[4,0,4]]
+  ];
+  function takBar(bar,t,dest){
+    var e=30/96,putaran=bar>=6?1:0;
+    pola(t,e,'DTTDTDTT',putaran?0.78:0.62,-0.30,dest,false);
+    beduk(t,putaran?1.00:0.92,true,0.14,dest);
+    beduk(t+4*e,putaran?0.78:0.70,true,0.14,dest);
+    beduk(t+6*e,0.52,false,0.20,dest);
+    if(bar%2===1) beduk(t+7*e,0.40,false,0.20,dest);
+    oud(t,mq(HIJAZ,0,D4/2),1.6,0.42,0.34,dest,false);
+    TAK_FRASA[bar%6].forEach(function(x){
+      oud(t+x[0]*e,mq(HIJAZ,x[1]),Math.max(0.80,x[2]*e+0.45),0.72,0.18,dest,false);
+      if(putaran&&x[2]>=2)
+        ney(t+x[0]*e,mq(HIJAZ,x[1]),x[2]*e+0.25,0.85,-0.08,dest,mq(HIJAZ,Math.max(0,x[1]-1)),false);
+    });
+    if(bar%6===3||bar%6===5) qanun(t+4*e,mq(HIJAZ,0),4*e-0.05,0.40,-0.22,dest,e/2);
+    if(bar===5||bar===11){
+      for(var i=0;i<8;i++)
+        beduk(t+4*e+i*e/2,(bar===5?0.30:0.34)+(bar===5?0.055:0.065)*i,i%4===0,0.10,dest);
+    }
+  }
+
+  /* ---------- KASIDAH LEBARAN 112 BPM: loop 8 birama ----------
+     Yang disukai Zein: rebana kasidah penuh, gambus Hijaz, beduk
+     perayaan, qanun. Birama terakhir pulang ke tonik menyambung
+     ketukan pertama takbiran berikutnya. */
+  var KAS_MELODI=[
+    [[0,4,1],[1,5,1],[2,4,2],[4,2,2],[6,3,2]],
+    [[0,2,2],[2,1,2],[4,2,1],[5,3,1],[6,4,2]],
+    [[0,5,1],[1,4,1],[2,5,2],[4,4,2],[6,2,2]],
+    [[0,3,2],[2,2,2],[4,1,2],[6,0,2]],
+    [[0,4,2],[2,3,2],[4,2,2],[6,3,2]],
+    [[0,2,2],[2,1,2],[4,2,2],[6,4,2]],
+    null,
+    [[0,3,2],[2,2,2],[4,1,2],[6,0,4]]
+  ];
+  function kasBar(bar,t,dest){
+    var e=30/112;
+    pola(t,e,'DTTDTDTT',bar===6?0.72:0.86,-0.28,dest,false);
+    if(bar<4){ if(bar%2===0) beduk(t,0.88,true,0.18,dest); else beduk(t+6*e,0.55,false,0.18,dest); }
+    else if(bar===4) beduk(t,0.92,true,0.18,dest);
+    else if(bar===5||bar===7) beduk(t+6*e,bar===7?0.55:0.60,false,0.18,dest);
+    if(bar===6){
+      qanun(t,mq(HIJAZ,4),8*e-0.05,0.48,-0.20,dest,e/2);
+      gambus(t,e,HIJAZ,[[0,0,4],[4,0,4]],0.44,0.30,dest,D4/2,false);
+    }else{
+      gambus(t,e,HIJAZ,KAS_MELODI[bar],0.68,0.22,dest,null,false);
+    }
+  }
+
+  /* ---------- penjadwal loop mulus ---------- */
+  function cycleBars(mode){ return mode==='ramadhan'?8:20; }
+  function barDur(mode,bar){
+    if(mode==='ramadhan') return 8*30/56;
+    return bar<12?8*30/96:8*30/112;
+  }
+  function scheduleBar(mode,bar,t){
+    if(mode==='ramadhan') ramBar(bar,t,EVM.master);
+    else if(bar<12) takBar(bar,t,EVM.master);
+    else kasBar(bar-12,t,EVM.master);
+  }
+  function evMusicTick(){
+    if(!EVM.mode||!AC||!EVM.master) return;
+    if(typeof document!=='undefined'&&document.hidden) return;
+    if(EVM.next<AC.currentTime-0.05) EVM.next=AC.currentTime+0.08;
+    var guard=0;
+    while(EVM.next<AC.currentTime+0.45&&guard++<8){
+      var mode=EVM.mode,bar=EVM.bar;
+      scheduleBar(mode,bar,EVM.next);
+      EVM.log.push({mode:mode,bar:bar,t:EVM.next});
+      if(EVM.log.length>96) EVM.log.shift();
+      EVM.next+=barDur(mode,bar);
+      EVM.bar=(bar+1)%cycleBars(mode);
+      if(EVM.bar===0) EVM.loops++;
+      EVM.bars++;
+    }
+  }
+  window.evMusicMode=function(){
+    if(typeof EV==='undefined') return null;
+    if(EV.phase==='ramadhan') return 'ramadhan';
+    if(EV.phase==='lebaran') return 'lebaran';
+    return null;
+  };
+  window.evMusicActive=function(){ return !!window.evMusicMode(); };
+  window.evMusicStop=function(){
+    if(EVM.timer){ clearInterval(EVM.timer); EVM.timer=0; }
+    if(AC&&EVM.master){
+      var m=EVM.master;
+      try{
+        m.gain.cancelScheduledValues(AC.currentTime);
+        m.gain.setTargetAtTime(0.0001,AC.currentTime,0.04);
+        setTimeout(function(){ try{ m.disconnect(); }catch(e){} },350);
+      }catch(e){}
+    }
+    EVM.master=null; EVM.mode=null;
+  };
+  function evMusicStart(mode){
+    if(!AC) return;
+    try{ if(AC.state==='suspended'&&AC.resume) AC.resume(); }catch(e){}
+    if(EVM.mode) window.evMusicStop();
+    var m=AC.createGain();
+    m.gain.value=0.5;              /* volume tetap, tanpa fade in/out */
+    m.connect(AC.destination);
+    EVM.master=m; EVM.mode=mode; EVM.bar=0; EVM.bars=0; EVM.loops=0; EVM.log=[];
+    EVM.next=AC.currentTime+0.12;  /* mulai tepat di ketukan pertama */
+    if(!EVM.timer) EVM.timer=setInterval(evMusicTick,100);
+    evMusicTick();
+  }
+  window.evMusicWatch=function(){
+    var mode=window.evMusicMode();
+    if(!mode||!BGM.on||!AC){ if(EVM.mode) window.evMusicStop(); return; }
+    if(EVM.mode!==mode) evMusicStart(mode);
+  };
+  window.__evMusic=EVM;
+
+  /* ---------- kembang api Lebaran: visual + suara sinkron ---------- */
+  var FW={rockets:[],bursts:[],timer:50,seq:0,hold:false,launched:0,exploded:0,sndLuncur:0,sndMekar:0};
+  var FW_RM=false;
+  try{ FW_RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+  FW.reduced=FW_RM;
+  var FW_COLS=[['#ffd166','#fff3c4'],['#ff9ab0','#ffe0e8'],['#8fe3c0','#e2fff2'],
+               ['#9ac8ff','#e4f0ff'],['#d8a8ff','#f2e4ff'],['#ffb05a','#ffe8cc']];
+  function fwPan(x){ return Math.max(-0.68,Math.min(0.68,(x/100-1)*0.68)); }
+  function fwLamaNaik(ty){
+    var y=58,vy=-1.55,frames=0;
+    while(frames<240){ y+=vy; vy+=0.012; frames++; if(y<=ty||vy>=-0.35) break; }
+    return frames/60;
+  }
+  var fwDesis={},fwId=1;
+  function fwSndSiap(){ return (SND&&AC&&AC.state==='running'&&SFXG)?AC:null; }
+  function fwSndLuncur(x,ty,k){
+    if(!fwSndSiap()||!(k>0)) return 0;
+    var rise=fwLamaNaik(ty);
+    var h=desis(AC.currentTime,rise+0.25,0.026*k,'lowpass',2200,6200,fwPan(x),rise*0.75,SFXG);
+    var id=fwId++; fwDesis[id]=h; FW.sndLuncur++;
+    return id;
+  }
+  function fwSndMekar(id,x,k){
+    if(!fwSndSiap()||!(k>0)) return;
+    var t=AC.currentTime,pan=fwPan(x),h=fwDesis[id];
+    if(h){
+      delete fwDesis[id];
+      try{
+        h.gain.gain.cancelScheduledValues(t);
+        h.gain.gain.setValueAtTime(Math.max(0.0001,h.gain.gain.value),t);
+        h.gain.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
+        h.src.stop(t+0.08);
+      }catch(e){}
+    }
+    nada(t,0.90,0.11*k,110,44,pan,0.012,340,SFXG);
+    desis(t,1.05,0.065*k,'lowpass',850,170,pan,0.010,SFXG);
+    for(var i=0;i<32;i++){
+      var at=0.04+Math.pow(Math.random(),1.35)*1.05;
+      desis(t+at,0.03+Math.random()*0.045,0.014*k*(1-at/1.35),'highpass',3200,5200,pan,0.001,SFXG);
+    }
+    FW.sndMekar++;
+  }
+  function fwLaunch(x,ty,ci,k){
+    if(FW.rockets.length>=3) return false;
+    var id=fwSndLuncur(x,ty,k||0);
+    FW.rockets.push({x:x,y:58,ty:ty,vy:-1.55,ci:ci%FW_COLS.length,trail:0,id:id});
+    FW.launched++; return true;
+  }
+  function fwExplode(r,y,k){
+    var pts=[],n=38,i;
+    for(i=0;i<n;i++){
+      var a=(i/n)*Math.PI*2+(FW.seq%5)*0.13;
+      var sp=0.48+((i*37)%10)/10*0.5;
+      pts.push({x:r.x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*0.82,
+                life:0,max:52+((i*29)%18),inner:(i%3===0)});
+    }
+    for(i=0;i<16;i++){
+      var a2=(i/16)*Math.PI*2+0.26;
+      pts.push({x:r.x,y:y,vx:Math.cos(a2)*0.34,vy:Math.sin(a2)*0.28,
+                life:0,max:44,inner:true});
+    }
+    FW.bursts.push({x:r.x,y:y,ci:r.ci,pts:pts,age:0});
+    FW.exploded++; FW.seq++;
+    fwSndMekar(r.id,r.x,k||0);
+  }
+  function fwStep(k){
+    var i,j;
+    for(i=FW.rockets.length-1;i>=0;i--){
+      var r=FW.rockets[i]; r.y+=r.vy; r.vy+=0.012; r.trail++;
+      if(r.y<=r.ty||r.vy>=-0.35){ fwExplode(r,Math.max(9,r.y),k); FW.rockets.splice(i,1); }
+    }
+    for(i=FW.bursts.length-1;i>=0;i--){
+      var b=FW.bursts[i]; b.age++;
+      for(j=b.pts.length-1;j>=0;j--){
+        var p=b.pts[j]; p.life++;
+        p.x+=p.vx; p.y+=p.vy; p.vy+=0.016; p.vx*=0.985; p.vy*=0.99;
+        if(p.life>=p.max) b.pts.splice(j,1);
+      }
+      if(!b.pts.length) FW.bursts.splice(i,1);
+    }
+  }
+  FW.launch=function(x,ty,ci){ return fwLaunch(x,ty,ci||0,1); };
+  FW.step=function(n){ for(var i=0;i<(n||1);i++) fwStep(1); };
+  FW.clear=function(){ FW.rockets.length=0; FW.bursts.length=0; FW.timer=40; FW.launched=0; FW.exploded=0; FW.sndLuncur=0; FW.sndMekar=0; };
+  window.__evFw=FW;
+  function fwDraw(nf){
+    if(nf<0.15) return;                       /* siang: langit bersih */
+    var k=Math.min(1,(nf-0.15)/0.55);         /* senja tipis, malam penuh */
+    var i,j;
+    if(FW_RM){
+      var spots=[[34,16],[72,10],[118,14],[158,11],[186,20],[52,24],[140,25]];
+      for(i=0;i<spots.length;i++){
+        ctx.globalAlpha=0.35*k; ctx.fillStyle=FW_COLS[i%FW_COLS.length][0];
+        ctx.fillRect(spots[i][0],spots[i][1],2,2);
+        ctx.globalAlpha=0.16*k;
+        ctx.fillRect(spots[i][0]-2,spots[i][1],6,1);
+        ctx.fillRect(spots[i][0],spots[i][1]-2,1,6);
+      }
+      ctx.globalAlpha=1; return;
+    }
+    if(!FW.hold){
+      FW.timer--;
+      if(FW.timer<=0&&FW.bursts.length<3){
+        var xs=[28,48,68,86,162,180];
+        var bx=xs[FW.seq%xs.length]+(Math.random()*8-4);
+        fwLaunch(bx,bx>120?23+Math.random()*7:11+Math.random()*13,FW.seq,k);
+        FW.timer=95+Math.random()*85;        /* jeda 1,6-3 detik */
+      }
+      fwStep(k);
+    }
+    for(i=0;i<FW.rockets.length;i++){
+      var r=FW.rockets[i];
+      ctx.globalAlpha=0.9*k; ctx.fillStyle='#fff6d8';
+      ctx.fillRect(Math.round(r.x),Math.round(r.y),2,2);
+      ctx.globalAlpha=0.55*k; ctx.fillStyle=FW_COLS[r.ci][0];
+      ctx.fillRect(Math.round(r.x),Math.round(r.y)+3,1,3);
+      if(r.trail%3===0) ctx.fillRect(Math.round(r.x)+(r.trail%2?2:-2),Math.round(r.y)+5,1,1);
+    }
+    for(i=0;i<FW.bursts.length;i++){
+      var b=FW.bursts[i],cols=FW_COLS[b.ci];
+      if(b.age<10){
+        ctx.globalAlpha=(1-b.age/10)*0.30*k;
+        ell(ctx,b.x,b.y,14,10,cols[0]);
+      }
+      for(j=0;j<b.pts.length;j++){
+        var p=b.pts[j],f=1-p.life/p.max;
+        if(f<=0) continue;
+        var tw=(p.life%9<6)?1:0.45;
+        ctx.globalAlpha=Math.min(1,f*2.4)*k*tw;
+        ctx.fillStyle=p.inner?cols[1]:cols[0];
+        var sz=(p.life<36)?2:1;
+        ctx.fillRect(Math.round(p.x),Math.round(p.y),sz,sz);
+        if(p.life<20){
+          ctx.globalAlpha*=0.4;
+          ctx.fillRect(Math.round(p.x-p.vx*2.4),Math.round(p.y-p.vy*2.4),1,1);
+        }
+      }
+    }
+    ctx.globalAlpha=1;
+  }
+  var _dynLebaran=TH.lebaran.dyn;
+  TH.lebaran.dyn=function(nf){ _dynLebaran(nf); fwDraw(nf); };
+
+  /* acara berganti fase -> musik acara mengikuti; sentuhan pertama
+     membuat AudioContext, lalu musik acara mulai di ketukan pertama */
+  var _evApply=evApply;
+  evApply=function(speak){ _evApply(speak); window.evMusicWatch(); };
+  document.addEventListener('pointerdown',function(){ window.evMusicWatch(); },true);
+  window.evMusicWatch();
+})();
 </script>
 </body>
 </html>
