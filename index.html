@@ -7795,7 +7795,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
    nama tempat di kanvas dihapus. Layar memancing bersih: tanpa kotak
    coklat muda label hasil, tanpa jam game, tanpa deskripsi di bawah
    tombol; yang tampil hanya pilihan tempat, sisa joran, pilihan umpan,
-   dan tombol lempar (reaksi pet tetap lewat gelembung ucapan).
+   dan tombol lempar. Reaksi pet hanya lewat bar bawah, tanpa
+   bubble talk (laporan Zein: kata-katanya sudah ada di bar bawah).
    Joran: Bambu awal (spek 1, 30x pakai), Kayu 150 koin (spek 2, 50x),
    Stainless 600 koin (spek 3, 100x), Higly 1500 koin (spek 4, 200x);
    sisa pemakaian berkurang tiap lemparan, habis = patah dan harus beli
@@ -7820,8 +7821,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
    ikon garis SVG, tanpa gradasi, stok & tanda terpilih jelas.
    Bar warna tekan-berhenti ada DI DALAM layar game bagian bawah
    (menimpa strip cokelat log), hanya bar warna tanpa tulisan zona
-   dekat/sedang/jauh/kusut. Tombol oranye sederhana: 'Lempar', dan
-   saat ikan tersambar/tarikan 'Tarik'.
+   dekat/sedang/jauh/kusut. Tombol oranye: 'Lempar', 'Stop' saat
+   bar warna berjalan, 'Tarik' saat kail di air dan saat tersambar.
+   PERBAIKAN MEMANCING ZEIN: latar detail di-cache ~20 fps supaya
+   tidak frame drop, umpan ikon saja, album belum tertangkap
+   siluet, buku dirapikan.
    Bar tenaga zona hijau jauh + tanda seru dipertahankan, rasa tiap
    tempat berbeda:
    Danau tenang, Muara pasang-surut menggeser pelampung, Sungai arus
@@ -8192,9 +8196,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function btnLabel(){
     powerBarSync();
     var b=document.getElementById('fishBtn'); if(!b) return;
-    /* tombol sederhana saja: Lempar, saat ikan tersambar Tarik.
-       Joran patah/umpan habis dijelaskan pet lewat gelembung ucapan. */
-    b.textContent=(F.state==='bite'||F.state==='fight')?'Tarik':'Lempar';
+    /* Lempar -> Stop saat bar warna berjalan -> Tarik saat kail
+       di air (tarik pulang/udahan) dan saat ikan tersambar. */
+    b.textContent=F.state==='charge'?'Stop':
+      (F.state==='fly'||F.state==='wait'||F.state==='bite'||F.state==='fight')
+      ?'Tarik':'Lempar';
   }
   function infoLine(){
     grantStarterBait();
@@ -8208,8 +8214,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       return '<button class="fishBaitBtn fishBait-'+k+(k===F.bait?' on':'')+(st>0?'':' kosong')+'" id="fishBait-'+k+'" '+
         'onclick="__fish.selectBait(\''+k+'\')" aria-label="Umpan '+b.n+', stok '+st+'">'+
         '<span class="fishBaitIcon">'+fishSvg(k,'fishSvgIco')+'</span>'+
-        '<span class="fishBaitMeta"><span class="fishBaitName">'+b.n.split(' ')[0]+'</span>'+
-        '<span class="fishBaitStock">×'+st+'</span></span>'+
+        '<span class="fishBaitStock">×'+st+'</span>'+
         (k===F.bait?'<span class="fishPickBadge">✓</span>':'')+'</button>';
     }).join(''); }
     ORDER.forEach(function(k){ var tb=document.getElementById('fishTab-'+k);
@@ -8273,9 +8278,12 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function react(type,dur){ F.react=type; F.reactT=dur||70;
     if(window.A){ A.type=type; A.t=0; A.dur=dur||70; A.dir=1; A.f1=0; A.f2=0; } }
   function petReact(expr,text,ms){
+    /* tanpa bubble talk: kata-kata pet cukup di bar bawah (log) */
     F.expr=expr; F.speech=text; F.speechT=Math.round((ms||3600)/16.667);
     react(expr==='happy'?'jump':expr==='sad'?'sulk':'look',expr==='happy'?95:85);
-    if(typeof petSay==='function') petSay(text,ms||3600,3);
+    var bub=document.getElementById('bubble');
+    if(bub) bub.style.display='none';
+    if(typeof bubble!=='undefined'&&bubble) bubble.t=0;
     if(typeof say==='function') say(text);
   }
   F.petReact=petReact;
@@ -8308,8 +8316,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       F.holding=false;   /* lempar TANPA tahan: bar jalan sendiri */
       F.state='charge'; F.charge=0; F.dir=1; F.caught=null; F.trash=null; F.failKind='';
       setMsg('Bar warna bergerak… tekan lagi untuk berhenti di zona hijau!');
-    } else if(F.state==='wait'){
-      failWith('kabur','Terlalu cepat! Ikan kabur ketakutan 🐟💨');
+    } else if(F.state==='fly'||F.state==='wait'){
+      /* Tarik: udahan mancing, kail ditarik pulang tanpa hukuman.
+         Sentuhan umpan palsu tetap tidak menyambar; yang menentukan
+         hanya tanda seru, jadi menarik pulang selalu aman. */
+      F.holding=false;
+      splash(F.bobX,F.bobY,8,1.4); ripple(F.bobX,F.bobY+1,false);
+      toIdle('Kail ditarik pulang. Lempar lagi kapan saja ya 🎣');
+      if(typeof say==='function') say('Kail ditarik pulang. Lempar lagi kapan saja ya 🎣');
     } else if(F.state==='bite'){
       if(F.trash) catchTrash(); else startFight();
     }
@@ -8461,13 +8475,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       if(F.reactT>0){ F.reactT--; A.type=F.react; A.t++; A.dir=1; }
       else { A.type=(F.state==='bite'||F.state==='fight')?'look':'sit'; A.t=30; A.dir=1; }
     }
-    if(F.speechT>0){ F.speechT--;
-      var bub2=document.getElementById('bubble');
-      if(bub2){ bub2.style.display='block'; bub2.style.left='46%';
-        bub2.style.maxWidth='205px'; bub2.style.top='41%'; bub2._l='26.0%'; bub2._t='34.4%'; } }
-    else { F.expr='idle';
-      var bub=document.getElementById('bubble'); if(bub) bub.style.display='none';
-      if(typeof bubble!=='undefined'&&bubble) bubble.t=0; }
+    if(F.speechT>0) F.speechT--; else F.expr='idle';
+    /* bubble talk tidak dipakai saat memancing */
+    var bub=document.getElementById('bubble');
+    if(bub&&bub.style.display!=='none') bub.style.display='none';
+    if(typeof bubble!=='undefined'&&bubble) bubble.t=0;
     F.t++;
     var p=P();
     updateSils();
@@ -8512,7 +8524,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   F.step=function(n){ for(var i=0;i<(n||1);i++){ var h=F.holdDraw; F.holdDraw=false; step(); F.holdDraw=h; } };
   F.forceBite=function(){ if(F.state==='wait'){ F.biteAt=0; } };
   F.setCharge=function(v){ if(F.state==='charge') F.charge=v; };
-  F.places=PLACES; F.order=ORDER; F.detailVersion=9; F.cleanScreen=true; F.rodDurability=true; F.baitChoice=true; F.bookPrice2000=true; F.placeSign=false; F.randomMissions=true; F.skyFollowsMain=true; F.rodsInShop=true; F.stardewBar=true; F.albumInLobi=true; F.muaraBoat=false; F.tourEntry=true; F.bookItem=true;
+  F.places=PLACES; F.order=ORDER; F.detailVersion=10; F.cleanScreen=true; F.rodDurability=true; F.baitChoice=true; F.bookPrice2000=true; F.placeSign=false; F.randomMissions=true; F.skyFollowsMain=true; F.rodsInShop=true; F.stardewBar=true; F.albumInLobi=true; F.muaraBoat=false; F.tourEntry=true; F.bookItem=true;
   /* ---------- ketajaman: backing store mengikuti DPR ---------- */
   var sharp={on:false,scaleX:1,scaleY:1,backing:[SW,SHH],css:[0,0],dpr:1};
   F.sharp=sharp;
@@ -8520,7 +8532,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     if(!cv||!ctx) return;
     var r=cv.getBoundingClientRect();
     var dpr=window.devicePixelRatio||1;
-    var targetW=Math.max(400,Math.min(1200,Math.round((r.width||358)*dpr)));
+    var targetW=Math.max(400,Math.min(900,Math.round((r.width||358)*dpr)));
     var targetH=Math.round(targetW*SHH/SW);
     if(cv.width!==targetW||cv.height!==targetH){ cv.width=targetW; cv.height=targetH; }
     sharp.on=true; sharp.dpr=dpr; sharp.css=[r.width,r.height];
@@ -9266,6 +9278,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   /* ---------- joran, benang, pelampung, ikan, bar (sama semua tempat) ---------- */
   function drawFishOn(c,x,y,fish,sc){
     var f=(fish&&typeof fish==='object')?fish:{c:fish,c2:fish,pat:'plain',shape:'round'};
+    var SIL=!!f.silhouette;
     var long=(f.shape==='long'||f.shape==='fork'||f.shape==='marlin');
     var rx=long?11:(f.shape==='koi'?9.5:8.5), ry=(f.shape==='koi'?5:4.4);
     c.save(); c.translate(x,y); c.scale(sc,sc);
@@ -9286,7 +9299,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     /* badan + pola terpotong mengikuti badan */
     ell(c,0,0,rx,ry,f.c);
     c.save(); c.beginPath(); c.ellipse(0,0,rx,ry,0,0,Math.PI*2); c.clip();
-    ell(c,2,ry*0.48,rx*0.72,ry*0.58,'rgba(255,255,255,.52)');
+    if(!SIL) ell(c,2,ry*0.48,rx*0.72,ry*0.58,'rgba(255,255,255,.52)');
     if(f.pat==='stripe'){
       c.fillStyle=f.c2;
       for(var si=-2;si<=2;si++){ c.save(); c.translate(si*3.4,0); c.rotate(0.28);
@@ -9318,14 +9331,16 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       c.beginPath(); c.moveTo(rx-1.2,1.2); c.quadraticCurveTo(rx+4,3.6,rx+7,2.6); c.stroke();
       c.beginPath(); c.moveTo(rx-2.2,0.2); c.quadraticCurveTo(rx+2.5,0.8,rx+5.5,0.4); c.stroke();
     }
-    /* sirip samping, insang, mata, mulut */
-    ell(c,1.2,1.5,3.2,1.7,f.c2||f.c);
-    c.strokeStyle='rgba(90,58,42,.52)'; c.lineWidth=0.85; c.beginPath();
-    c.arc(3.2,0,3.35,-0.92,0.92); c.stroke();
-    ell(c,rx-3.2,-1.25,1.45,1.45,'#2a2a3a');
-    ell(c,rx-2.75,-1.72,0.55,0.55,'#ffffff');
-    c.strokeStyle='rgba(90,58,42,.62)'; c.lineWidth=0.8; c.beginPath();
-    c.arc(rx-1.5,0.65,1.35,0.25,1.45); c.stroke();
+    /* sirip samping, insang, mata, mulut (siluet: bentuk saja) */
+    if(!SIL){
+      ell(c,1.2,1.5,3.2,1.7,f.c2||f.c);
+      c.strokeStyle='rgba(90,58,42,.52)'; c.lineWidth=0.85; c.beginPath();
+      c.arc(3.2,0,3.35,-0.92,0.92); c.stroke();
+      ell(c,rx-3.2,-1.25,1.45,1.45,'#2a2a3a');
+      ell(c,rx-2.75,-1.72,0.55,0.55,'#ffffff');
+      c.strokeStyle='rgba(90,58,42,.62)'; c.lineWidth=0.8; c.beginPath();
+      c.arc(rx-1.5,0.65,1.35,0.25,1.45); c.stroke();
+    }
     c.restore();
   }
   function drawFish(x,y,fish,sc){ drawFishOn(ctx,x,y,fish,sc); }
@@ -9566,9 +9581,37 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         var tx=px-8+j*8, ty=py+((fr*0.9+j*9)%20);
         ell(ctx,tx,ty,1.8,2.8,'rgba(120,190,255,.9)'); } }
   }
+  /* Latar detail empat tempat berat digambar ulang tiap frame di HP
+     (ratusan bentuk + gradasi pada backing DPR). Adegan latar
+     dirender ke kanvas cache dan diperbarui ~20 fps (tiap 3 frame
+     loop utama); di antaranya cukup drawImage. Tanaman/riak/siluet
+     latar tetap bergerak, pet & benang tetap tiap frame. */
+  var sceneCache={cv:null,key:'',at:-99,renders:0};
+  F.sceneCache=sceneCache;
+  function drawSceneCached(){
+    var minute=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:540;
+    var key=F.place+'|'+Math.floor(minute/5)+'|'+sharp.backing[0]+'x'+sharp.backing[1];
+    var stale=!sceneCache.cv||sceneCache.key!==key||(fr-sceneCache.at)>=3;
+    if(stale){
+      if(!sceneCache.cv) sceneCache.cv=document.createElement('canvas');
+      var oc=sceneCache.cv;
+      if(oc.width!==sharp.backing[0]||oc.height!==sharp.backing[1]){
+        oc.width=sharp.backing[0]; oc.height=sharp.backing[1]; }
+      var mainCtx=ctx, octx=oc.getContext('2d');
+      octx.imageSmoothingEnabled=false;
+      octx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
+      ctx=octx;
+      try{ DRAW[F.place](); ambience(); } finally { ctx=mainCtx; }
+      sceneCache.key=key; sceneCache.at=fr; sceneCache.renders++;
+    }
+    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
+    ctx.drawImage(sceneCache.cv,0,0);
+    ctx.restore();
+    ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
+  }
   drawBG=function(){ if(F.on){ var tr=ctx.getTransform();
       if(!sharp.on||Math.abs(tr.a-sharp.scaleX)>0.001||Math.abs(tr.d-sharp.scaleY)>0.001) pasangTajam();
-      DRAW[F.place](); ambience(); } else bgAsli(); };
+      drawSceneCached(); } else bgAsli(); };
   drawFore=function(){ if(F.on){ step(); drawSilsFx(); drawRodAndLine(); drawBars(); drawReactionFx(); } else foreAsli(); };
 
 
@@ -9582,10 +9625,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       icon:'<canvas class="fishArt" data-place="'+place+'" data-fish="'+f.n+
         '" width="176" height="92" style="width:88px;height:46px;border-radius:10px"></canvas>',
       name:(caught?f.n:'???'),
-      badge:caught?('x'+caught):'belum',
+      badge:caught?('x'+caught):'?',
       badgeCls:caught?'fav':'',
       chips:'',
-      foot:'<span class="pinOwn" style="color:'+RAR_COLOR[f.rar]+'">'+f.rar+'</span>',
+      foot:caught?'<span class="pinOwn" style="color:'+RAR_COLOR[f.rar]+'">'+f.rar+'</span>'
+        :'<span class="pinOwn" style="color:#8a97a3">belum tertangkap</span>',
       click:"__fish.fishDetail('"+place+"','"+zone+"','"+f.n+"')"});
   }
   function lobiAlbumHTML(){
@@ -9620,8 +9664,13 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       c.strokeStyle='rgba(255,255,255,.65)'; c.lineWidth=2;
       c.beginPath(); c.ellipse(88,80,48,6,0,0,Math.PI*2); c.stroke();
       if(caught||cv2.classList.contains('bookArt')) drawFishOn(c,f.shape==='marlin'?72:88,44,f,3.55);
-      else drawFishOn(c,f.shape==='marlin'?72:88,44,
-        {c:'rgba(35,70,100,.55)',c2:'rgba(35,70,100,.42)',pat:'plain',shape:f.shape},3.55);
+      else {
+        /* siluet gelap polos: bentuknya saja, biar penasaran.
+           Tanpa mata/pola/warna, airnya dibuat lebih redup. */
+        c.fillStyle='rgba(28,52,78,.34)'; c.fillRect(0,0,176,92);
+        drawFishOn(c,f.shape==='marlin'?72:88,44,
+          {c:'#20384e',c2:'#20384e',pat:'plain',shape:f.shape,silhouette:true},3.55);
+      }
     });
   }
   F.fishDetail=function(place,zone,name){
@@ -9681,19 +9730,24 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   F.bookOwned=function(){ return typeof own==='function'&&own('buku_ikan'); };
   function bookEntryHTML(place,zone,f){
     var caught=F.album[f.n]||0;
-    return '<div style="display:flex;gap:9px;align-items:center;padding:7px 2px;'+
+    var row=function(k,v){ return '<div style="display:flex;gap:6px;padding:1.5px 0">'+
+      '<span style="flex:0 0 66px;opacity:.72">'+k+'</span><span>'+v+'</span></div>'; };
+    return '<div style="display:flex;gap:11px;align-items:flex-start;padding:11px 2px;'+
       'border-bottom:1px dashed rgba(160,120,80,.45)">'+
       '<canvas class="fishArt bookArt" data-place="'+place+'" data-fish="'+f.n+
-      '" width="176" height="92" style="width:76px;height:40px;border-radius:8px;flex:none"></canvas>'+
-      '<div style="text-align:left;line-height:1.42;font-size:11.5px;color:#5a4636">'+
-      '<b style="font-size:13px">'+f.n+'</b> '+
+      '" width="176" height="92" style="width:72px;height:38px;border-radius:8px;flex:none;margin-top:2px"></canvas>'+
+      '<div style="flex:1;min-width:0;text-align:left;line-height:1.5;font-size:11.5px;color:#5a4636">'+
+      '<div style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;margin-bottom:3px">'+
+      '<b style="font-size:13.5px">'+f.n+'</b>'+
       '<span style="color:'+RAR_COLOR[f.rar]+';font-weight:800">'+f.rar+'</span>'+
-      (caught?' <span style="opacity:.7">· sudah x'+caught+'</span>':'')+'<br>'+
-      '🕐 <b>'+hrsLabel(f)+'</b> · '+ZONE_LABEL[zone]+' · nilai jual 🪙 '+f.v+'<br>'+
-      BAITS[fishFavBait(f)].icon+' Umpan favorit: <b>'+BAITS[fishFavBait(f)].n+'</b><br>'+
-      '🎣 Butuh joran spek '+fishRodReq(f)+' ('+rodSpecName(fishRodReq(f))+') · '+
-      BEH_LABEL[f.beh]+' · tarikan '+strengthLabel(f)+' ('+f.diff+'/10)<br>'+
-      '<span style="opacity:.85">'+f.trait+'</span></div></div>';
+      (caught?'<span style="opacity:.65">sudah x'+caught+'</span>':'')+'</div>'+
+      row('🕐 Jam','<b>'+hrsLabel(f)+'</b>')+
+      row('📍 Zona',ZONE_LABEL[zone])+
+      row('🪙 Jual',f.v+' koin')+
+      row(BAITS[fishFavBait(f)].icon+' Umpan','<b>'+BAITS[fishFavBait(f)].n+'</b> (favorit)')+
+      row('🎣 Joran','spek '+fishRodReq(f)+' ('+rodSpecName(fishRodReq(f))+')')+
+      row('💪 Tarikan',BEH_LABEL[f.beh]+' · '+strengthLabel(f)+' ('+f.diff+'/10)')+
+      '<div style="opacity:.85;margin-top:3px">'+f.trait+'</div></div></div>';
   }
   F.openBook=function(){
     if(!s) return;
@@ -9703,7 +9757,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       'box-shadow:inset 6px 0 10px rgba(107,74,54,.28)">'+
       '<div style="text-align:center;color:#6b4a36">'+
       '<div style="font-size:21px;font-weight:900">📖 Buku List Ikan</div>'+
-      '<div style="font-size:11.5px;opacity:.8;margin:2px 0 8px">Ensiklopedia ikan Cozy Pet Arcade · '+
+      '<div style="font-size:11.5px;opacity:.8;margin:2px 0 4px;line-height:1.55">Ensiklopedia ikan Cozy Pet Arcade · '+
       allFish().length+' ikan · tiap ikan hanya ada pada jamnya · umpan favorit & spek joran tercatat di sini</div></div>';
     ORDER.forEach(function(k){ var pl=PLACES[k];
       h+='<div style="margin-top:10px;text-align:left;color:#6b4a36;font-weight:900;font-size:14px">'+
@@ -9977,16 +10031,16 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     '.fishPlaceBtn.on{background:#3e2a1e;color:#fff6e8;box-shadow:0 4px 10px rgba(62,42,30,.28)}'+
     '.fishPlaceBtn.on .fishPlaceIcon{color:#ffb25e}'+
     '.fishPlaceBtn:active,.fishBaitBtn:active{transform:scale(.97)}'+
-    '.fishBaitBtn{min-width:0;border:1px solid #efdfc9;background:#fffdf8;border-radius:16px;min-height:58px;padding:7px 6px;display:flex;align-items:center;gap:5px;text-align:left;color:#4a3423;box-shadow:0 1px 2px rgba(107,74,54,.06)}'+
-    '.fishBaitIcon{flex:0 0 auto;width:27px;height:27px;border-radius:10px;display:flex;align-items:center;justify-content:center}'+
-    '.fishBaitIcon .fishSvgIco{width:19px;height:19px;display:block}'+
+    '.fishBaitBtn{min-width:0;border:1px solid #efdfc9;background:#fffdf8;border-radius:16px;min-height:52px;padding:7px 6px;display:flex;align-items:center;justify-content:center;gap:6px;color:#4a3423;box-shadow:0 1px 2px rgba(107,74,54,.06)}'+
+    '.fishBaitIcon{flex:0 0 auto;width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center}'+
+    '.fishBaitIcon .fishSvgIco{width:25px;height:25px;display:block}'+
     '.fishBait-cacing .fishBaitIcon{background:#fdeef2;color:#d95d84}'+
     '.fishBait-pelet .fishBaitIcon{background:#fdf0dd;color:#c47a1e}'+
     '.fishBait-udang .fishBaitIcon{background:#fdeadd;color:#d95f33}'+
     '.fishBait-cumi .fishBaitIcon{background:#f0eafd;color:#7a5fc0}'+
     '.fishBaitMeta{display:flex;flex-direction:column;gap:1px;min-width:0}'+
     '.fishBaitName{font-size:12px;font-weight:700;line-height:1.1}'+
-    '.fishBaitStock{font-size:11px;font-weight:600;color:#a98a6d;line-height:1.1}'+
+    '.fishBaitStock{font-size:13px;font-weight:800;color:#a98a6d;line-height:1}'+
     '.fishBaitBtn.on{border-color:#f08a2e;background:#fff4e4;box-shadow:0 0 0 1px #f08a2e,0 4px 10px rgba(240,138,46,.18)}'+
     '.fishBaitBtn.kosong{opacity:.45}'+
     '.fishBaitBtn.kosong .fishBaitIcon{filter:grayscale(1)}'+
