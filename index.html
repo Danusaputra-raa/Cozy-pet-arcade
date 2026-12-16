@@ -7824,8 +7824,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
    ikon garis SVG, tanpa gradasi, stok & tanda terpilih jelas.
    Bar warna tekan-berhenti ada DI DALAM layar game bagian bawah
    (menimpa strip cokelat log), hanya bar warna tanpa tulisan zona
-   dekat/sedang/jauh/kusut. Tombol oranye: 'Lempar', 'Stop' saat
-   bar warna berjalan, 'Tarik' saat kail di air dan saat tersambar.
+   dekat/sedang/jauh/kusut, tepat di atas strip log supaya teks
+   pesan bawah tidak ketimpa. Tombol oranye: 'Lempar', 'Stop' saat
+   bar warna berjalan, 'Tarik' saat kail di air dan saat tersambar,
+   'Simpan' sesudah ikan/sampah tertangkap masih menempel di kail;
+   tekan Simpan untuk melepasnya, baru kembali 'Lempar'.
    PERBAIKAN MEMANCING ZEIN: latar detail di-cache ~20 fps supaya
    tidak frame drop, umpan ikon saja, album belum tertangkap
    siluet, buku dirapikan.
@@ -8200,8 +8203,12 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     powerBarSync();
     var b=document.getElementById('fishBtn'); if(!b) return;
     /* Lempar -> Stop saat bar warna berjalan -> Tarik saat kail
-       di air (tarik pulang/udahan) dan saat ikan tersambar. */
+       di air (tarik pulang/udahan) dan saat ikan tersambar ->
+       Simpan sesudah ikan/sampah tertangkap masih menempel di
+       pancingan; tekan Simpan untuk melepasnya dari kail, baru
+       tombol kembali Lempar (arahan Zein). */
     b.textContent=F.state==='charge'?'Stop':
+      F.state==='done'?'Simpan':
       (F.state==='fly'||F.state==='wait'||F.state==='bite'||F.state==='fight')
       ?'Tarik':'Lempar';
   }
@@ -8303,7 +8310,23 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     setMsg(msg); btnLabel(); breakRodIfPending(); }
   function press(){
     if(!F.on) return;
-    if(F.state==='idle'||F.state==='done'||F.state==='fail'){
+    if(F.state==='done'){
+      /* Reaksi Simpan: ikan/sampah yang masih menempel dilepas dari
+         pancingan dan disimpan (sudah masuk tas/album saat tertangkap,
+         jadi tidak dihitung dobel), baru boleh lempar lagi. */
+      var nama=F.caught?F.caught.n:(F.trash?F.trash.n:'Hasil tangkapan');
+      var sampah=!!F.trash;
+      F.holding=false; F.caught=null; F.trash=null;
+      splash(F.bobX,F.bobY,8,1.3); ripple(F.bobX,F.bobY+1,false);
+      petReact('happy',sampah
+        ?'Sampahnya kusimpan. Airnya bersih, hatiku senang ✨'
+        :nama+' kusimpan baik-baik. Terima kasih ya, ikan! 🎣✨',3200);
+      toIdle(nama+' disimpan '+(sampah?'di tas sampah':'di tas ikan')+
+        '. Lempar lagi kapan saja ya 🎣');
+      if(typeof F.persist==='function') F.persist();
+      return;
+    }
+    if(F.state==='idle'||F.state==='fail'){
       grantStarterBait();
       if(!rodUsable()){
         petReact('sad','Joranku patah… beli joran baru di Toko ya 😢',3600);
@@ -8315,7 +8338,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     }
     if(F.state==='charge'){ stopCast(); return; }  /* tekan lagi = berhenti */
     F.holding=true;
-    if(F.state==='idle'||F.state==='done'||F.state==='fail'){
+    if(F.state==='idle'||F.state==='fail'){
       F.holding=false;   /* lempar TANPA tahan: bar jalan sendiri */
       F.state='charge'; F.charge=0; F.dir=1; F.caught=null; F.trash=null; F.failKind='';
       setMsg('Bar warna bergerak… tekan lagi untuk berhenti di zona hijau!');
@@ -10327,9 +10350,10 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     '.fishBaitBtn.kosong .fishBaitIcon{filter:grayscale(1)}'+
     '.fishPickBadge{position:absolute;top:-6px;right:-4px;border:2px solid #fff;width:15px;height:15px;border-radius:50%;background:#f08a2e;color:#fff;font-size:9.5px;font-weight:800;line-height:15px;text-align:center;z-index:2}'+
     '.fishPlaceBtn .fishPickBadge{display:none}'+
-    /* bar warna saja, di dalam layar game bagian bawah menimpa strip
-       cokelat log; tanpa kartu, tanpa tulisan zona */
-    '#fishPowerBar{display:none;position:absolute;left:16px;right:16px;bottom:9px;'+
+    /* bar warna saja, di dalam layar game bagian bawah TEPAT DI ATAS
+       strip cokelat log (34px) supaya teks pesan bawah tidak ketimpa
+       bar (laporan Zein); tanpa kartu, tanpa tulisan zona */
+    '#fishPowerBar{display:none;position:absolute;left:16px;right:16px;bottom:42px;'+
     'z-index:30;pointer-events:none;-webkit-user-select:none;user-select:none;'+
     '-webkit-touch-callout:none}'+
     '#fishPowerTrack{position:relative;height:15px;border-radius:999px;overflow:visible;'+
@@ -10337,7 +10361,15 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     'box-shadow:0 2px 7px rgba(0,0,0,.35),inset 0 2px 4px rgba(255,255,255,.5),inset 0 -3px 5px rgba(0,0,0,.18)}'+
     '#fishPowerMarker{position:absolute;top:-4px;width:6px;height:21px;margin-left:-3px;'+
     'background:#fff;border:2px solid #6b4a36;border-radius:4px;'+
-    'box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}';
+    'box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}'+
+    /* tombol kembali kecil keluar dari memancing (arahan Zein) */
+    '#fishBack{position:absolute;top:10px;left:10px;z-index:31;width:36px;height:36px;'+
+    'border-radius:50%;border:2px solid #fff7ee;background:rgba(255,248,238,.94);'+
+    'color:#6b4028;display:flex;align-items:center;justify-content:center;cursor:pointer;'+
+    'box-shadow:0 4px 10px rgba(60,30,10,.28);padding:0;touch-action:manipulation;'+
+    '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'+
+    '#fishBack:active{transform:scale(.94)}'+
+    '#fishBack svg{width:19px;height:19px;display:block}';
   function pasangKontrol(){
     if(document.getElementById('fishCtl')) return;
     var screen=document.querySelector('.screen'); if(!screen) return;
@@ -10361,6 +10393,16 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       '<button class="big" id="fishBtn" style="width:100%;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">Lempar</button>';
     screen.parentNode.insertBefore(d,screen.nextSibling);
     /* bar warna di dalam layar game bagian bawah (strip cokelat) */
+    var bk=document.createElement('button'); bk.id='fishBack';
+    bk.setAttribute('aria-label','Kembali, keluar dari memancing');
+    bk.title='Kembali';
+    bk.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+      'stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+      '<path d="M15 4.5 7.5 12 15 19.5"/></svg>';
+    bk.addEventListener('click',function(){ F.exit();
+      if(typeof say==='function') say('Kembali dari memancing. Sampai jumpa di air lagi 🎣'); });
+    bk.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+    screen.appendChild(bk);
     var pb=document.createElement('div'); pb.id='fishPowerBar';
     pb.setAttribute('aria-hidden','true');
     pb.innerHTML='<div id="fishPowerTrack"><div id="fishPowerMarker"></div></div>';
@@ -10502,11 +10544,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     var wasOn=F.on;
     fishExitAsli();
     F.holding=false; F.state='idle'; F.t=0; F.fish=null; F.trash=null;
+    F.caught=null;
     F.sils=[]; F.splash=[]; F.ripples=[]; F.speechT=0; F.expr='idle';
     var ctl=document.getElementById('fishCtl');
     if(ctl) ctl.style.display='none';
     var pb=document.getElementById('fishPowerBar');
     if(pb) pb.style.display='none';
+    var bk=document.getElementById('fishBack');
+    if(bk) bk.style.display='none';
     var bub=document.getElementById('bubble');
     if(bub){ bub.style.left=''; bub.style.top=''; bub.style.maxWidth='';
       bub.style.display='none'; bub._l=''; bub._t=''; }
@@ -10519,6 +10564,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     fishEnterAsli(place||F.place);
     var ctl=document.getElementById('fishCtl');
     if(ctl) ctl.style.display='';
+    var bk=document.getElementById('fishBack');
+    if(bk) bk.style.display='flex';
     infoLine(); btnLabel(); fishPersist();
   };
   /* Pilihan yang mengubah progres langsung disimpan. */
