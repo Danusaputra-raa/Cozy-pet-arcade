@@ -9965,6 +9965,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   /* ===== jual ikan tangkapan + sampah di Toko tab Jual ===== */
   function renderSellFishTrash(){
     var pop=document.getElementById('popList'); if(!pop) return;
+    /* pastikan tas ikan/sampah dari simpanan (termasuk simpanan lama
+       sebelum memancing ada) sudah dimuat sebelum ditampilkan */
+    fishLoadFromSave();
+    var old=document.getElementById('sellFishTrash');
+    if(old&&old.parentNode) old.parentNode.removeChild(old);
     var rows='', any=false;
     allFish().forEach(function(o){ var n=F.fishBag[o.fish.n]||0; if(!n) return; any=true;
       rows+='<div class="opt" onclick="__fish.sellFish(\''+o.fish.n+'\')">'+
@@ -9978,21 +9983,31 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     d.innerHTML='<div class="sec">🎣<span>HASIL MEMANCING</span></div>'+
       (any?rows:'<div class="emptybox"><b>Belum ada hasil memancing</b>'+
         '<small>Memancing dari Tour, hasilnya bisa dijual di sini.</small></div>');
-    pop.appendChild(d);
+    /* Hasil memancing ditaruh di ATAS papan jual supaya langsung
+       terlihat tanpa menggulir pop-up; sebelumnya ditempel sesudah
+       papan + catatan sehingga di HP sering di bawah lipatan layar
+       dan dikira tidak ada ikannya. */
+    var board=any?pop.querySelector('.pinboard'):null;
+    if(board) pop.insertBefore(d,board);
+    else pop.appendChild(d);
   }
   F.sellFish=function(name){
     var o=allFish().filter(function(x){return x.fish.n===name;})[0];
     if(!o||!(F.fishBag[name]>0)) return;
     F.fishBag[name]--; if(s){ s.coin+=o.fish.v; }
     if(typeof sfxKoin==='function') sfxKoin();
-    if(typeof update==='function') update(); if(typeof save==='function') save();
+    if(typeof update==='function') update();
+    if(typeof F.persist==='function') F.persist();
+    else if(typeof save==='function') save();
     openShop('sell','💰 Terjual: '+name+' (+'+o.fish.v+' koin)');
   };
   F.sellTrash=function(){
     if(F.trashBag<1) return;
     F.trashBag--; if(s){ s.coin+=1; }
     if(typeof sfxKoin==='function') sfxKoin();
-    if(typeof update==='function') update(); if(typeof save==='function') save();
+    if(typeof update==='function') update();
+    if(typeof F.persist==='function') F.persist();
+    else if(typeof save==='function') save();
     openShop('sell','💰 Terjual: sampah hasil memancing (+1 koin)');
   };
   /* ===== MEMANCING MASUK DARI TOUR ===== */
