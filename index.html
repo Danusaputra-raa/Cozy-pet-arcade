@@ -7893,7 +7893,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
          holding:false,msg:'',caught:null,casts:0,holdDraw:false,dip:0,
          nibbles:[],splash:[],ripples:[],sils:[],react:'idle',reactT:0,failKind:'',
          album:{},coins:0,
-         trash:null,trashBag:0,trashCaught:0,bookOwned:false,fishBag:{},
+         trash:null,trashBag:0,trashKinds:{},trashCaught:0,bookOwned:false,fishBag:{},
          missions:[],missionDay:'',rod:'bambu',speech:'',speechT:0,expr:'idle',
          rodUses:{bambu:30,kayu:0,stainless:0,higly:0},pendingBreak:false,
          rodBroken:false,brokenRodName:'',bait:'cacing',baitStarter:false,
@@ -8376,6 +8376,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function catchTrash(){
     var tr=F.trash; if(!tr) return;
     F.state='done'; F.t=0; F.caught=null; F.trashBag++; F.trashCaught++;
+    F.trashKinds[tr.kind]=(F.trashKinds[tr.kind]||0)+1;
     splash(F.bobX,F.bobY,16,2.1); ripple(F.bobX,F.bobY+1,true);
     var mdone=missionProgress('sampah',null);
     petReact('happy','Alhamdulillah, dapat '+tr.n+'! Airnya jadi lebih bersih ✨',3600);
@@ -9799,7 +9800,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     openShopBuku(tab,msg);
     if((tab||shopTab)==='acc'&&typeof PIN_REG!=='undefined'&&PIN_REG['shop:buku_ikan'])
       PIN_REG['shop:buku_ikan'].sub='Ensiklopedia ikan lengkap: jam, zona, umpan favorit, spek joran, perilaku & nilai. Sesudah dibeli ada di Lobi → Gaya, ketuk untuk membaca.';
-    if((tab||shopTab)==='sell') renderSellFishTrash();
+    if((tab||shopTab)==='sell') drawSellFishIcons();
   };
   /* ===== JORAN + UMPAN di Toko Gaya =====
      Joran habis pakai: bisa dibeli lagi sesudah patah (sisa pemakaian
@@ -9919,6 +9920,27 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   /* pop-up transaksi joran (beli lagi) + umpan (pilih jumlah) */
   var pinTapAsli=window.pinTap;
   window.pinTap=function(ctx,key,el){
+    if(ctx==='shop'&&typeof PIN_REG!=='undefined'&&PIN_REG['shop:'+key]&&
+       (key.indexOf('fishsell_')===0||key.indexOf('trashsell_')===0)){
+      var d0=PIN_REG['shop:'+key];
+      if(key.indexOf('fishsell_')===0){
+        var o=allFish()[parseInt(key.slice(9),10)];
+        if(!o||!(F.fishBag[o.fish.n]>0)) return;
+        PIN_POP={mode:'fishSellQty',name:o.fish.n,price:o.fish.v,
+          max:F.fishBag[o.fish.n],
+          maxNote:'maks '+F.fishBag[o.fish.n]+' (yang kamu punya)'};
+        pinPopShow(d0,'Jual berapa <b>'+o.fish.n+'</b>? Punya x'+
+          F.fishBag[o.fish.n]+', harga jual 🪙 '+o.fish.v+' per ikan.','JUAL',true);
+      } else {
+        var tk=key.slice(10), tn=trashKindCount(tk);
+        if(tn<1) return;
+        PIN_POP={mode:'trashSellQty',kind:tk,price:1,max:tn,
+          maxNote:'maks '+tn+' (yang kamu punya)'};
+        pinPopShow(d0,'Jual berapa <b>'+trashKindName(tk)+'</b>? Punya x'+tn+
+          ', harga jual 🪙 1 per sampah.','JUAL',true);
+      }
+      drawSellFishIcons(); return;
+    }
     if(ctx==='shop'&&typeof PIN_REG!=='undefined'&&PIN_REG['shop:'+key]){
       var rk=ROD_ORDER.filter(function(k){return RODS[k].id===key;})[0];
       var bk=BAIT_ORDER.filter(function(k){return BAITS[k].id===key;})[0];
@@ -9952,6 +9974,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       var bk=PIN_POP.bait, q=parseInt(document.getElementById('ppQty').value,10)||1;
       pinPopClose(); pinKeepScroll(); F.buyBait(bk,q); return;
     }
+    if(typeof PIN_POP!=='undefined'&&PIN_POP&&
+       (PIN_POP.mode==='fishSellQty'||PIN_POP.mode==='trashSellQty')){
+      var pp=PIN_POP, q2=parseInt(document.getElementById('ppQty').value,10)||1;
+      pinPopClose(); pinKeepScroll();
+      if(pp.mode==='fishSellQty') F.sellFishQty(pp.name,q2);
+      else F.sellTrashQty(pp.kind,q2);
+      return;
+    }
     pinPopGoAsli();
   };
   /* ===== misi memancing acak tampil di menu Misi ===== */
@@ -9962,53 +9992,132 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     var d=document.createElement('div'); d.id='fishMissions';
     d.innerHTML=fishMissionsHTML(); pop.appendChild(d);
   };
-  /* ===== jual ikan tangkapan + sampah di Toko tab Jual ===== */
-  function renderSellFishTrash(){
-    var pop=document.getElementById('popList'); if(!pop) return;
-    /* pastikan tas ikan/sampah dari simpanan (termasuk simpanan lama
-       sebelum memancing ada) sudah dimuat sebelum ditampilkan */
-    fishLoadFromSave();
-    var old=document.getElementById('sellFishTrash');
-    if(old&&old.parentNode) old.parentNode.removeChild(old);
-    var rows='', any=false;
-    allFish().forEach(function(o){ var n=F.fishBag[o.fish.n]||0; if(!n) return; any=true;
-      rows+='<div class="opt" onclick="__fish.sellFish(\''+o.fish.n+'\')">'+
-        '<span>🐟 '+o.fish.n+' x'+n+' <small>('+PLACES[o.place].name+')</small></span>'+
-        '<span class="price">JUAL 🪙 '+o.fish.v+'</span></div>'; });
-    if(F.trashBag>0){ any=true;
-      rows+='<div class="opt" onclick="__fish.sellTrash()">'+
-        '<span>🗑️ Sampah hasil memancing x'+F.trashBag+'</span>'+
-        '<span class="price">JUAL 🪙 1</span></div>'; }
-    var d=document.createElement('div'); d.id='sellFishTrash';
-    d.innerHTML='<div class="sec">🎣<span>HASIL MEMANCING</span></div>'+
-      (any?rows:'<div class="emptybox"><b>Belum ada hasil memancing</b>'+
-        '<small>Memancing dari Tour, hasilnya bisa dijual di sini.</small></div>');
-    /* Hasil memancing ditaruh di ATAS papan jual supaya langsung
-       terlihat tanpa menggulir pop-up; sebelumnya ditempel sesudah
-       papan + catatan sehingga di HP sering di bawah lipatan layar
-       dan dikira tidak ada ikannya. */
-    var board=any?pop.querySelector('.pinboard'):null;
-    if(board) pop.insertBefore(d,board);
-    else pop.appendChild(d);
+  /* ===== jual ikan tangkapan + sampah: masuk papan pinboard Jual
+     yang bawah seperti barang lain (kartu 6 per halaman, bisa
+     digeser, pop-up pilih jumlah), dengan ikon baru digambar kode
+     sesuai tiap ikan dan tiap sampah. ===== */
+  function trashKindName(kind){
+    if(kind==='campuran') return 'Sampah Hasil Memancing';
+    var tr=TRASH.filter(function(x){return x.kind===kind;})[0];
+    return tr?tr.n:'Sampah Hasil Memancing';
   }
-  F.sellFish=function(name){
+  function trashKindCount(kind){
+    return (F.trashKinds&&F.trashKinds[kind])||0;
+  }
+  F.trashKindName=trashKindName; F.trashKindCount=trashKindCount;
+  function sellFishIconHTML(o){
+    return '<canvas class="sellFishArt" data-fish="'+o.fish.n+'" width="144" height="96" '+
+      'style="width:68px;height:45px;border-radius:9px;display:block;margin:0 auto"></canvas>';
+  }
+  function sellTrashIconHTML(kind){
+    return '<canvas class="sellTrashArt" data-trash="'+kind+'" width="144" height="96" '+
+      'style="width:68px;height:45px;border-radius:9px;display:block;margin:0 auto"></canvas>';
+  }
+  function drawSellFishIcons(){
+    document.querySelectorAll('.sellFishArt').forEach(function(cv2){
+      var name=cv2.getAttribute('data-fish'), f=null;
+      allFish().forEach(function(o){ if(o.fish.n===name) f=o.fish; });
+      if(!f) return;
+      var c=cv2.getContext('2d'); c.imageSmoothingEnabled=false;
+      var g=c.createLinearGradient(0,0,0,96);
+      g.addColorStop(0,'#dff6ff'); g.addColorStop(0.55,'#a8dcf2'); g.addColorStop(1,'#6fb8dc');
+      c.fillStyle=g; c.fillRect(0,0,144,96);
+      c.fillStyle='rgba(255,255,255,.55)';
+      for(var bi=0;bi<5;bi++){ c.beginPath();
+        c.arc(14+bi*30+(bi%2)*5,80-(bi%3)*15,2+(bi%3),0,Math.PI*2); c.fill(); }
+      c.strokeStyle='rgba(255,255,255,.65)'; c.lineWidth=2;
+      c.beginPath(); c.ellipse(72,84,42,5,0,0,Math.PI*2); c.stroke();
+      drawFishOn(c,f.shape==='marlin'?58:72,46,f,3.1);
+    });
+    document.querySelectorAll('.sellTrashArt').forEach(function(cv2){
+      var kind=cv2.getAttribute('data-trash');
+      var c=cv2.getContext('2d'); c.imageSmoothingEnabled=false;
+      var g=c.createLinearGradient(0,0,0,96);
+      g.addColorStop(0,'#eef7e8'); g.addColorStop(0.62,'#cfe8d8'); g.addColorStop(1,'#9fc8ae');
+      c.fillStyle=g; c.fillRect(0,0,144,96);
+      ell(c,72,82,48,7,'rgba(90,120,90,.28)');
+      if(kind==='campuran'){
+        c.save(); c.translate(48,50); drawTrashOn(c,'bottle',1.55); c.restore();
+        c.save(); c.translate(82,56); drawTrashOn(c,'can',1.55); c.restore();
+        c.save(); c.translate(108,48); drawTrashOn(c,'bag',1.35); c.restore();
+      } else {
+        c.save(); c.translate(72,50); drawTrashOn(c,kind,2.15); c.restore();
+      }
+    });
+  }
+  F.drawSellFishIcons=drawSellFishIcons;
+  function sellFishTrashCards(){
+    fishLoadFromSave();
+    var rows='';
+    allFish().forEach(function(o,idx){
+      var n=F.fishBag[o.fish.n]||0; if(!n) return;
+      rows+=pinCard('shop','fishsell_'+idx,{tone:toneOf(o.fish.v),
+        icon:sellFishIconHTML(o),name:o.fish.n,badge:n>1?('x'+n):'',
+        badgeCls:'fav',
+        foot:'<span class="iprice">+'+o.fish.v+'</span>',
+        dsub:'Hasil memancing · '+PLACES[o.place].name+' · '+o.fish.rar+
+          ' · punya x'+n+' · harga jual 🪙 '+o.fish.v,
+        dchips:'<span class="chip" style="color:'+RAR_COLOR[o.fish.rar]+'">'+
+          o.fish.rar+'</span><span class="chip">punya x'+n+'</span>',
+        act:'JUAL 🪙 '+o.fish.v,actClick:''});
+    });
+    var kinds=TRASH.map(function(tr){return tr.kind;}).concat(['campuran']);
+    kinds.forEach(function(kind){
+      var n=trashKindCount(kind); if(!n) return;
+      rows+=pinCard('shop','trashsell_'+kind,{tone:'t1',
+        icon:sellTrashIconHTML(kind),name:trashKindName(kind),
+        badge:n>1?('x'+n):'',badgeCls:'fav',
+        foot:'<span class="iprice">+1</span>',
+        dsub:'Hasil memancing · punya x'+n+' · harga jual 🪙 1 per sampah',
+        dchips:'<span class="chip">sampah</span><span class="chip">punya x'+n+'</span>',
+        act:'JUAL 🪙 1',actClick:''});
+    });
+    return rows;
+  }
+  /* sisipkan kartu hasil memancing ke papan Jual yang bawah */
+  var sellTabAsli=window.sellTab;
+  window.sellTab=function(){
+    var html=sellTabAsli();
+    var cards=sellFishTrashCards();
+    if(!cards) return html;
+    html=html.replace('JUAL BARANG DI LOBI <small>(harga jual 50%)</small>',
+      'JUAL BARANG & HASIL MEMANCING');
+    if(html.indexOf('Lobi masih kosong')>=0)
+      return secI('_coin','JUAL BARANG & HASIL MEMANCING')+
+        '<div class="igrid">'+cards+'</div>';
+    if(html.slice(-6)==='</div>')
+      return html.slice(0,-6)+cards+'</div>';
+    return html+'<div class="igrid">'+cards+'</div>';
+  };
+  F.sellFishQty=function(name,q){
     var o=allFish().filter(function(x){return x.fish.n===name;})[0];
-    if(!o||!(F.fishBag[name]>0)) return;
-    F.fishBag[name]--; if(s){ s.coin+=o.fish.v; }
+    if(!o) return;
+    q=Math.max(1,Math.min(F.fishBag[name]||0,Math.floor(q)||1));
+    if(q<1) return;
+    F.fishBag[name]-=q; if(F.fishBag[name]<=0) delete F.fishBag[name];
+    if(s) s.coin+=o.fish.v*q;
     if(typeof sfxKoin==='function') sfxKoin();
     if(typeof update==='function') update();
     if(typeof F.persist==='function') F.persist();
     else if(typeof save==='function') save();
-    openShop('sell','💰 Terjual: '+name+' (+'+o.fish.v+' koin)');
+    openShop('sell','💰 Terjual: '+name+' x'+q+' (+'+(o.fish.v*q)+' koin)');
+  };
+  F.sellFish=function(name){ F.sellFishQty(name,1); };
+  F.sellTrashQty=function(kind,q){
+    var n=trashKindCount(kind); if(n<1) return;
+    q=Math.max(1,Math.min(n,Math.floor(q)||1));
+    F.trashKinds[kind]-=q; if(F.trashKinds[kind]<=0) delete F.trashKinds[kind];
+    F.trashBag=Math.max(0,F.trashBag-q);
+    if(s) s.coin+=q;
+    if(typeof sfxKoin==='function') sfxKoin();
+    if(typeof update==='function') update();
+    if(typeof F.persist==='function') F.persist();
+    else if(typeof save==='function') save();
+    openShop('sell','💰 Terjual: '+trashKindName(kind)+' x'+q+' (+'+q+' koin)');
   };
   F.sellTrash=function(){
-    if(F.trashBag<1) return;
-    F.trashBag--; if(s){ s.coin+=1; }
-    if(typeof sfxKoin==='function') sfxKoin();
-    if(typeof update==='function') update();
-    if(typeof F.persist==='function') F.persist();
-    else if(typeof save==='function') save();
-    openShop('sell','💰 Terjual: sampah hasil memancing (+1 koin)');
+    var kind=Object.keys(F.trashKinds||{})[0];
+    if(kind) F.sellTrashQty(kind,1);
   };
   /* ===== MEMANCING MASUK DARI TOUR ===== */
   var openTourAsli=window.openTour;
@@ -10139,7 +10248,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     return out;
   }
   function fishDefaults(){
-    return {album:{},fishBag:{},trashBag:0,trashCaught:0,casts:0,
+    return {album:{},fishBag:{},trashBag:0,trashKinds:{},trashCaught:0,casts:0,
       rod:'bambu',rodUses:{bambu:30,kayu:0,stainless:0,higly:0},
       rodBroken:false,brokenRodName:'',bait:'cacing',baitStarter:false,
       missions:[],missionDay:'',place:'danau'};
@@ -10148,6 +10257,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     d=d||fishDefaults();
     F.album=fishBagClean(d.album); F.fishBag=fishBagClean(d.fishBag);
     F.trashBag=fishNum(d.trashBag,99999);
+    F.trashKinds=fishBagClean(d.trashKinds);
+    /* simpanan lama hanya punya jumlah sampah total: sisanya yang
+       jenisnya tidak diketahui tampil sebagai sampah campuran. */
+    var trashKnown=0;
+    Object.keys(F.trashKinds).forEach(function(k){ trashKnown+=F.trashKinds[k]; });
+    if(trashKnown<F.trashBag)
+      F.trashKinds.campuran=(F.trashKinds.campuran||0)+(F.trashBag-trashKnown);
+    else if(trashKnown>F.trashBag) F.trashBag=trashKnown;
     F.trashCaught=fishNum(d.trashCaught,999999);
     F.casts=fishNum(d.casts,999999);
     F.rodUses={bambu:30,kayu:0,stainless:0,higly:0};
@@ -10188,7 +10305,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     /* Objek s berganti (slot baru/lanjut): muat dulu, jangan timpa. */
     if(fishLoadedFor!==s) fishLoadFromSave();
     s.fish={album:fishBagClean(F.album),fishBag:fishBagClean(F.fishBag),
-      trashBag:fishNum(F.trashBag,99999),
+      trashBag:fishNum(F.trashBag,99999),trashKinds:fishBagClean(F.trashKinds),
       trashCaught:fishNum(F.trashCaught,999999),
       casts:fishNum(F.casts,999999),rod:F.rod,
       rodUses:{bambu:fishNum(F.rodUses.bambu,99999),
