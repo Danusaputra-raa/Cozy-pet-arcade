@@ -7756,5 +7756,2459 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   window.evMusicWatch();
 })();
 </script>
+
+<script>
+/* ===== MEMANCING 4 TEMPAT: DANAU, MUARA, SUNGAI, LAUT =====
+   Rangka game asli tidak diubah: logo, panel, navigasi bawah, dan gaya
+   tombol tetap asli (.tab untuk pilihan tempat, .big untuk tombol tahan).
+   Yang ditambah hanya adegan di kanvas atas yang sama (logika 200x125),
+   pet asli memegang joran, dan kontrol di bawah kotak.
+   KETAJAMAN: backing store kanvas dinaikkan mengikuti lebar tampil x
+   devicePixelRatio (mis. 358 CSS px x DPR 2 = 716x448) dan transform
+   diskalakan, jadi semua koordinat gambar tetap 200x125 tetapi garis/
+   detail vektor diraster setajam pet. imageSmoothing dimatikan (sprite
+   pet tetap pixel tegas) dan image-rendering CSS dibuat auto selama
+   memancing supaya tidak ada penskalaan nearest yang mengotori detail.
+   Saat keluar, kanvas dipulihkan persis 200x125 seperti game asli.
+   DAFTAR IKAN usulan lengkap per tempat (9 ikan/tempat, total 36; ikan
+   pelangi danau dihapus), strukturnya
+   PLACES[tempat].fish.{dekat,sedang,jauh}; tiap ikan punya kelangkaan,
+   nilai koin, ciri khas, warna, pola, bentuk, JENDELA JAM aktif (hrs,
+   mengikuti jam game s.minute; boleh melewati tengah malam), perilaku
+   tarikan ala Stardew (tenang/meluncur/tenggelam/mengapung/melesat),
+   dan kesulitan diff 1-10. Album ikan ada di dalam LOBI sebagai tab
+   'Album Ikan' (koleksi tertangkap saja: tanpa koin, tanpa jam aktif,
+   tanpa zona di papan). Informasi lengkap jam/zona/perilaku ada di item
+   BUKU LIST IKAN (ensiklopedia, cuma dibaca, desain buku): dibeli di
+   Toko tab Gaya, barangnya di Lobi >> Gaya, ketuk untuk membaca.
+   Memancing masuknya dari TOUR (hub: Festival / Memancing).
+   Kadang yang menyambar SAMPAH acak (sepatu bot, kaleng, dll) yang
+   bisa dijual 1 koin di Toko tab Jual.
+   Sambaran acak (cepat/lama + sentuhan umpan palsu), tarikan memakai
+   bar hijau vertikal bermomentum: tahan bar naik, lepas bar turun,
+   jaga ikon ikan di dalam bar supaya meter tangkapan terisi.
+   Muara Bakau sengaja tanpa perahu layar supaya zona dan benang terbuka.
+   Kartu Tour Memancing hanya ikon + tulisan Memancing (tanpa deskripsi).
+   Misi memancing acak kadang muncul di menu Misi (target ikan/jumlah
+   acak), pet bereaksi senang bersyukur saat dapat dan kecewa saat lepas,
+   langit mengikuti jam latar utama (pagi/siang/sore/malam), dan label
+   nama tempat di kanvas dihapus. Layar memancing bersih: tanpa kotak
+   coklat muda label hasil, tanpa jam game, tanpa deskripsi di bawah
+   tombol; yang tampil hanya pilihan tempat, sisa joran, pilihan umpan,
+   dan tombol lempar (reaksi pet tetap lewat gelembung ucapan).
+   Joran: Bambu awal (spek 1, 30x pakai), Kayu 150 koin (spek 2, 50x),
+   Stainless 600 koin (spek 3, 100x), Higly 1500 koin (spek 4, 200x);
+   sisa pemakaian berkurang tiap lemparan, habis = patah dan harus beli
+   lagi di Toko. Ikan bernilai tinggi butuh spek joran tinggi (Umum 1,
+   Bagus 2, Langka 3, Sangat Langka 4). Tiap ikan punya umpan favorit
+   (Cacing/Pelet/Udang/Cumi, dibeli di Toko, dipilih sebelum mancing,
+   stok berkurang tiap lemparan); umpan favorit menaikkan peluang ikan
+   itu menyambar dan mempercepat sambaran, tercatat di Buku List Ikan
+   (harga 2000 koin).
+   Ikan di air hanya siluet gelap lembut polos, jumlah sedikit (1-2
+   pengiring + ikan yang akan menyambar), tanpa mata/detail/warna.
+   LEMPAR TANPA TAHAN (game web: tahan lama memicu salin teks/menu
+   konteks di HP): tekan tombol lempar -> bar warna bergerak kiri-kanan
+   (dekat biru, sedang kuning, jauh hijau, kusut merah), tekan lagi
+   untuk memberhentikan penanda dan menentukan jauh-dekat kail. Tarikan
+   bar Stardew tetap tahan/lepas, tetapi seluruh kontrol memancing
+   memakai user-select:none, -webkit-touch-callout:none, touch-action:
+   none, dan contextmenu/selectstart dicegah supaya tidak jadi salin
+   teks. Tombol tempat & umpan didesain ulang modern bersih (Zein:
+   versi gradasi terlalu jadul): tempat segmented control krem flat
+   terpilih cokelat pekat, umpan kartu putih flat berbingkai tipis,
+   ikon garis SVG, tanpa gradasi, stok & tanda terpilih jelas.
+   Bar warna tekan-berhenti ada DI DALAM layar game bagian bawah
+   (menimpa strip cokelat log), hanya bar warna tanpa tulisan zona
+   dekat/sedang/jauh/kusut. Tombol oranye sederhana: 'Lempar', dan
+   saat ikan tersambar/tarikan 'Tarik'.
+   Bar tenaga zona hijau jauh + tanda seru dipertahankan, rasa tiap
+   tempat berbeda:
+   Danau tenang, Muara pasang-surut menggeser pelampung, Sungai arus
+   menghanyutkan pelampung + ikan melawan lebih kuat, Laut ombak besar,
+   bar lebih cepat, jendela tanda seru paling singkat. */
+(function(){
+  var PLACES={
+    danau:{name:'Danau Cozy',icon:'🪷',
+      desc:'Air tenang, teratai & dermaga kayu. Paling santai untuk belajar.',
+      feel:'Tenang · gigitan lambat · tanda seru lama',
+      barSpeed:2.2,biteWin:50,pullMul:0.85,drift:0,wave:0.8,
+      fish:{dekat:[{n:'Ikan Kecil',c:'#9ac8ff',c2:'#4a90d8',v:6,str:0.55,hrs:[6, 18],beh:'tenang',diff:2,rar:'Umum',trait:'Kecil lincah, gigitan cepat di dekat dermaga.',pat:'stripe',shape:'round'},
+                   {n:'Mujair',c:'#8fe3c0',c2:'#3e9c7a',v:9,str:0.7,hrs:[6, 20],beh:'meluncur',diff:3,rar:'Umum',trait:'Sisik hijau lembut, mudah didapat pemula.',pat:'scale',shape:'round'},
+                   {n:'Betok',c:'#a8b878',c2:'#5f7a3e',v:8,str:0.65,hrs:[5, 19],beh:'tenang',diff:3,rar:'Umum',trait:'Keras kepala, suka bersembunyi di alang-alang.',pat:'stripe',shape:'round'}],
+            sedang:[{n:'Lele',c:'#7a8ab0',c2:'#46587e',v:16,str:1.0,hrs:[18, 2],beh:'tenggelam',diff:5,rar:'Bagus',trait:'Kumis panjang, aktif menyusuri dasar danau.',pat:'plain',shape:'catfish'},
+                    {n:'Nila Merah',c:'#ff9ab0',c2:'#e85a7a',v:20,str:1.1,hrs:[7, 17],beh:'mengapung',diff:5,rar:'Bagus',trait:'Sirip merah muda, tarikannya stabil.',pat:'scale',shape:'round'},
+                    {n:'Gurame',c:'#c9b8a8',c2:'#7a6a58',v:26,str:1.3,hrs:[8, 18],beh:'tenang',diff:6,rar:'Bagus',trait:'Badan lebar anggun, tarikannya sabar tapi berat.',pat:'scale',shape:'round'}],
+            jauh:[{n:'Koi Emas',c:'#ffd166',c2:'#ff9a3a',v:55,str:1.7,hrs:[5, 10],beh:'meluncur',diff:7,rar:'Langka',trait:'Sisik emas berkilau, hanya di titik jauh.',pat:'spots',shape:'koi'},
+                  {n:'Koi Sakura',c:'#ffb8d0',c2:'#e86a9a',v:78,str:2.0,hrs:[17, 20],beh:'melesat',diff:9,rar:'Sangat Langka',trait:'Merah muda seperti kelopak sakura, hanya muncul senja.',pat:'spots',shape:'koi'},
+                  {n:'Patin Raksasa',c:'#9ab8d8',c2:'#54789e',v:68,str:1.9,hrs:[20, 3],beh:'tenggelam',diff:8,rar:'Langka',trait:'Besar dan licin, menyusuri dasar danau tengah malam.',pat:'plain',shape:'catfish'}]}},
+    muara:{name:'Muara Bakau',icon:'🦀',
+      desc:'Air payau, hutan bakau & gubuk nelayan. Jalur air terbuka, pasang-surut menggeser pelampung.',
+      feel:'Pasang-surut · pelampung bergeser · ikan sedang kuat',
+      barSpeed:2.6,biteWin:44,pullMul:1.05,drift:0.02,wave:1.2,
+      fish:{dekat:[{n:'Belanak',c:'#c8d8e8',c2:'#7a9ab8',v:8,str:0.7,hrs:[5, 15],beh:'meluncur',diff:3,rar:'Umum',trait:'Tubuh ramping perak di air payau dangkal.',pat:'stripe',shape:'long'},
+                   {n:'Ikan Kapas',c:'#f2e8d8',c2:'#d8b88a',v:11,str:0.8,hrs:[8, 18],beh:'mengapung',diff:3,rar:'Umum',trait:'Pucat lembut dan ringan, dekat akar bakau.',pat:'plain',shape:'round'},
+                   {n:'Ikan Lidah',c:'#d8c2a0',c2:'#9a7a52',v:10,str:0.75,hrs:[6, 17],beh:'tenggelam',diff:3,rar:'Umum',trait:'Pipih seperti lidah, menempel di lumpur muara.',pat:'spots',shape:'round'}],
+            sedang:[{n:'Bandeng',c:'#a8c8d8',c2:'#5a86a8',v:22,str:1.2,hrs:[6, 14],beh:'meluncur',diff:5,rar:'Bagus',trait:'Perak kebiruan, berenang berkelompok saat pasang.',pat:'stripe',shape:'fork'},
+                    {n:'Kakap Putih',c:'#dbe7ee',c2:'#7f9db2',v:28,str:1.35,hrs:[16, 23],beh:'tenggelam',diff:6,rar:'Bagus',trait:'Badan lebar pucat, tarikan kuat dan berat.',pat:'scale',shape:'round'},
+                    {n:'Sembilang',c:'#8a7a5f',c2:'#54432e',v:24,str:1.25,hrs:[18, 2],beh:'tenggelam',diff:6,rar:'Bagus',trait:'Berkumis dan berduri, penghuni lumpur bakau.',pat:'plain',shape:'catfish'}],
+            jauh:[{n:'Kakap Merah',c:'#ff7a6b',c2:'#c83a32',v:70,str:2.0,hrs:[17, 22],beh:'melesat',diff:8,rar:'Langka',trait:'Merah menyala, melawan keras di jalur muara.',pat:'stripe',shape:'round'},
+                  {n:'Sembilang Emas',c:'#e8b84a',c2:'#9a6b24',v:95,str:2.2,hrs:[20, 4],beh:'tenggelam',diff:9,rar:'Sangat Langka',trait:'Kumis emas, penghuni lumpur paling langka.',pat:'spots',shape:'catfish'},
+                  {n:'Pari Muara',c:'#7a8a9a',c2:'#46586a',v:88,str:2.1,hrs:[15, 21],beh:'meluncur',diff:8,rar:'Langka',trait:'Sayap lebar melayang di jalur muara saat pasang.',pat:'spots',shape:'round'}]}},
+    sungai:{name:'Sungai Jeram',icon:'🪨',
+      desc:'Air mengalir, bebatuan & jembatan bambu. Arus menghanyutkan kail!',
+      feel:'Berarus · kail hanyut · ikan melawan kuat',
+      barSpeed:3.0,biteWin:40,pullMul:1.2,drift:0.055,wave:1.0,
+      fish:{dekat:[{n:'Wader',c:'#b8d8a8',c2:'#6b9a5a',v:9,str:0.8,hrs:[6, 18],beh:'melesat',diff:3,rar:'Umum',trait:'Kecil gesit di arus dangkal berbatu.',pat:'stripe',shape:'long'},
+                   {n:'Sepat',c:'#d8c88a',c2:'#a8863e',v:12,str:0.9,hrs:[7, 19],beh:'mengapung',diff:4,rar:'Umum',trait:'Pipih keemasan dengan sirip panjang.',pat:'scale',shape:'round'},
+                   {n:'Seluang',c:'#cfe3d8',c2:'#7fae94',v:10,str:0.8,hrs:[5, 16],beh:'melesat',diff:3,rar:'Umum',trait:'Mungil perak, bergerombol di tepian jeram.',pat:'stripe',shape:'long'}],
+            sedang:[{n:'Baung',c:'#8a7a68',c2:'#5a4636',v:26,str:1.4,hrs:[19, 3],beh:'tenggelam',diff:6,rar:'Bagus',trait:'Cokelat berkumis, bersembunyi di dasar sungai.',pat:'plain',shape:'catfish'},
+                    {n:'Gabus',c:'#6b8a5a',c2:'#3e5a34',v:32,str:1.55,hrs:[5, 12],beh:'melesat',diff:7,rar:'Bagus',trait:'Hijau loreng, tarikan awalnya mengejutkan.',pat:'spots',shape:'long'},
+                    {n:'Hampala',c:'#b8c4c9',c2:'#5f747e',v:38,str:1.65,hrs:[6, 11],beh:'melesat',diff:7,rar:'Bagus',trait:'Pemburu arus deras, sambarannya secepat kilat.',pat:'stripe',shape:'fork'}],
+            jauh:[{n:'Arwana Perak',c:'#bcd8ea',c2:'#6f9fc0',v:85,str:2.2,hrs:[6, 10],beh:'meluncur',diff:8,rar:'Langka',trait:'Panjang berkilau seperti perak di jeram dalam.',pat:'scale',shape:'long'},
+                  {n:'Mahseer Emas',c:'#f2c14e',c2:'#c07f1e',v:115,str:2.4,hrs:[5, 8],beh:'melesat',diff:10,rar:'Sangat Langka',trait:'Sisik besar keemasan, raja Sungai Jeram.',pat:'scale',shape:'koi'},
+                  {n:'Jelawat',c:'#d9c9a8',c2:'#8a6f42',v:92,str:2.15,hrs:[16, 20],beh:'meluncur',diff:8,rar:'Langka',trait:'Sisik besar berkilau tembaga di lubuk dalam.',pat:'scale',shape:'koi'}]}},
+    laut:{name:'Laut Lepas',icon:'🌊',
+      desc:'Ombak besar, kapal & mercusuar. Paling menantang, ikan paling berharga!',
+      feel:'Ombak besar · bar cepat · tanda seru singkat',
+      barSpeed:3.4,biteWin:34,pullMul:1.35,drift:0.03,wave:2.6,
+      fish:{dekat:[{n:'Kembung',c:'#7ab8d8',c2:'#356f9e',v:12,str:1.0,hrs:[5, 16],beh:'meluncur',diff:4,rar:'Umum',trait:'Biru bergaris, datang berkelompok dekat dermaga.',pat:'stripe',shape:'fork'},
+                   {n:'Selar',c:'#dcecf6',c2:'#e8a81e',v:15,str:1.1,hrs:[6, 18],beh:'melesat',diff:5,rar:'Umum',trait:'Ramping perak bergaris emas, sangat cepat.',pat:'stripe',shape:'fork'},
+                   {n:'Teri',c:'#e8f2f8',c2:'#9ab8cc',v:9,str:0.85,hrs:[4, 10],beh:'tenang',diff:3,rar:'Umum',trait:'Mungil berkilau, datang bergerombol pagi hari.',pat:'stripe',shape:'long'}],
+            sedang:[{n:'Tongkol',c:'#5a7ab0',c2:'#2e4a78',v:36,str:1.7,hrs:[6, 15],beh:'melesat',diff:7,rar:'Bagus',trait:'Biru gelap bertenaga besar di ombak sedang.',pat:'stripe',shape:'fork'},
+                    {n:'Kerapu',c:'#c87a5a',c2:'#7a3e2a',v:44,str:1.85,hrs:[17, 23],beh:'tenggelam',diff:7,rar:'Bagus',trait:'Cokelat berbintik, diam menunggu di karang.',pat:'spots',shape:'round'},
+                    {n:'Ekor Kuning',c:'#a8d8e8',c2:'#f2c14e',v:40,str:1.75,hrs:[7, 16],beh:'meluncur',diff:7,rar:'Bagus',trait:'Ekor kuning menyala, lincah di sekitar karang.',pat:'stripe',shape:'fork'}],
+            jauh:[{n:'Tuna Sirip Kuning',c:'#4a86c2',c2:'#f2d24e',v:120,str:2.5,hrs:[5, 12],beh:'melesat',diff:9,rar:'Langka',trait:'Sirip kuning menyala, lariannya sangat kuat.',pat:'stripe',shape:'fork'},
+                  {n:'Marlin Pelangi',c:'#8a6be8',c2:'#35b6c9',v:170,str:2.8,hrs:[10, 16],beh:'melesat',diff:10,rar:'Sangat Langka',trait:'Paruh panjang dan lompatan dahsyat di laut jauh.',pat:'rainbow',shape:'marlin'},
+                  {n:'Hiu Sirip Hitam',c:'#8fa8b8',c2:'#33424e',v:150,str:2.65,hrs:[16, 20],beh:'melesat',diff:10,rar:'Sangat Langka',trait:'Sirip berujung hitam, patroli laut jauh saat senja.',pat:'plain',shape:'fork'}]}}
+  };
+  var ORDER=['danau','muara','sungai','laut'];
+  var F={on:false,place:'danau',state:'idle',t:0,charge:0,dir:1,zone:'',bobX:0,bobY:96,
+         biteAt:0,biteDelay:0,fish:null,progress:0,inside:false,
+         barY:38,barVel:0,barH:30,fishY:45,fishVel:0,fishTarget:45,fishTimer:0,fishPhase:0,
+         holding:false,msg:'',caught:null,casts:0,holdDraw:false,dip:0,
+         nibbles:[],splash:[],ripples:[],sils:[],react:'idle',reactT:0,failKind:'',
+         album:{},coins:0,
+         trash:null,trashBag:0,trashCaught:0,bookOwned:false,fishBag:{},
+         missions:[],missionDay:'',rod:'bambu',speech:'',speechT:0,expr:'idle',
+         rodUses:{bambu:30,kayu:0,stainless:0,higly:0},pendingBreak:false,
+         rodBroken:false,brokenRodName:'',bait:'cacing',baitStarter:false,
+         lastPickFav:false,sepiReason:'',
+         skyPhase:'siang',skyColors:null};
+  function P(){ return PLACES[F.place]; }
+  /* ---------- jam ikan: mengikuti jam game (s.minute) ---------- */
+  function gameHour(){ var m=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:9*60;
+    return Math.floor(((m%1440)+1440)%1440/60); }
+  function fmtJam(h){ return (h<10?'0':'')+h+'.00'; }
+  function hrsLabel(f){ return fmtJam(f.hrs[0])+'–'+fmtJam(f.hrs[1]); }
+  function fishActive(f,h){ if(h===undefined) h=gameHour();
+    return f.hrs[0]<=f.hrs[1] ? (h>=f.hrs[0]&&h<f.hrs[1]) : (h>=f.hrs[0]||h<f.hrs[1]); }
+  function activeFish(place,zone,h){ var pl=PLACES[place||F.place], out=[];
+    var zones=zone?[zone]:['dekat','sedang','jauh'];
+    zones.forEach(function(z){ pl.fish[z].forEach(function(f){
+      if(fishActive(f,h)) out.push(f); }); });
+    return out; }
+  function allFish(){ var out=[];
+    ORDER.forEach(function(k){ ['dekat','sedang','jauh'].forEach(function(z){
+      PLACES[k].fish[z].forEach(function(f){ out.push({place:k,zone:z,fish:f}); }); }); });
+    return out; }
+  var BEH_LABEL={tenang:'Tenang',meluncur:'Meluncur',tenggelam:'Tenggelam',
+                 mengapung:'Mengapung',melesat:'Melesat'};
+  function strengthLabel(f){ return f.diff<=3?'Lemah':f.diff<=5?'Sedang':
+    f.diff<=7?'Kuat':f.diff<=9?'Sangat kuat':'Paling kuat'; }
+  /* ---------- joran: spek + batas pemakaian, patah harus beli lagi ----------
+     Bambu awal spek 1 (30x), Kayu spek 2 (50x), Stainless spek 3 (100x),
+     Higly spek 4 (200x). Ikan bernilai tinggi butuh spek joran tinggi. */
+  var RODS={
+    bambu:{id:'joran_bambu',n:'Joran Bambu',price:0,lv:1,spec:1,dur:30,bar:0,bite:1,gain:1,drain:1,fish:1,trash:1,
+      col:'#8a5a3a',col2:'#d29a64',reel:'#e8793a',
+      desc:'Joran awal spek 1, tahan 30x pakai. Hanya kuat untuk ikan Umum.'},
+    kayu:{id:'joran_kayu',n:'Joran Kayu',price:150,lv:1,spec:2,dur:50,bar:3,bite:0.9,gain:1.05,drain:0.92,fish:0.96,trash:0.9,
+      col:'#6f4a2f',col2:'#c98d54',reel:'#3d86c9',
+      desc:'Spek 2, tahan 50x pakai. Kuat untuk ikan Bagus, bar lebih lebar, sambaran 10% lebih cepat.'},
+    stainless:{id:'joran_stainless',n:'Joran Stainless',price:600,lv:10,spec:3,dur:100,bar:6,bite:0.8,gain:1.1,drain:0.85,fish:0.9,trash:0.75,
+      col:'#5a6b7a',col2:'#c8d6e2',reel:'#e8455a',
+      desc:'Spek 3, tahan 100x pakai. Kuat untuk ikan Langka, bar jauh lebih lebar, sambaran 20% lebih cepat.'},
+    higly:{id:'joran_higly',n:'Joran Higly',price:1500,lv:18,spec:4,dur:200,bar:9,bite:0.7,gain:1.18,drain:0.75,fish:0.84,trash:0.55,
+      col:'#7a4a9e',col2:'#ffd166',reel:'#a85ac9',
+      desc:'Spek 4, tahan 200x pakai. Kuat untuk ikan Sangat Langka, bar paling lebar, sambaran 30% lebih cepat, sampah jarang.'}
+  };
+  var ROD_ORDER=['bambu','kayu','stainless','higly'];
+  var BROKEN_ROD={id:'',n:'Joran Patah',price:0,lv:1,spec:0,dur:0,bar:0,bite:1,gain:1,drain:1,fish:1,trash:1,
+    col:'#8a5a3a',col2:'#d29a64',reel:'#e8793a',desc:'Patah. Beli joran baru di Toko.'};
+  function rod(){ return RODS[F.rod]||BROKEN_ROD; }
+  function rodUsesLeft(k){ return Math.max(0,F.rodUses[k||F.rod]||0); }
+  function rodOwned(k){ return rodUsesLeft(k)>0; }
+  function rodUsable(){ return !!RODS[F.rod]&&rodUsesLeft(F.rod)>0; }
+  function fishRodReq(f){ return f.rar==='Sangat Langka'?4:f.rar==='Langka'?3:f.rar==='Bagus'?2:1; }
+  function rodSpecName(spec){ return spec>=4?'Higly':spec===3?'Stainless':spec===2?'Kayu':'Bambu'; }
+  F.rods=RODS; F.rodOrder=ROD_ORDER; F.rodNow=rod; F.rodOwned=rodOwned;
+  F.rodUsesLeft=rodUsesLeft; F.rodUsable=rodUsable; F.fishRodReq=fishRodReq;
+  F.equipRod=function(k){
+    if(!RODS[k]||!rodOwned(k)) return false;
+    F.rod=k; F.rodBroken=false;
+    if(typeof s!=='undefined'&&s&&s.equip) s.equip.rod=RODS[k].id;
+    infoLine(); btnLabel(); return true;
+  };
+  F.grantRod=function(k,uses){ if(!RODS[k]) return false;
+    F.rodUses[k]=(F.rodUses[k]||0)+(uses===undefined?RODS[k].dur:uses);
+    if(k!=='bambu'&&typeof addOwn==='function'&&typeof s!=='undefined'&&s&&!own(RODS[k].id)) addOwn(RODS[k].id,1);
+    infoLine(); return true; };
+  F.buyRod=function(k){
+    var rd=RODS[k]; if(!rd||k==='bambu'||typeof s==='undefined'||!s) return false;
+    if(typeof locked==='function'&&locked(rd.lv)){ openShop(null,lockMsg(rd.lv)); return false; }
+    if(s.coin<rd.price){ openShop(null,'Koin kurang! '+rd.n+' seharga '+rd.price+' koin 🎮'); return false; }
+    s.coin-=rd.price; F.grantRod(k); F.equipRod(k);
+    if(typeof update==='function') update(); if(typeof save==='function') save();
+    openShop(null,'✅ '+rd.n+' dibeli! Spek '+rd.spec+', tahan '+rd.dur+'x pakai (sisa '+rodUsesLeft(k)+'x), langsung terpakai 🎣');
+    return true;
+  };
+  function breakRodIfPending(){
+    if(!F.pendingBreak) return false;
+    F.pendingBreak=false;
+    var brokenName=RODS[F.rod]?RODS[F.rod].n:'Joran';
+    if(F.rod!=='bambu'&&typeof s!=='undefined'&&s&&s.own) delete s.own[RODS[F.rod].id];
+    var spare=null;
+    ROD_ORDER.forEach(function(k){ if(rodUsesLeft(k)>0) spare=k; });
+    if(spare){ F.rod=spare; F.rodBroken=false;
+      petReact('sad','Yah, '+brokenName+'-ku patah… kupakai '+RODS[spare].n+' cadangan dulu ya 😢',3800);
+    } else {
+      F.rod=null; F.rodBroken=true; F.brokenRodName=brokenName;
+      petReact('sad','Yah, '+brokenName+'-ku patah… beli joran baru di Toko ya 😢',4200);
+    }
+    infoLine(); btnLabel(); return true;
+  }
+  F.breakRodIfPending=breakRodIfPending;
+  /* ---------- umpan: dibeli di Toko, dipilih sebelum mancing ----------
+     Tiap ikan punya umpan favorit; umpan favorit menaikkan peluang ikan
+     itu menyambar (bobot 4x) dan mempercepat sambaran. Stok berkurang
+     1 tiap lemparan. */
+  var BAITS={
+    cacing:{id:'umpan_cacing',n:'Cacing Tanah',icon:'🪱',price:2,lv:1,
+      desc:'Umpan dasar ikan air tawar dan ikan dasar.'},
+    pelet:{id:'umpan_pelet',n:'Pelet',icon:'🟤',price:4,lv:3,
+      desc:'Favorit ikan herbivora, koi, dan ikan kolam.'},
+    udang:{id:'umpan_udang',n:'Udang Kecil',icon:'🦐',price:8,lv:6,
+      desc:'Favorit ikan muara dan ikan karang.'},
+    cumi:{id:'umpan_cumi',n:'Cumi',icon:'🦑',price:15,lv:10,
+      desc:'Favorit ikan laut besar dan pemburu arus.'}
+  };
+  var BAIT_ORDER=['cacing','pelet','udang','cumi'];
+  /* ikon garis SVG modern untuk tombol tempat & umpan (bukan emoji) */
+  var FISH_SVG={
+    danau:'<path d="M12 18.5c-3.8 0-6.8-2.4-7.8-5.8 2.4 0 4.4 1 5.8 2.4C10.7 12.8 11 10 12 7.2c1 2.8 1.3 5.6 2 7.9 1.4-1.4 3.4-2.4 5.8-2.4-1 3.4-4 5.8-7.8 5.8Z"/><path d="M3.5 21c2.8-1.6 5.7-1.6 8.5 0s5.7 1.6 8.5 0"/>',
+    muara:'<path d="M12 21v-7"/><path d="M12 14c0-3.6-2.6-5.8-6.5-5.8 0 3.9 2.4 6 6 6"/><path d="M12 11c0-3.4 2.4-5.4 6-5.4 0 3.7-2.2 5.7-5.6 5.7"/><path d="M5 21h14"/>',
+    sungai:'<path d="M7 3.5c3 2.8-3 5.7 0 8.5s-3 5.7 0 8.5"/><path d="M14.5 3.5c3 2.8-3 5.7 0 8.5s-3 5.7 0 8.5"/>',
+    laut:'<path d="M2.5 9c3.2-3 6.3-3 9.5 0s6.3 3 9.5 0"/><path d="M2.5 15.5c3.2-3 6.3-3 9.5 0s6.3 3 9.5 0"/>',
+    cacing:'<path d="M3.5 16.5c3-6.5 6 1.5 9-3.5 2-3.4 5-2.4 7.5.5"/><circle cx="18.6" cy="11.4" r=".6" fill="currentColor" stroke="none"/>',
+    pelet:'<circle cx="8" cy="9" r="2.6"/><circle cx="16" cy="9" r="2.6"/><circle cx="12" cy="16.5" r="2.6"/>',
+    udang:'<path d="M17.5 5a8 8 0 1 0 3 9.5"/><path d="M13.5 5.2c-1.2 2-1.2 4.2 0 6.2M9.8 6.8c-.9 2.3-.6 4.7.8 6.7"/><path d="M20.5 14.5 22 19.5M20.5 14.5l-5 2"/><path d="M17.5 5c1.6-1.4 3.4-1.8 5-1.4"/><circle cx="15.8" cy="8.2" r=".6" fill="currentColor" stroke="none"/>',
+    cumi:'<path d="M12 3c3 2 4.6 5 4.6 9H7.4C7.4 8 9 5 12 3Z"/><path d="M9 12v4.5M12 12v6M15 12v4.5"/><circle cx="10" cy="9" r=".6" fill="currentColor" stroke="none"/><circle cx="14" cy="9" r=".6" fill="currentColor" stroke="none"/>'
+  };
+  function fishSvg(k,cls){ return '<svg class="'+cls+'" viewBox="0 0 24 24" fill="none" '+
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '+
+    'aria-hidden="true">'+(FISH_SVG[k]||'')+'</svg>'; }
+  var BAIT_FAV={
+    'Ikan Kecil':'cacing','Mujair':'cacing','Betok':'cacing','Lele':'cacing',
+    'Nila Merah':'pelet','Gurame':'pelet','Koi Emas':'pelet','Koi Sakura':'pelet',
+    'Patin Raksasa':'cacing',
+    'Belanak':'udang','Ikan Kapas':'udang','Ikan Lidah':'cacing','Bandeng':'pelet',
+    'Kakap Putih':'udang','Sembilang':'cacing','Kakap Merah':'udang',
+    'Sembilang Emas':'cacing','Pari Muara':'udang',
+    'Wader':'cacing','Sepat':'cacing','Seluang':'cacing','Baung':'cacing',
+    'Gabus':'cacing','Hampala':'cumi','Arwana Perak':'cumi','Mahseer Emas':'pelet',
+    'Jelawat':'pelet',
+    'Kembung':'udang','Selar':'udang','Teri':'udang','Tongkol':'cumi',
+    'Kerapu':'udang','Ekor Kuning':'udang','Tuna Sirip Kuning':'cumi',
+    'Marlin Pelangi':'cumi','Hiu Sirip Hitam':'cumi'
+  };
+  function fishFavBait(f){ return BAIT_FAV[f.n]||'cacing'; }
+  function baitStock(k){ var b=BAITS[k||F.bait]; if(!b) return 0;
+    return (typeof invCount==='function')?invCount(b.id):0; }
+  function grantStarterBait(){
+    if(F.baitStarter||typeof s==='undefined'||!s) return;
+    if(!s.inv) s.inv={};
+    s.inv[BAITS.cacing.id]=(s.inv[BAITS.cacing.id]||0)+10;
+    F.baitStarter=true;
+    if(typeof F.persist==='function') F.persist();
+  }
+  F.baits=BAITS; F.baitOrder=BAIT_ORDER; F.baitFav=BAIT_FAV;
+  F.fishFavBait=fishFavBait; F.baitStock=baitStock; F.grantStarterBait=grantStarterBait;
+  F.selectBait=function(k){ if(!BAITS[k]) return false; F.bait=k; infoLine(); btnLabel(); return true; };
+  F.addBait=function(k,n){ if(!BAITS[k]||typeof s==='undefined'||!s) return false;
+    if(!s.inv) s.inv={}; s.inv[BAITS[k].id]=(s.inv[BAITS[k].id]||0)+(n||1);
+    infoLine(); return true; };
+  F.buyBait=function(k,q){
+    var b=BAITS[k]; q=Math.max(1,Math.min(99,q||1));
+    if(!b||typeof s==='undefined'||!s) return false;
+    if(typeof locked==='function'&&locked(b.lv)){ openShop(null,lockMsg(b.lv)); return false; }
+    q=Math.min(q,Math.floor(s.coin/b.price));
+    if(q<1){ openShop(null,'Koin kurang! '+b.n+' seharga '+b.price+' koin per umpan 🎮'); return false; }
+    s.coin-=q*b.price; F.addBait(k,q); F.bait=k;
+    if(typeof update==='function') update(); if(typeof save==='function') save();
+    openShop(null,'✅ '+b.icon+' '+b.n+' x'+q+' masuk tas umpan! (stok '+baitStock(k)+')');
+    return true;
+  };
+  /* ---------- misi memancing acak: kadang-kadang muncul di Misi ---------- */
+  function missionReward(base,r){ return Math.max(15,Math.round((base*(0.9+r()*0.35))/5)*5); }
+  function genFishMissions(force){
+    var day=(typeof todayStr==='function')?todayStr():'hari-ini';
+    if((F.missionDay===day||F.missionDay==='demo')&&!force) return F.missions;
+    var r=(typeof mkRng==='function'&&typeof seedOf==='function')
+      ?mkRng(seedOf(day+'misi-memancing')):Math.random;
+    F.missionDay=day; F.missions=[];
+    if(!force&&r()>0.72) return F.missions;   /* kadang-kadang: ~72% hari ada misi */
+    var count=1+Math.floor(r()*3), used={}, guard=0;
+    while(F.missions.length<count&&guard++<40){
+      var kind=['ikan','ikan','semua','tempat','sampah'][Math.floor(r()*5)], m=null;
+      if(kind==='ikan'){
+        var pool=allFish().filter(function(o){ return o.fish.rar!=='Sangat Langka'||r()<0.35; });
+        var o=pool[Math.floor(r()*pool.length)], f=o.fish;
+        var n=f.rar==='Umum'?3+Math.floor(r()*4):f.rar==='Bagus'?2+Math.floor(r()*3):
+              f.rar==='Langka'?1+Math.floor(r()*2):1;
+        m={kind:kind,fish:f.n,place:o.place,t:n,prog:0,ready:false,done:false,
+           txt:'Tangkap '+f.n+' x'+n+' ('+PLACES[o.place].name+')',
+           rw:missionReward(f.v*n*0.65+20,r),xp:20+n*8};
+      } else if(kind==='semua'){
+        var n2=3+Math.floor(r()*6);
+        m={kind:kind,t:n2,prog:0,ready:false,done:false,
+           txt:'Tangkap ikan apa saja x'+n2,rw:missionReward(25+n2*9,r),xp:18+n2*5};
+      } else if(kind==='tempat'){
+        var pk=ORDER[Math.floor(r()*ORDER.length)], n3=2+Math.floor(r()*4);
+        m={kind:kind,place:pk,t:n3,prog:0,ready:false,done:false,
+           txt:'Tangkap ikan di '+PLACES[pk].name+' x'+n3,
+           rw:missionReward(30+n3*11,r),xp:20+n3*6};
+      } else {
+        var n4=1+Math.floor(r()*3);
+        m={kind:kind,t:n4,prog:0,ready:false,done:false,
+           txt:'Bersihkan perairan: angkat sampah x'+n4,
+           rw:missionReward(18+n4*10,r),xp:15+n4*6};
+      }
+      if(!m||used[m.txt]) continue;
+      used[m.txt]=1; F.missions.push(m);
+    }
+    return F.missions;
+  }
+  F.rollFishMissions=function(force){ return genFishMissions(!!force); };
+  F.forceFishMissions=function(){
+    F.missionDay='demo'; F.missions=[
+      {kind:'ikan',fish:'Mujair',place:'danau',t:3,prog:1,ready:false,done:false,
+       txt:'Tangkap Mujair x3 (Danau Cozy)',rw:45,xp:44},
+      {kind:'semua',t:5,prog:2,ready:false,done:false,
+       txt:'Tangkap ikan apa saja x5',rw:70,xp:43},
+      {kind:'sampah',t:2,prog:0,ready:false,done:false,
+       txt:'Bersihkan perairan: angkat sampah x2',rw:40,xp:27}];
+    return F.missions;
+  };
+  function missionProgress(kind,fish){
+    genFishMissions(false);
+    var doneNow=[];
+    F.missions.forEach(function(m){
+      if(m.done||m.ready) return;
+      var hit=(kind==='sampah'&&m.kind==='sampah')||
+        (kind==='ikan'&&((m.kind==='semua')||
+          (m.kind==='ikan'&&fish&&m.fish===fish.n)||
+          (m.kind==='tempat'&&m.place===F.place)));
+      if(!hit) return;
+      m.prog=Math.min(m.t,m.prog+1);
+      if(m.prog>=m.t){ m.ready=true; doneNow.push(m); }
+    });
+    return doneNow;
+  }
+  F.missionProgress=missionProgress;
+  F.claimFishMission=function(i){
+    var m=F.missions[i]; if(!m||!m.ready||m.done) return false;
+    m.done=true; m.ready=false;
+    if(typeof s!=='undefined'&&s) s.coin+=m.rw;
+    if(typeof sfxKoin==='function') sfxKoin();
+    if(typeof addXp==='function') addXp(m.xp);
+    if(typeof update==='function') update();
+    if(typeof save==='function') save();
+    if(typeof openMisi==='function') openMisi(typeof misiTab!=='undefined'?misiTab:'daily');
+    return true;
+  };
+  function fishMissionsHTML(){
+    genFishMissions(false);
+    var h='<div class="sec">🎣<span>MISI MEMANCING</span></div>';
+    if(!F.missions.length)
+      return h+'<div class="emptybox"><b>Hari ini tidak ada misi memancing</b>'+
+        '<small>Misi memancing muncul kadang-kadang. Cek lagi besok ya!</small></div>';
+    F.missions.forEach(function(m,i){
+      var pct=Math.round(m.prog/m.t*100);
+      h+='<div class="mc"><div class="t"><span>🎣 '+m.txt+'</span>'+
+        '<span class="price">🪙 '+m.rw+' · '+m.xp+' XP</span></div>'+
+        '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+        '<small>'+m.prog+' / '+m.t+'</small>'+
+        (m.done?'<div style="margin-top:6px;font-weight:bold;color:#3a7a52">✔ Selesai & diklaim</div>':
+         m.ready?'<div style="margin-top:6px;font-weight:bold;color:#3a7a52">🎁 Hadiah siap diklaim!</div>'+
+          '<button class="big" style="margin-top:4px;padding:10px 6px" onclick="__fish.claimFishMission('+i+')">KLAIM</button>':'')+
+        '</div>';
+    });
+    return h;
+  }
+  F.fishMissionsHTML=fishMissionsHTML;
+
+  /* ikan yang menyambar hanya yang aktif pada jam ini di zona lemparan,
+     spek jorannya cukup, dan umpan favoritnya berbobot 4x */
+  function pickFish(zone){
+    var aktif=activeFish(F.place,zone), spec=rod().spec;
+    var a=aktif.filter(function(f){ return fishRodReq(f)<=spec; });
+    F.sepiReason=!aktif.length?'jam':(!a.length?'spek':'');
+    F.lastPickFav=false;
+    if(!a.length) return null;
+    var total=0, weights=a.map(function(f){
+      var w=fishFavBait(f)===F.bait?4:1; total+=w; return w; });
+    var r=Math.random()*total, pick=a[a.length-1];
+    for(var i=0;i<a.length;i++){ r-=weights[i]; if(r<0){ pick=a[i]; break; } }
+    F.lastPickFav=fishFavBait(pick)===F.bait;
+    return pick;
+  }
+  F.pickFish=pickFish;
+  /* sampah acak: kadang yang menyambar bukan ikan, bisa dijual 1 koin */
+  var TRASH=[
+    {n:'Sepatu Bot Bekas',kind:'boot',msg:'Sepatu bot sebelah… pasangannya entah di mana 😆'},
+    {n:'Kaleng Karat',kind:'can',msg:'Kaleng karat! Bukan harta karun, tapi tetap laku 1 koin.'},
+    {n:'Botol Plastik',kind:'bottle',msg:'Botol plastik. Bagus, airnya jadi lebih bersih!'},
+    {n:'Ban Kecil',kind:'tire',msg:'Ban kecil nyangkut di kail. Berat juga ya…'},
+    {n:'Payung Rusak',kind:'umbrella',msg:'Payung rusak. Ikan-ikan pasti pakai ini saat hujan 😄'},
+    {n:'Tas Plastik',kind:'bag',msg:'Tas plastik melayang. Untung ketangkap, bukan dimakan ikan.'}
+  ];
+  F.trashList=TRASH; F.trashChance=0.12; F.trashChanceEmpty=0.35;
+  function pickTrash(){ return TRASH[Math.floor(Math.random()*TRASH.length)]; }
+  F.gameHour=gameHour; F.fishActive=fishActive; F.activeFish=activeFish;
+  F.allFish=allFish; F.hrsLabel=hrsLabel;
+  F.setHour=function(h){ if(typeof s!=='undefined'&&s){ s.minute=((h%24)+24)%24*60;
+      if(typeof skyC!=='undefined') skyC.m=-1; if(typeof update==='function') update(); }
+    infoLine(); return gameHour(); };
+  function setMsg(m){ F.msg=m; }   /* layar bersih: tanpa deskripsi di bawah tombol */
+  function powerBarSync(){
+    /* bar warna saja di dalam layar bawah, tanpa tulisan zona */
+    var bar=document.getElementById('fishPowerBar'); if(!bar) return;
+    bar.style.display=F.state==='charge'?'block':'none';
+    var mk=document.getElementById('fishPowerMarker');
+    if(mk) mk.style.left=F.charge+'%';
+  }
+  F.powerBarSync=powerBarSync;
+  function btnLabel(){
+    powerBarSync();
+    var b=document.getElementById('fishBtn'); if(!b) return;
+    /* tombol sederhana saja: Lempar, saat ikan tersambar Tarik.
+       Joran patah/umpan habis dijelaskan pet lewat gelembung ucapan. */
+    b.textContent=(F.state==='bite'||F.state==='fight')?'Tarik':'Lempar';
+  }
+  function infoLine(){
+    grantStarterBait();
+    var gi=document.getElementById('fishGearInfo');
+    if(gi){ var rd=rod();
+      gi.textContent=rodUsable()
+        ?('🎣 '+rd.n+' · sisa '+rodUsesLeft()+'x · spek '+rd.spec)
+        :'🎣 Joran patah — beli joran baru di Toko'; }
+    var row=document.getElementById('fishBaitRow');
+    if(row){ row.innerHTML=BAIT_ORDER.map(function(k){ var b=BAITS[k], st=baitStock(k);
+      return '<button class="fishBaitBtn fishBait-'+k+(k===F.bait?' on':'')+(st>0?'':' kosong')+'" id="fishBait-'+k+'" '+
+        'onclick="__fish.selectBait(\''+k+'\')" aria-label="Umpan '+b.n+', stok '+st+'">'+
+        '<span class="fishBaitIcon">'+fishSvg(k,'fishSvgIco')+'</span>'+
+        '<span class="fishBaitMeta"><span class="fishBaitName">'+b.n.split(' ')[0]+'</span>'+
+        '<span class="fishBaitStock">×'+st+'</span></span>'+
+        (k===F.bait?'<span class="fishPickBadge">✓</span>':'')+'</button>';
+    }).join(''); }
+    ORDER.forEach(function(k){ var tb=document.getElementById('fishTab-'+k);
+      if(tb){ tb.className='fishPlaceBtn fishPlace-'+k+(k===F.place?' on':'');
+        var bd=tb.querySelector('.fishPickBadge');
+        if(k===F.place&&!bd){ var sp=document.createElement('span');
+          sp.className='fishPickBadge'; sp.textContent='✓'; tb.appendChild(sp); }
+        if(k!==F.place&&bd) bd.remove(); } });
+    powerBarSync();
+  }
+  F.infoLine=infoLine;
+  function toIdle(msg){ F.state='idle'; F.t=0; F.charge=0; F.dir=1; F.fish=null; F.trash=null;
+    F.progress=0; F.inside=false; F.failKind=''; F.sils=[];
+    if(msg) setMsg(msg); btnLabel(); }
+  F.setPlace=function(k){ if(!PLACES[k]) return; F.place=k; F.caught=null;
+    toIdle('');
+    infoLine(); };
+  /* ---------- efek air: cipratan, riak, siluet ikan ---------- */
+  function splash(x,y,n,power){ for(var i=0;i<n;i++)
+    F.splash.push({x:x+(Math.random()-0.5)*6,y:y,vx:(Math.random()-0.5)*1.7,
+      vy:-(0.7+Math.random()*(power||1.5)),life:22+Math.random()*16}); }
+  function ripple(x,y,big){ F.ripples.push({x:x,y:y,r:2.5,big:!!big,life:1}); }
+  function spawnSils(){
+    F.sils=[];
+    var act=activeFish(F.place), n=act.length?1+Math.floor(Math.random()*2):0;
+    for(var i=0;i<n;i++){ var f=act[Math.floor(Math.random()*act.length)];
+      var dir=Math.random()<0.5?1:-1;
+      F.sils.push({fish:f,x:74+Math.random()*112,y:88+Math.random()*28,
+        vx:dir*(0.14+Math.random()*0.22),dir:dir,sc:0.42+Math.random()*0.2,
+        ph:Math.random()*6.28,target:false}); }
+    if(F.fish) F.sils.push({fish:F.fish,x:F.bobX+(Math.random()<0.5?-42:42),
+      y:F.bobY+7,vx:0,dir:1,sc:0.68,ph:0,target:true});
+  }
+  function updateSils(){
+    for(var i=0;i<F.sils.length;i++){ var o=F.sils[i]; o.ph+=0.14;
+      if(o.target&&(F.state==='wait'||F.state==='bite')){
+        /* ikan yang akan menyambar mendekati pelampung perlahan */
+        var k=F.state==='bite'?1:Math.min(1,F.t/Math.max(1,F.biteAt));
+        var tx=F.bobX-9+Math.sin(F.t*0.05)*5, ty=F.bobY+6+Math.sin(F.t*0.09)*1.6;
+        o.x+=(tx-o.x)*(0.012+k*0.05); o.y+=(ty-o.y)*0.05;
+        o.dir=tx>=o.x?1:-1;
+      } else if(o.target&&F.state==='fail'&&F.failKind==='lepas'){
+        o.x+=o.dir*1.9; o.y+=0.12;               /* ikan lepas melesat pergi */
+      } else if(o.target&&F.state==='fight'){
+        o.x=F.bobX+Math.sin(F.t*0.32)*7; o.y=F.bobY+5+Math.abs(Math.sin(F.t*0.42))*3;
+        o.dir=Math.cos(F.t*0.32)>=0?1:-1;
+      } else {
+        o.x+=o.vx;
+        if(o.x>194){ o.x=194; o.vx*=-1; o.dir=-1; }
+        if(o.x<66){ o.x=66; o.vx*=-1; o.dir=1; }
+        o.y+=Math.sin(o.ph*0.6)*0.14;
+      }
+    }
+    for(var j=F.splash.length-1;j>=0;j--){ var d=F.splash[j];
+      d.x+=d.vx; d.y+=d.vy; d.vy+=0.14; if(--d.life<=0) F.splash.splice(j,1); }
+    for(var r=F.ripples.length-1;r>=0;r--){ var rp=F.ripples[r];
+      rp.r+=rp.big?0.85:0.5; rp.life-=rp.big?0.022:0.032;
+      if(rp.life<=0) F.ripples.splice(r,1); }
+    if(F.dip>0) F.dip--;
+  }
+  function react(type,dur){ F.react=type; F.reactT=dur||70;
+    if(window.A){ A.type=type; A.t=0; A.dur=dur||70; A.dir=1; A.f1=0; A.f2=0; } }
+  function petReact(expr,text,ms){
+    F.expr=expr; F.speech=text; F.speechT=Math.round((ms||3600)/16.667);
+    react(expr==='happy'?'jump':expr==='sad'?'sulk':'look',expr==='happy'?95:85);
+    if(typeof petSay==='function') petSay(text,ms||3600,3);
+    if(typeof say==='function') say(text);
+  }
+  F.petReact=petReact;
+  function failWith(kind,msg){ F.state='fail'; F.failKind=kind; F.t=0;
+    splash(F.bobX,F.bobY,10,1.7); ripple(F.bobX,F.bobY+1,true);
+    var speech=kind==='lepas'?'Ah, dikit lagi… ikannya lepas 😢':
+      kind==='kabur'?'Ah, dikit lagi… ikannya kabur 😢':
+      kind==='umpan'?'Ah, dikit lagi… umpannya habis dimakan 😢':
+      kind==='kusut'?'Aduh, benangnya kusut… coba lagi ya 😣':
+      kind==='sepi'&&F.sepiReason==='spek'
+        ?'Ikan di sini butuh joran spek lebih tinggi… joranku belum kuat 😢':
+      'Sepi… ikannya belum datang. Sabar ya 🐟';
+    petReact('sad',speech,3600);
+    setMsg(msg); btnLabel(); breakRodIfPending(); }
+  function press(){
+    if(!F.on) return;
+    if(F.state==='idle'||F.state==='done'||F.state==='fail'){
+      grantStarterBait();
+      if(!rodUsable()){
+        petReact('sad','Joranku patah… beli joran baru di Toko ya 😢',3600);
+        setMsg('Joran patah. Beli joran baru di Toko → Gaya.'); btnLabel(); return; }
+      if(baitStock()<=0){
+        petReact('sad','Umpan '+BAITS[F.bait].n+'-ku habis… pilih umpan lain atau beli di Toko ya 🪱',3600);
+        setMsg('Umpan habis. Pilih umpan lain atau beli di Toko → Gaya.');
+        infoLine(); btnLabel(); return; }
+    }
+    if(F.state==='charge'){ stopCast(); return; }  /* tekan lagi = berhenti */
+    F.holding=true;
+    if(F.state==='idle'||F.state==='done'||F.state==='fail'){
+      F.holding=false;   /* lempar TANPA tahan: bar jalan sendiri */
+      F.state='charge'; F.charge=0; F.dir=1; F.caught=null; F.trash=null; F.failKind='';
+      setMsg('Bar warna bergerak… tekan lagi untuk berhenti di zona hijau!');
+    } else if(F.state==='wait'){
+      failWith('kabur','Terlalu cepat! Ikan kabur ketakutan 🐟💨');
+    } else if(F.state==='bite'){
+      if(F.trash) catchTrash(); else startFight();
+    }
+    btnLabel();
+  }
+  function release(){
+    if(!F.on) return;
+    F.holding=false;   /* lepas jari TIDAK melempar; hanya bar tarikan */
+  }
+  function stopCast(){
+    if(!F.on) return;
+    F.holding=false;
+    if(F.state!=='charge') return;
+    var v=F.charge; F.casts++;
+    /* tiap lemparan memakai 1x joran dan 1 umpan */
+    F.rodUses[F.rod]=Math.max(0,rodUsesLeft()-1);
+    F.pendingBreak=rodUsesLeft()===0;
+    if(typeof s!=='undefined'&&s&&s.inv&&s.inv[BAITS[F.bait].id]>0){
+      s.inv[BAITS[F.bait].id]--;
+      if(s.inv[BAITS[F.bait].id]<=0) delete s.inv[BAITS[F.bait].id];
+      if(typeof save==='function') save();
+    }
+    infoLine();
+    if(typeof F.persist==='function') F.persist();
+    if(v>=85){ F.state='fail'; F.failKind='kusut'; F.t=0;
+      petReact('sad','Aduh, benangnya kusut… coba lagi ya 😣',3200);
+      setMsg('Zona merah! Benang kusut, kail meleset 😵'); btnLabel();
+      breakRodIfPending(); return; }
+    F.zone = v>=65 ? 'jauh' : v>=30 ? 'sedang' : 'dekat';
+    F.bobX = F.zone==='jauh' ? 168 : F.zone==='sedang' ? 134 : 100;
+    F.bobY = F.zone==='jauh' ? 92 : F.zone==='sedang' ? 97 : 101;
+    F.fish = pickFish(F.zone);   /* null bila tidak ada ikan zona ini jam ini */
+    F.trash = (Math.random() < (F.fish ? F.trashChance : F.trashChanceEmpty)*rod().trash*(F.lastPickFav?0.6:1)) ? pickTrash() : null;
+    if(F.trash) F.fish = null;   /* sampah menyambar menggantikan ikan */
+    F.state='fly'; F.t=0; F.sils=[]; react('look',40);
+    setMsg(F.zone==='jauh' ? 'Lemparan jauh! Titik ikan langka ✨' :
+           F.zone==='sedang' ? 'Lemparan sedang…' : 'Lemparan dekat, ikan kecil saja…');
+    btnLabel();
+  }
+  /* sambaran acak: dekat lebih cepat, jauh bisa lama; ada sentuhan palsu */
+  function scheduleBite(){
+    var range={dekat:[150,420],sedang:[240,660],jauh:[360,960]}[F.zone];
+    F.biteDelay=Math.round((range[0]+Math.random()*(range[1]-range[0]))*rod().bite*(F.lastPickFav?0.65:1));
+    F.biteAt=F.biteDelay;
+    F.nibbles=[];
+    var nn=Math.floor(Math.random()*3);            /* 0-2 sentuhan umpan */
+    for(var i=0;i<nn;i++) F.nibbles.push(Math.round(F.biteDelay*(0.3+Math.random()*0.55)));
+    F.nibbles.sort(function(a,b){return a-b;});
+  }
+  function catchTrash(){
+    var tr=F.trash; if(!tr) return;
+    F.state='done'; F.t=0; F.caught=null; F.trashBag++; F.trashCaught++;
+    splash(F.bobX,F.bobY,16,2.1); ripple(F.bobX,F.bobY+1,true);
+    var mdone=missionProgress('sampah',null);
+    petReact('happy','Alhamdulillah, dapat '+tr.n+'! Airnya jadi lebih bersih ✨',3600);
+    setMsg('Dapat '+tr.n+'! '+tr.msg+' Masuk tas sampah (x'+F.trashBag+
+      '), jual di Toko → Jual, 1 koin per sampah 🗑️'+
+      (mdone.length?' · Misi memancing selesai, klaim di menu Misi 🎁':''));
+    btnLabel(); breakRodIfPending();
+    if(typeof F.persist==='function') F.persist();
+  }
+  F.catchTrash=catchTrash;
+  F.forceTrash=function(kind){ F.trash=TRASH.filter(function(x){return x.kind===kind;})[0]||TRASH[0];
+    F.fish=null; return F.trash; };
+  function startFight(){
+    var f=F.fish; if(!f) return;
+    F.state='fight'; F.t=0; F.progress=28; F.inside=false;
+    F.barH=Math.min(42,Math.max(20,36-f.diff*1.35-(F.place==='laut'?2:F.place==='sungai'?1:0)+rod().bar));
+    F.barY=38; F.barVel=0;
+    F.fishY=f.beh==='tenggelam'?24:f.beh==='mengapung'?72:45; F.fishVel=0;
+    F.fishTarget=F.fishY; F.fishTimer=30; F.fishPhase=0;
+    splash(F.bobX,F.bobY,14,2); ripple(F.bobX,F.bobY+1,true); react('look',60);
+    setMsg('Tersambar '+f.n+'! Perilaku '+BEH_LABEL[f.beh]+', tarikan '+
+      strengthLabel(f).toLowerCase()+' — tahan bar naik, lepas bar turun, jaga ikan di bar hijau!');
+    btnLabel();
+  }
+  F.startFightFor=function(name){
+    var all=allFish();
+    for(var i=0;i<all.length;i++) if(all[i].fish.n===name){
+      F.place=all[i].place; F.zone=all[i].zone; F.fish=all[i].fish;
+      F.bobX=F.zone==='jauh'?168:F.zone==='sedang'?134:100;
+      F.bobY=F.zone==='jauh'?92:F.zone==='sedang'?97:101;
+      spawnSils(); startFight(); infoLine(); return true; }
+    return false;
+  };
+  function fishBehavior(){
+    var f=F.fish, d=f.diff;
+    F.fishTimer--;
+    if(F.fishTimer<=0){
+      if(f.beh==='tenang'){ F.fishTarget=14+Math.random()*72;
+        F.fishTimer=55+Math.random()*75; }
+      else if(f.beh==='meluncur'){ F.fishPhase^=1;
+        F.fishTarget=F.fishPhase?86:14; F.fishTimer=150+Math.random()*70; }
+      else if(f.beh==='tenggelam'){
+        F.fishTarget=Math.random()<0.82?6+Math.random()*16:44+Math.random()*20;
+        F.fishTimer=65+Math.random()*60; }
+      else if(f.beh==='mengapung'){
+        F.fishTarget=Math.random()<0.82?78+Math.random()*16:36+Math.random()*20;
+        F.fishTimer=65+Math.random()*60; }
+      else { /* melesat: diam sebentar lalu melompat jauh */
+        var nt=8+Math.random()*84, guard=0;
+        while(Math.abs(nt-F.fishY)<36&&guard++<9) nt=8+Math.random()*84;
+        F.fishTarget=nt; F.fishTimer=42+Math.random()*58; }
+    }
+    var maxV=(0.42+d*0.135)*(f.beh==='melesat'?1.95:f.beh==='meluncur'?0.78:
+             f.beh==='tenang'?0.9:1.05)*rod().fish;
+    var desired=Math.max(-maxV,Math.min(maxV,(F.fishTarget-F.fishY)*0.055));
+    var accel=f.beh==='melesat'?0.16:0.07;
+    F.fishVel+=(desired-F.fishVel)*accel;
+    F.fishY+=F.fishVel;
+    if(F.fishY<4){ F.fishY=4; F.fishVel=Math.abs(F.fishVel)*0.5; }
+    if(F.fishY>96){ F.fishY=96; F.fishVel=-Math.abs(F.fishVel)*0.5; }
+    F.fishMaxV=maxV;
+  }
+  function stepFight(){
+    var f=F.fish;
+    fishBehavior();
+    /* bar hijau bermomentum seperti Stardew: tahan naik, lepas turun */
+    F.barVel+=(F.holding?0.21:-0.155);
+    F.barVel*=0.945;
+    F.barY+=F.barVel;
+    var lo=F.barH/2, hi=100-F.barH/2;
+    if(F.barY<lo){ F.barY=lo; F.barVel=Math.abs(F.barVel)*0.38; }
+    if(F.barY>hi){ F.barY=hi; F.barVel=-Math.abs(F.barVel)*0.38; }
+    F.inside=F.fishY>=F.barY-F.barH/2&&F.fishY<=F.barY+F.barH/2;
+    F.progress+=F.inside?(0.345-f.diff*0.0145)*rod().gain:-(0.165+f.diff*0.018)*rod().drain;
+    if(F.t%16===0) ripple(F.bobX,F.bobY+1,F.inside);
+    if(F.inside&&F.t%22===0) splash(F.bobX,F.bobY,3,1.1);
+    if(F.progress>=100){
+      F.progress=100; F.state='done'; F.t=0; F.caught=f;
+      F.album[f.n]=(F.album[f.n]||0)+1; F.fishBag[f.n]=(F.fishBag[f.n]||0)+1;
+      splash(F.bobX,F.bobY,20,2.4); ripple(F.bobX,F.bobY+1,true);
+      ripple(F.bobX,F.bobY+1,true);
+      var mdone2=missionProgress('ikan',f);
+      petReact('happy','Alhamdulillah, syukur dapat '+f.n+'! 🎣✨',4000);
+      setMsg('Dapat '+f.n+' ('+f.rar+')! Tercatat di Lobi → Album Ikan 📖 · jual di Toko → Jual seharga '+f.v+' koin'+
+        (mdone2.length?' · Misi memancing selesai, klaim di menu Misi 🎁':''));
+      btnLabel(); breakRodIfPending();
+      if(typeof F.persist==='function') F.persist();
+    } else if(F.progress<=0){
+      F.progress=0;
+      failWith('lepas',f.n+' lepas! Meter tangkapan kosong karena ikan terlalu lama di luar bar hijau 😭');
+    }
+  }
+  function step(){
+    if(!F.on || F.holdDraw) return;
+    petX=38;
+    if(window.A){
+      if(F.reactT>0){ F.reactT--; A.type=F.react; A.t++; A.dir=1; }
+      else { A.type=(F.state==='bite'||F.state==='fight')?'look':'sit'; A.t=30; A.dir=1; }
+    }
+    if(F.speechT>0){ F.speechT--;
+      var bub2=document.getElementById('bubble');
+      if(bub2){ bub2.style.display='block'; bub2.style.left='46%';
+        bub2.style.maxWidth='205px'; bub2.style.top='41%'; bub2._l='26.0%'; bub2._t='34.4%'; } }
+    else { F.expr='idle';
+      var bub=document.getElementById('bubble'); if(bub) bub.style.display='none';
+      if(typeof bubble!=='undefined'&&bubble) bubble.t=0; }
+    F.t++;
+    var p=P();
+    updateSils();
+    if(F.state==='charge'){
+      F.charge += F.dir*p.barSpeed;
+      if(F.charge>=100){ F.charge=100; F.dir=-1; }
+      if(F.charge<=0){ F.charge=0; F.dir=1; }
+      powerBarSync();
+    } else if(F.state==='fly'){
+      if(F.t%3===0) F.splash.push({x:F.bobX-30+F.t*1.4,y:F.bobY-26+Math.sin(F.t/30*Math.PI)*-8,
+        vx:0,vy:0.25,life:13});
+      if(F.t>=30){ F.state='wait'; F.t=0; scheduleBite(); spawnSils();
+        splash(F.bobX,F.bobY,12,1.8); ripple(F.bobX,F.bobY+1,true);
+        setMsg((F.fish||F.trash)?'Kail jatuh… siluet ikan mulai mendekat. Sabar, sambaran bisa cepat bisa lama…'
+          :'Kail jatuh… sepi. Sepertinya tidak ada ikan zona '+F.zone+' yang aktif jam '+fmtJam(gameHour())+'.');
+        btnLabel(); }
+    } else if(F.state==='wait'||F.state==='bite'){
+      if(F.place==='sungai') F.bobX=Math.min(186,F.bobX+p.drift);
+      else if(F.place==='muara') F.bobX+=Math.sin(F.t*0.02)*p.drift;
+      else if(F.place==='laut') F.bobX+=Math.sin(F.t*0.05)*p.drift;
+      if(F.state==='wait'){
+        if(F.nibbles.length&&F.t>=F.nibbles[0]){ F.nibbles.shift(); F.dip=9;
+          ripple(F.bobX,F.bobY+1,false); splash(F.bobX,F.bobY,3,0.8);
+          setMsg('Umpan disentuh… jangan tekan dulu, tunggu tanda seru!'); }
+        if(!F.fish&&!F.trash){
+          if(F.t>=600) failWith('sepi',F.sepiReason==='spek'
+            ?'Sepi… ikan zona '+F.zone+' butuh joran spek lebih tinggi dari spek '+rod().spec+'.'
+            :'Sepi… ikan zona '+F.zone+' tidak aktif jam '+
+            fmtJam(gameHour())+'. Cek jamnya di 📖 Buku List Ikan 🕐');
+        } else if(F.t>=F.biteAt){ F.state='bite'; F.t=0; F.dip=14;
+          splash(F.bobX,F.bobY,10,1.7); ripple(F.bobX,F.bobY+1,true);
+          react('look',50); btnLabel();
+          setMsg(F.trash?'❗ Ada yang nyangkut! Tekan sekarang!':'❗ Sambaran! Tekan sekarang!'); }
+      } else if(F.t>p.biteWin){
+        failWith('umpan','Terlalu lambat… umpan dimakan, ikan pergi 🪱');
+      }
+    } else if(F.state==='fight'){
+      stepFight();
+    }
+  }
+  F.press=press; F.release=release; F.stopCast=stopCast; F.tapCast=true; F.noHoldCast=true; F.barInScreen=true; F.simpleButton=true;
+  F.step=function(n){ for(var i=0;i<(n||1);i++){ var h=F.holdDraw; F.holdDraw=false; step(); F.holdDraw=h; } };
+  F.forceBite=function(){ if(F.state==='wait'){ F.biteAt=0; } };
+  F.setCharge=function(v){ if(F.state==='charge') F.charge=v; };
+  F.places=PLACES; F.order=ORDER; F.detailVersion=9; F.cleanScreen=true; F.rodDurability=true; F.baitChoice=true; F.bookPrice2000=true; F.placeSign=false; F.randomMissions=true; F.skyFollowsMain=true; F.rodsInShop=true; F.stardewBar=true; F.albumInLobi=true; F.muaraBoat=false; F.tourEntry=true; F.bookItem=true;
+  /* ---------- ketajaman: backing store mengikuti DPR ---------- */
+  var sharp={on:false,scaleX:1,scaleY:1,backing:[SW,SHH],css:[0,0],dpr:1};
+  F.sharp=sharp;
+  function pasangTajam(){
+    if(!cv||!ctx) return;
+    var r=cv.getBoundingClientRect();
+    var dpr=window.devicePixelRatio||1;
+    var targetW=Math.max(400,Math.min(1200,Math.round((r.width||358)*dpr)));
+    var targetH=Math.round(targetW*SHH/SW);
+    if(cv.width!==targetW||cv.height!==targetH){ cv.width=targetW; cv.height=targetH; }
+    sharp.on=true; sharp.dpr=dpr; sharp.css=[r.width,r.height];
+    sharp.backing=[targetW,targetH];
+    sharp.scaleX=targetW/SW; sharp.scaleY=targetH/SHH;
+    ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
+    ctx.imageSmoothingEnabled=false;
+    cv.style.imageRendering='auto';
+  }
+  function lepasTajam(){
+    if(!cv||!ctx) return;
+    if(cv.width!==SW||cv.height!==SHH){ cv.width=SW; cv.height=SHH; }
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.imageSmoothingEnabled=false;
+    cv.style.imageRendering='';
+    sharp.on=false; sharp.scaleX=1; sharp.scaleY=1; sharp.backing=[SW,SHH];
+  }
+  F.pasangTajam=pasangTajam; F.lepasTajam=lepasTajam;
+  window.addEventListener('resize',function(){ if(F.on) pasangTajam(); });
+  window.__fish=F;
+
+  /* ---------- alat gambar ---------- */
+  function rr2(x,y,w,h,r,col){ ctx.fillStyle=col; ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+    ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.fill(); }
+  function tri(x1,y1,x2,y2,x3,y3,col){ ctx.fillStyle=col; ctx.beginPath();
+    ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(x3,y3); ctx.closePath(); ctx.fill(); }
+  /* langit mengikuti langit latar utama: warna dari skyAt() + nightF()
+     game asli, jadi pagi/siang/sore/malam selalu sama dengan layar utama */
+  function skyPhaseOf(h){ return h>=5&&h<10?'pagi':h>=10&&h<16.5?'siang':
+    h>=16.5&&h<19.5?'sore':'malam'; }
+  function sky(){
+    var minute=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:9*60;
+    var h=((minute%1440)+1440)%1440/60;
+    var nf=(typeof nightF==='function')?nightF(minute):(h<6||h>=19?1:0);
+    var cols=(typeof skyAt==='function')
+      ?skyAt(minute,typeof curTheme!=='undefined'?curTheme:undefined)
+      :{top:'#7ec8ff',bot:'#d2f0ff'};
+    F.skyPhase=skyPhaseOf(h); F.skyColors=cols; F.nightF=nf;
+    var g=ctx.createLinearGradient(0,0,0,72);
+    g.addColorStop(0,cols.top); g.addColorStop(1,cols.bot);
+    ctx.fillStyle=g; ctx.fillRect(0,0,SW,SHH);
+    /* cahaya fajar/senja di horizon, sama seperti latar utama */
+    var glow=Math.max(0,1-Math.abs(h-6.5)/1.6)*0.75+Math.max(0,1-Math.abs(h-18)/1.6);
+    if(glow>0.02){ ctx.fillStyle=h<12?'rgba(255,185,154,.55)':'rgba(255,154,106,.60)';
+      ctx.globalAlpha=Math.min(1,glow)*0.55; ctx.fillRect(0,44,SW,28); ctx.globalAlpha=1; }
+    /* bintang malam */
+    if(nf>0.03){ for(var si=0;si<42;si++){
+        var sx=hashSky(si*3+1)*SW, sy=hashSky(si*3+2)*46+2;
+        ctx.globalAlpha=nf*(0.35+0.65*Math.abs(Math.sin(fr*0.05+si)));
+        ctx.fillStyle='#ffffff'; ctx.fillRect(sx,sy,si%7===0?2:1.2,si%7===0?2:1.2); }
+      ctx.globalAlpha=1; }
+    /* matahari melengkung pagi-sore, bulan sabit malam */
+    if(h>=5.5&&h<19.5){ var k=(h-5.5)/14, sunX=22+k*156, sunY=42-Math.sin(k*Math.PI)*30;
+      ell(ctx,sunX,sunY,13,13,'rgba(255,209,102,'+(0.38*(1-nf*0.6)).toFixed(2)+')');
+      ell(ctx,sunX,sunY,8,8,h<8||h>17?'#ffb36b':'#ffd166'); }
+    if(nf>0.12){ var mk=h>=19.5?(h-19.5)/10.5:(h+4.5)/10.5;
+      var moonX=26+mk*148, moonY=38-Math.sin(Math.max(0,Math.min(1,mk))*Math.PI)*26;
+      ctx.globalAlpha=Math.min(1,nf+0.25);
+      ell(ctx,moonX,moonY,8.5,8.5,'#f6eeda');
+      ell(ctx,moonX+3.6,moonY-2.2,7.4,7.4,cols.top);
+      ctx.globalAlpha=1; }
+    var cloudA=0.9*(1-nf*0.68);
+    ell(ctx,44,13,14,5,'rgba(255,255,255,'+cloudA.toFixed(2)+')');
+    ell(ctx,122,9,17,5,'rgba(255,255,255,'+(cloudA*0.85).toFixed(2)+')');
+    ell(ctx,86,18,11,4,'rgba(255,255,255,'+(cloudA*0.7).toFixed(2)+')');
+    if(nf<0.45){ ctx.strokeStyle='rgba(90,90,110,.7)'; ctx.lineWidth=1;
+      for(var bi=0;bi<3;bi++){ var bx=118+bi*16+Math.sin(fr*0.03+bi)*3, by=24+bi*4, flap=Math.sin(fr*0.25+bi*2)*1.6;
+        ctx.beginPath(); ctx.moveTo(bx-3,by+flap); ctx.quadraticCurveTo(bx,by-2,bx,by);
+        ctx.quadraticCurveTo(bx,by-2,bx+3,by+flap); ctx.stroke(); } }
+  }
+  function hashSky(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+  /* suasana sore/malam menimpa adegan tempat (pet digambar sesudahnya) */
+  function ambience(){
+    var minute=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:9*60;
+    var h=((minute%1440)+1440)%1440/60;
+    var nf=(typeof nightF==='function')?nightF(minute):0;
+    if(nf>0.02){ ctx.fillStyle='rgba(18,24,72,'+(0.36*nf).toFixed(3)+')';
+      ctx.fillRect(0,0,SW,SHH); }
+    var dusk=Math.max(0,1-Math.abs(h-18)/1.8)+Math.max(0,1-Math.abs(h-6.3)/1.4)*0.7;
+    if(dusk>0.02){ ctx.fillStyle='rgba(255,140,80,'+(0.13*Math.min(1,dusk)).toFixed(3)+')';
+      ctx.fillRect(0,0,SW,SHH); }
+  }
+  function zonesAndShadows(dark){
+    var zones=[[100,101,'rgba(255,255,255,.5)'],[136,97,'rgba(255,230,150,.65)'],[172,92,'rgba(255,209,102,.95)']];
+    for(var zi=0;zi<3;zi++){ var z=zones[zi];
+      ctx.strokeStyle=z[2]; ctx.lineWidth=1; ctx.beginPath();
+      ctx.ellipse(z[0],z[1],13+Math.sin(fr*0.08+zi)*1.5,3.4,0,0,Math.PI*2); ctx.stroke();
+      if(zi===2){ ctx.fillStyle='#fff3c4'; ctx.fillRect(z[0]-1,z[1]-9,2,2); ctx.fillRect(z[0]+7,z[1]-6,1,1); } }
+  }
+  function bucket(x,y,col){ ctx.fillStyle=col; ctx.fillRect(x,y,11,8);
+    ctx.fillStyle='rgba(255,255,255,.45)'; ctx.fillRect(x-1,y-2,13,3);
+    ell(ctx,x+5,y-2,4,1.8,'#9ac8ff'); }
+  function dock(y,w,col1,col2){ ctx.fillStyle=col1; ctx.fillRect(0,y,w,5);
+    ctx.fillStyle=col2; ctx.fillRect(0,y,w,2);
+    for(var px2=4;px2<w;px2+=10){ ctx.fillStyle='rgba(90,58,42,.45)'; ctx.fillRect(px2,y,1,5); }
+    ctx.fillStyle='#7a4e30'; ctx.fillRect(6,y+5,4,22); ctx.fillRect(w-12,y+5,4,22); }
+
+  /* ---------- DANAU: tenang, teratai, dermaga, kabut tipis ---------- */
+  function drawDanau(){
+    sky();
+    for(var x=0;x<SW;x++){ var y=Math.round(52+Math.sin(x*0.04)*4); ctx.fillStyle='#a8dcae'; ctx.fillRect(x,y,1,70-y); }
+    function tree(tx,ty,s2){ ctx.fillStyle='#8a5a3a'; ctx.fillRect(tx-1,ty,3,10*s2);
+      ell(ctx,tx,ty-4*s2,9*s2,8*s2,'#58b06c'); ell(ctx,tx-6*s2,ty,6*s2,5*s2,'#6cc47e'); ell(ctx,tx+6*s2,ty,6*s2,5*s2,'#4ea45e');
+      ell(ctx,tx-3*s2,ty-6*s2,1.4,1.4,'#ffb8d0'); ell(ctx,tx+4*s2,ty-2*s2,1.2,1.2,'#ffd166'); }
+    tree(16,52,1); tree(188,50,1.1); tree(150,54,0.8);
+    /* pinus jauh */
+    tri(64,38,58,56,70,56,'#3e8a58'); tri(64,44,59,58,69,58,'#4ea45e'); ctx.fillStyle='#7a4e30'; ctx.fillRect(63,56,2,6);
+    ctx.fillStyle='#5ec8e8'; ctx.fillRect(0,70,SW,SHH-70);
+    ctx.fillStyle='#7ad8f2'; ctx.fillRect(0,70,SW,5);
+    for(var wy=80;wy<SHH;wy+=7){ ctx.fillStyle='rgba(255,255,255,.28)';
+      for(var wx=((wy*13+Math.floor(fr*0.6))%26);wx<SW;wx+=26) ctx.fillRect(wx,wy,9,1); }
+    /* pantulan matahari berkilau */
+    for(var sy=74;sy<118;sy+=5){ var sw2=4+((sy*7)%9);
+      ctx.fillStyle='rgba(255,226,150,.5)'; ctx.fillRect(174-sw2/2+Math.sin(fr*0.1+sy)*2,sy,sw2,1.4); }
+    zonesAndShadows('rgba(30,90,130,.35)');
+    /* teratai + bunga + capung */
+    ell(ctx,118,112,8,2.6,'#58b06c'); ell(ctx,160,116,7,2.4,'#4ea45e'); ell(ctx,84,118,6,2.2,'#6cc47e');
+    ell(ctx,160,113,2.6,2.6,'#ff9ab8'); ell(ctx,118,109,2.2,2.2,'#ffb8d0'); ell(ctx,84,115,2,2,'#ffffff');
+    var dx=126+Math.sin(fr*0.05)*16, dy=84+Math.cos(fr*0.09)*5;
+    ctx.strokeStyle='#3a7ab0'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(dx-3,dy); ctx.lineTo(dx+3,dy); ctx.stroke();
+    ell(ctx,dx-1,dy-2,3.4,1.2,'rgba(180,230,255,.8)'); ell(ctx,dx+1,dy+2,3.4,1.2,'rgba(180,230,255,.8)');
+    dock(92,64,'#b57a4a','#d29a64');
+    ctx.fillStyle='#7ed68a'; ctx.fillRect(0,64,52,8);
+    /* alang-alang + cattail */
+    ctx.strokeStyle='#4ea45e'; ctx.lineWidth=1;
+    for(var gx=64;gx<200;gx+=17){ ctx.beginPath(); ctx.moveTo(gx,74);
+      ctx.quadraticCurveTo(gx+2,64,gx+5,60+((gx*7)%5)); ctx.stroke(); }
+    for(var cx2=70;cx2<200;cx2+=43){ ctx.strokeStyle='#3e8a58'; ctx.beginPath();
+      ctx.moveTo(cx2,76); ctx.lineTo(cx2,62); ctx.stroke();
+      ctx.fillStyle='#8a5a3a'; ctx.fillRect(cx2-1.2,56,2.4,7); }
+    bucket(8,84,'#ff8a5a');
+    detailDanau();
+  }
+
+  /* ---------- MUARA: bakau, lumpur, jalur terbuka, gubuk panggung, bangau ---------- */
+  function drawMuara(){
+    sky();
+    /* garis hutan bakau jauh */
+    for(var x=0;x<SW;x++){ var y=Math.round(50+Math.sin(x*0.05+2)*3); ctx.fillStyle='#7ab88a'; ctx.fillRect(x,y,1,66-y); }
+    function bakau(tx,ty,s2){
+      /* akar napas menjalar ke air */
+      ctx.strokeStyle='#6b4a36'; ctx.lineWidth=1.4;
+      for(var ri=-2;ri<=2;ri++){ ctx.beginPath(); ctx.moveTo(tx,ty+6*s2);
+        ctx.quadraticCurveTo(tx+ri*4*s2,ty+11*s2,tx+ri*6*s2,ty+17*s2); ctx.stroke(); }
+      ctx.fillStyle='#7a5638'; ctx.fillRect(tx-1.5,ty-2,3,10*s2);
+      ell(ctx,tx,ty-7*s2,11*s2,7*s2,'#3e8a58'); ell(ctx,tx-7*s2,ty-3*s2,7*s2,5*s2,'#58a86c');
+      ell(ctx,tx+7*s2,ty-3*s2,7*s2,5*s2,'#2f7a4c');
+      /* buah bakau menggantung */
+      ctx.strokeStyle='#8ac47a'; ctx.lineWidth=1;
+      for(var bi2=-1;bi2<=1;bi2++){ ctx.beginPath(); ctx.moveTo(tx+bi2*6*s2,ty-2*s2);
+        ctx.lineTo(tx+bi2*6*s2,ty+3*s2); ctx.stroke(); }
+    }
+    bakau(186,52,1.05); bakau(150,56,0.75); bakau(108,54,0.6);
+    /* air payau hijau kecoklatan + lumpur tepi */
+    ctx.fillStyle='#6bb8a8'; ctx.fillRect(0,68,SW,SHH-68);
+    ctx.fillStyle='#8fd0bc'; ctx.fillRect(0,68,SW,4);
+    ctx.fillStyle='rgba(122,94,62,.35)';
+    ell(ctx,96,116,34,6,'rgba(122,94,62,.30)'); ell(ctx,168,108,26,5,'rgba(122,94,62,.26)');
+    for(var wy=78;wy<SHH;wy+=8){ ctx.fillStyle='rgba(255,255,240,.30)';
+      for(var wx=((wy*11+Math.floor(fr*0.8))%30);wx<SW;wx+=30) ctx.fillRect(wx,wy,11,1); }
+    /* daun hanyut mengikuti pasang */
+    for(var li=0;li<5;li++){ var lx=70+((fr*0.35+li*31)%122), ly=88+li*7;
+      ell(ctx,lx,ly,3,1.3,li%2?'#7ab86a':'#a8c86a'); }
+    zonesAndShadows('rgba(40,80,70,.38)');
+    /* gubuk panggung nelayan di kanan jauh */
+    ctx.fillStyle='#8a5a3a'; ctx.fillRect(158,58,3,16); ctx.fillRect(178,58,3,16);
+    ctx.fillStyle='#d8b88a'; ctx.fillRect(154,46,30,13);
+    tri(169,34,150,47,188,47,'#a86b3a'); tri(169,37,155,47,183,47,'#c07f47');
+    ctx.fillStyle='#6b4a36'; ctx.fillRect(165,50,8,9); ctx.fillStyle='#ffe8a8'; ctx.fillRect(157,50,5,5);
+    /* jalur air terbuka di tengah muara: tanpa perahu layar, zona dan
+       benang tidak terhalang. Hanya riak pasang dan bayangan ikan. */
+    for(var ci2=0;ci2<7;ci2++){ var chx=96+ci2*13+Math.sin(fr*0.05+ci2)*2;
+      ctx.strokeStyle='rgba(255,255,240,.42)'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.ellipse(chx,84+(ci2%3)*7,6+(ci2%2)*3,1.5,0,Math.PI*0.08,Math.PI*0.92); ctx.stroke(); }
+    /* dermaga bambu + tiang tambat */
+    dock(92,64,'#c2a15e','#dec07f');
+    ctx.fillStyle='#8a6b3a'; ctx.fillRect(66,84,3,22); ctx.fillRect(66,84,3,3);
+    /* gulungan tali kecil di tiang tambat, tidak melintang ke zona */
+    ctx.strokeStyle='rgba(107,74,54,.85)'; ctx.lineWidth=1.2; ctx.beginPath();
+    ctx.ellipse(67.5,88,3.2,2,0,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(67.5,90.5,2.6,1.6,0,0,Math.PI*2); ctx.stroke();
+    /* bangau putih di lumpur + kepiting kecil */
+    var hx=88, hy=112+Math.sin(fr*0.04)*0.6;
+    ell(ctx,hx,hy,6,3.4,'#ffffff'); tri(hx-5,hy,hx-11,hy-2,hx-5,hy+2,'#eef2f4');
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.beginPath();
+    ctx.moveTo(hx+4,hy-1); ctx.quadraticCurveTo(hx+8,hy-7,hx+11,hy-6); ctx.stroke();
+    ell(ctx,hx+11,hy-6,2.2,1.8,'#ffffff'); tri(hx+13,hy-6,hx+18,hy-5,hx+13,hy-4.4,'#f2a03a');
+    ctx.strokeStyle='#d8a86a'; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(hx-1,hy+3); ctx.lineTo(hx-1,hy+9); ctx.moveTo(hx+2,hy+3); ctx.lineTo(hx+3,hy+9); ctx.stroke();
+    var crabX=120+Math.sin(fr*0.06)*8;
+    ell(ctx,crabX,120,3.4,2,'#ff8a6b'); ell(ctx,crabX-4,118,1.8,1.8,'#ff7a5a'); ell(ctx,crabX+4,118,1.8,1.8,'#ff7a5a');
+    bucket(8,84,'#4aa88a');
+    detailMuara();
+  }
+
+  /* ---------- SUNGAI: arus, jeram berbuih, bebatuan, jembatan bambu, air terjun kecil ---------- */
+  function drawSungai(){
+    sky();
+    /* tebing hijau + air terjun kecil di belakang kanan */
+    for(var x=0;x<SW;x++){ var y=Math.round(46+Math.sin(x*0.045+1)*5); ctx.fillStyle='#8fd0a0'; ctx.fillRect(x,y,1,64-y); }
+    tri(172,70,180,38,200,38,'#7a8a96'); tri(180,70,186,44,200,44,'#95a5b0');
+    ell(ctx,190,39,12,4,'#6cc47e'); ell(ctx,182,42,7,3,'#58b06c');
+    for(var fx2=184;fx2<198;fx2+=3.5){ ctx.fillStyle='rgba(225,248,255,.92)';
+      ctx.fillRect(fx2,43+((fr*2+fx2)%6),1.8,24); }
+    ell(ctx,188,70,13,3.4,'rgba(255,255,255,.85)');
+    /* pohon tebing */
+    function tree(tx,ty,s2){ ctx.fillStyle='#7a4e30'; ctx.fillRect(tx-1,ty,3,9*s2);
+      ell(ctx,tx,ty-4*s2,8*s2,7*s2,'#4ea45e'); ell(ctx,tx-5*s2,ty,5*s2,4*s2,'#6cc47e'); }
+    tree(18,50,1); tree(140,48,0.85);
+    /* jembatan bambu melengkung di belakang */
+    ctx.strokeStyle='#c2a15e'; ctx.lineWidth=3; ctx.beginPath();
+    ctx.moveTo(84,66); ctx.quadraticCurveTo(122,50,160,66); ctx.stroke();
+    ctx.strokeStyle='#dec07f'; ctx.lineWidth=1.4; ctx.beginPath();
+    ctx.moveTo(84,61); ctx.quadraticCurveTo(122,45,160,61); ctx.stroke();
+    ctx.lineWidth=1.2;
+    for(var bx2=92;bx2<160;bx2+=9){ var by2=66-Math.sin((bx2-84)/76*Math.PI)*13;
+      ctx.beginPath(); ctx.moveTo(bx2,by2-5); ctx.lineTo(bx2,by2+1); ctx.stroke(); }
+    /* air sungai mengalir ke kanan */
+    ctx.fillStyle='#4ab8d8'; ctx.fillRect(0,68,SW,SHH-68);
+    ctx.fillStyle='#74d2ec'; ctx.fillRect(0,68,SW,4);
+    /* garis arus bergerak cepat */
+    for(var wy=76;wy<SHH;wy+=6){ ctx.fillStyle='rgba(255,255,255,.5)';
+      var sp=2.2+(wy%3)*0.7;
+      for(var wx=((wy*17+Math.floor(fr*sp))%34);wx<SW;wx+=34) ctx.fillRect(wx,wy,13,1.2); }
+    zonesAndShadows('rgba(24,80,110,.38)');
+    /* bebatuan jeram + buih */
+    function rock(rx,ry,rs){ ell(ctx,rx,ry,10*rs,5*rs,'#8a97a3'); ell(ctx,rx-2*rs,ry-2*rs,7*rs,3.6*rs,'#a8b6c0');
+      ell(ctx,rx+3*rs,ry-3*rs,3*rs,2*rs,'#c2ced6');
+      for(var fi2=0;fi2<4;fi2++){ var foamX=rx+9*rs+((fr*1.6+fi2*6)%16);
+        ell(ctx,foamX,ry+2+Math.sin(fr*0.2+fi2)*1.2,3.2,1.3,'rgba(255,255,255,.85)'); } }
+    rock(104,84,0.8); rock(150,104,1); rock(84,114,0.7); rock(184,88,0.65);
+    /* batu pijakan pet di tepi kiri + rumput */
+    ell(ctx,34,99,36,9,'#95a5b0'); ell(ctx,30,96,30,7,'#b0bec8');
+    ctx.fillStyle='#7ed68a'; ctx.fillRect(0,62,58,9);
+    ctx.strokeStyle='#4ea45e'; ctx.lineWidth=1;
+    for(var gx=4;gx<58;gx+=7){ ctx.beginPath(); ctx.moveTo(gx,64);
+      ctx.quadraticCurveTo(gx+2,56,gx+5,53+((gx*7)%5)); ctx.stroke(); }
+    /* daun hanyut di arus */
+    for(var li=0;li<4;li++){ var lx=66+((fr*1.5+li*37)%128), ly=92+li*8;
+      ell(ctx,lx,ly,3.4,1.4,li%2?'#6cc47e':'#f2c14e'); }
+    bucket(6,84,'#e8793a');
+    detailSungai();
+  }
+
+  /* ---------- LAUT: ombak, dermaga batu, mercusuar, kapal layar, camar ---------- */
+  function drawLaut(){
+    sky();
+    /* laut jauh di horizon + pulau-pulau kecil */
+    ctx.fillStyle='#8fd0ec'; ctx.fillRect(0,54,SW,12);
+    for(var hw=0;hw<SW;hw+=14){ ctx.fillStyle='rgba(255,255,255,.55)';
+      ctx.fillRect(hw+((fr>>2)%7),58+(hw%3)*2,7,1); }
+    ell(ctx,86,63,20,4,'#a8dcae'); ell(ctx,86,61,13,3,'#c2ecc8');
+    /* pulau jauh + mercusuar bergaris */
+    ell(ctx,168,64,34,7,'#8fc8a8'); ell(ctx,168,61,24,6,'#a8dcae');
+    ctx.fillStyle='#ffffff'; ctx.fillRect(182,34,9,28);
+    ctx.fillStyle='#ff6b6b'; ctx.fillRect(182,40,9,6); ctx.fillRect(182,52,9,6);
+    tri(186.5,27,180,35,193,35,'#e8455a');
+    ctx.fillStyle='#ffe8a8'; ctx.fillRect(184.5,30,4,4);
+    /* berkas cahaya mercusuar berputar pelan */
+    var ang=Math.sin(fr*0.012)*0.5;
+    ctx.fillStyle='rgba(255,232,150,.30)'; ctx.beginPath();
+    ctx.moveTo(186,32); ctx.lineTo(186-Math.cos(ang)*52,32+Math.sin(ang)*14-6);
+    ctx.lineTo(186-Math.cos(ang)*52,32+Math.sin(ang)*14+8); ctx.closePath(); ctx.fill();
+    /* laut dalam berlapis */
+    ctx.fillStyle='#2e8ac8'; ctx.fillRect(0,66,SW,SHH-66);
+    ctx.fillStyle='#3fa3d8'; ctx.fillRect(0,66,SW,10);
+    ctx.fillStyle='#57b8e4'; ctx.fillRect(0,66,SW,4);
+    /* jalur kilau matahari */
+    for(var sy=70;sy<120;sy+=5){ var sw2=5+((sy*7)%11);
+      ctx.fillStyle='rgba(255,226,150,.45)'; ctx.fillRect(28-sw2/2+Math.sin(fr*0.12+sy)*2.4,sy,sw2,1.4); }
+    /* ombak berbusa bergerak */
+    for(var wy=78;wy<SHH;wy+=8){ ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.2;
+      for(var wx=((wy*13+Math.floor(fr*1.3))%36)-8;wx<SW;wx+=36){
+        ctx.beginPath(); ctx.arc(wx+6,wy+2,5.5,Math.PI*1.12,Math.PI*1.88); ctx.stroke(); } }
+    zonesAndShadows('rgba(16,64,110,.42)');
+    /* kapal layar jauh bergoyang */
+    var shipY=72+Math.sin(fr*0.06)*1.6, shipX=118+Math.sin(fr*0.008)*5;
+    tri(shipX-13,shipY,shipX+14,shipY,shipX+8,shipY+6,'#96603a');
+    tri(shipX-13,shipY,shipX-8,shipY+6,shipX+8,shipY+6,'#b57a4a');
+    ctx.fillStyle='#7a4e30'; ctx.fillRect(shipX-1,shipY-20,2,20);
+    tri(shipX+1,shipY-20,shipX+1,shipY-2,shipX+13,shipY-2,'#ffffff');
+    tri(shipX-2,shipY-17,shipX-2,shipY-2,shipX-11,shipY-2,'#ffe3ec');
+    ctx.fillStyle='#ff6b6b'; tri(shipX+1,shipY-20,shipX+8,shipY-18,shipX+1,shipY-16,'#ff6b6b');
+    /* pelampung penanda zona jauh */
+    var buoyY=88+Math.sin(fr*0.11)*2;
+    tri(190,buoyY,186,buoyY+8,194,buoyY+8,'#ff6b6b');
+    ctx.fillStyle='#ffffff'; ctx.fillRect(188,buoyY+3,4,2);
+    /* dermaga batu + papan */
+    ell(ctx,30,103,38,10,'#8a97a3'); ell(ctx,26,100,32,8,'#a8b6c0');
+    dock(92,62,'#a87a52','#c69a6e');
+    /* tiang + tali + bintang laut & kerang di tepi */
+    ctx.fillStyle='#7a4e30'; ctx.fillRect(60,80,3,16);
+    ctx.strokeStyle='rgba(107,74,54,.85)'; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(61,82); ctx.quadraticCurveTo(70,90,80,86); ctx.stroke();
+    function star(sx,syy,col){ ctx.fillStyle=col;
+      for(var ai=0;ai<5;ai++){ var a=-Math.PI/2+ai*Math.PI*2/5;
+        ell(ctx,sx+Math.cos(a)*3,syy+Math.sin(a)*2.4,1.9,1.9,col); }
+      ell(ctx,sx,syy,2,2,col); }
+    star(14,116,'#ff9a6b'); star(52,120,'#ffb8d0');
+    ell(ctx,34,119,3.4,2.2,'#fff0e0'); ctx.strokeStyle='#e8b8a0'; ctx.beginPath();
+    ctx.arc(34,119,2.4,Math.PI,0); ctx.stroke();
+    /* camar dekat */
+    for(var gi=0;gi<2;gi++){ var gx2=70+gi*34+Math.sin(fr*0.02+gi*3)*7, gy2=26+gi*7+Math.cos(fr*0.07+gi)*2;
+      var flap2=Math.sin(fr*0.3+gi*2)*2.2;
+      ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.8; ctx.beginPath();
+      ctx.moveTo(gx2-5,gy2+flap2); ctx.quadraticCurveTo(gx2,gy2-2.4,gx2,gy2);
+      ctx.quadraticCurveTo(gx2,gy2-2.4,gx2+5,gy2+flap2); ctx.stroke();
+      ell(ctx,gx2,gy2,2,1.4,'#ffffff'); }
+    bucket(8,84,'#3a7ab0');
+    detailLaut();
+  }
+
+  /* ===== LAPISAN DETAIL v2: kedalaman, tekstur, kehidupan kecil =====
+     Semua digambar kode di kanvas 200x125 yang sama. Animasi memakai
+     FT() supaya prefers-reduced-motion membekukan gerak detail. */
+  var FISH_RM=false; try{ FISH_RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+  function FT(){ return FISH_RM?36:fr; }
+  function hash(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+  function vgrad(y0,y1,stops){ var g=ctx.createLinearGradient(0,y0,0,y1);
+    for(var i=0;i<stops.length;i++) g.addColorStop(stops[i][0],stops[i][1]);
+    ctx.fillStyle=g; ctx.fillRect(0,y0,SW,y1-y0); }
+  function cloudD(x,y,s2,alpha){
+    var nf=(typeof nightF==='function'&&typeof s!=='undefined'&&s)?nightF(s.minute):0;
+    alpha=alpha*(1-nf*0.68);
+    ctx.fillStyle='rgba(255,255,255,'+alpha+')';
+    ell(ctx,x,y,15*s2,4.6*s2,'rgba(255,255,255,'+alpha+')');
+    ell(ctx,x-8*s2,y+1.6*s2,9*s2,3.4*s2,'rgba(255,255,255,'+alpha+')');
+    ell(ctx,x+9*s2,y+1.2*s2,10*s2,3.8*s2,'rgba(255,255,255,'+alpha+')');
+    ell(ctx,x+1*s2,y-2.6*s2,8*s2,4*s2,'rgba(255,255,255,'+alpha+')');
+    ctx.fillStyle='rgba(180,215,240,'+(alpha*0.55)+')';
+    ctx.fillRect(x-13*s2,y+3.4*s2,27*s2,1.2*s2); }
+  function hillLayer(base,amp,col,seed,speckle){
+    ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(0,base+16);
+    for(var x=0;x<=SW;x+=4){ var y=base+Math.sin(x*0.035+seed)*amp+Math.sin(x*0.011+seed*2)*amp*0.7;
+      ctx.lineTo(x,y); }
+    ctx.lineTo(SW,base+16); ctx.closePath(); ctx.fill();
+    if(speckle){ for(var i=0;i<46;i++){ var tx=hash(seed*100+i)*SW;
+      var ty=base+Math.sin(tx*0.035+seed)*amp+Math.sin(tx*0.011+seed*2)*amp*0.7+2+hash(i+seed)*7;
+      tri(tx,ty-3.2,tx-1.8,ty+1,tx+1.8,ty+1,speckle); } }
+  }
+  function foliage(x,y,r,cols,seed){ for(var i=0;i<15;i++){
+      var a=hash(seed+i)*Math.PI*2, d=hash(seed+i+40)*r*0.72;
+      ell(ctx,x+Math.cos(a)*d,y+Math.sin(a)*d*0.62,r*(0.34+hash(seed+i+80)*0.3),
+        r*(0.26+hash(seed+i+90)*0.24),cols[i%cols.length]); }
+    for(var j=0;j<8;j++) ell(ctx,x+(hash(seed+j+120)-0.5)*r*1.5,
+      y+(hash(seed+j+140)-0.5)*r*0.9,0.9,0.9,j%2?'rgba(255,220,150,.75)':'rgba(255,255,255,.55)'); }
+  function treeD(x,y,s2,cols,seed){
+    ell(ctx,x,y+11*s2,10*s2,2.2*s2,'rgba(60,90,50,.20)');
+    ctx.strokeStyle='#7a4e30'; ctx.lineWidth=2.4*s2; ctx.beginPath();
+    ctx.moveTo(x,y+11*s2); ctx.quadraticCurveTo(x+1*s2,y+4*s2,x,y-2*s2); ctx.stroke();
+    ctx.lineWidth=1.3*s2;
+    ctx.beginPath(); ctx.moveTo(x,y+3*s2); ctx.quadraticCurveTo(x-5*s2,y,x-8*s2,y-4*s2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x,y+2*s2); ctx.quadraticCurveTo(x+5*s2,y-1*s2,x+8*s2,y-5*s2); ctx.stroke();
+    foliage(x,y-7*s2,11*s2,cols,seed); foliage(x-8*s2,y-3*s2,7*s2,cols,seed+7);
+    foliage(x+8*s2,y-4*s2,7.5*s2,cols,seed+13);
+  }
+  function pineD(x,y,s2,col){ ctx.fillStyle='#7a4e30'; ctx.fillRect(x-1,y+7*s2,2,5*s2);
+    tri(x,y-13*s2,x-5*s2,y-3*s2,x+5*s2,y-3*s2,col);
+    tri(x,y-8*s2,x-6.5*s2,y+2*s2,x+6.5*s2,y+2*s2,col);
+    tri(x,y-3*s2,x-7.5*s2,y+8*s2,x+7.5*s2,y+8*s2,col);
+    ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fillRect(x-1,y-11*s2,1.4,17*s2); }
+  function reeds(x,y,n,h,col,seed){ ctx.lineWidth=1;
+    for(var i=0;i<n;i++){ var rx=x+i*2.3, sway=Math.sin(FT()*0.045+i+seed)*1.7;
+      ctx.strokeStyle=colsPick(col,i); ctx.beginPath(); ctx.moveTo(rx,y);
+      ctx.quadraticCurveTo(rx+sway*0.4,y-h*0.6,rx+sway,y-h-hash(seed+i)*5); ctx.stroke();
+      if(i%4===1){ ctx.fillStyle='#8a5a3a'; ctx.fillRect(rx+sway-1,y-h-hash(seed+i)*5-5,2,6); } } }
+  function colsPick(a,i){ return a[i%a.length]; }
+  function grassTuft(x,y,s2,cols,seed){ ctx.lineWidth=1;
+    for(var i=0;i<9;i++){ var sway=Math.sin(FT()*0.05+i+seed)*1.4;
+      ctx.strokeStyle=colsPick(cols,i); ctx.beginPath(); ctx.moveTo(x+i*1.5*s2,y);
+      ctx.quadraticCurveTo(x+i*1.5*s2+sway,y-5*s2,x+(i-2)*1.7*s2+sway,y-(7+hash(seed+i)*5)*s2); ctx.stroke(); }
+    ell(ctx,x+3*s2,y-7*s2,1.3,1.3,'#ffb8d0'); ell(ctx,x+9*s2,y-5*s2,1.1,1.1,'#ffd166'); }
+  function waterTexture(y0,y1,cols,speed,seed){
+    for(var y=y0;y<y1;y+=4){ var row=Math.floor((y-y0)/4);
+      for(var i=0;i<9;i++){ var x=((hash(seed+row*17+i)*230+FT()*speed*(0.5+row*0.08))%224)-12;
+        ctx.fillStyle=colsPick(cols,i+row);
+        ctx.fillRect(x,y+hash(seed+i+row)*2,4+hash(seed+i*3+row)*10,1); } }
+    for(var s2=0;s2<22;s2++){ var sx=hash(seed+s2*3)*SW, sy=y0+hash(seed+s2*7)*(y1-y0);
+      var tw=0.25+0.55*Math.abs(Math.sin(FT()*0.07+s2*1.7));
+      ctx.fillStyle='rgba(255,255,255,'+tw.toFixed(2)+')'; ctx.fillRect(sx,sy,1.6,1.2); }
+  }
+  function reflect(x,y,w,len,col,seed){ for(var i=0;i<len;i+=3){
+      var ww=w*(1-i/(len*1.5))*(0.65+hash(seed+i)*0.5);
+      ctx.fillStyle=col; ctx.fillRect(x-ww/2+Math.sin(FT()*0.08+i+seed)*1.8,y+i,ww,1.3); } }
+  function shadowWater(x,y,w){ ell(ctx,x,y,w,3,'rgba(20,60,90,.20)');
+    ell(ctx,x,y+1,w*0.72,2,'rgba(20,60,90,.14)'); }
+  function butterfly(x,y,col,seed){ var bx=x+Math.sin(FT()*0.035+seed)*13;
+    var by=y+Math.cos(FT()*0.07+seed)*4, flap=Math.abs(Math.sin(FT()*0.42+seed))*3.4+0.8;
+    ell(ctx,bx-flap*0.5,by,flap*0.72,1.5,col); ell(ctx,bx+flap*0.5,by,flap*0.72,1.5,col);
+    ell(ctx,bx,by+0.6,0.9,2.2,'#5a4636'); }
+  function dragonfly(x,y,seed){ var bx=x+Math.sin(FT()*0.045+seed)*18;
+    var by=y+Math.cos(FT()*0.11+seed)*4;
+    ctx.strokeStyle='#2e7ab8'; ctx.lineWidth=1.2; ctx.beginPath();
+    ctx.moveTo(bx-4,by+1); ctx.lineTo(bx+4,by-1); ctx.stroke();
+    ell(ctx,bx,by-2.2,4.4,1.1,'rgba(190,235,255,.78)');
+    ell(ctx,bx+1,by+2,4,1,'rgba(190,235,255,.62)');
+    ell(ctx,bx+4,by-1,1.3,1.3,'#35b6c9'); }
+  function birdSmall(x,y,seed,col){ var bx=x+Math.sin(FT()*0.018+seed)*16;
+    var by=y+Math.cos(FT()*0.05+seed)*2.4, flap=Math.sin(FT()*0.34+seed)*2.2;
+    ctx.strokeStyle=col; ctx.lineWidth=1.4; ctx.beginPath();
+    ctx.moveTo(bx-4.5,by+flap); ctx.quadraticCurveTo(bx-1,by-2,bx,by);
+    ctx.quadraticCurveTo(bx+1,by-2,bx+4.5,by+flap); ctx.stroke();
+    ell(ctx,bx,by,1.7,1.1,col); }
+  function pollen(n,col,seed){ for(var i=0;i<n;i++){
+      var x=(hash(seed+i)*SW+FT()*(0.12+hash(seed+i+9)*0.18))%SW;
+      var y=34+hash(seed+i+20)*76+Math.sin(FT()*0.05+i)*3;
+      ctx.fillStyle=col; ctx.fillRect(x,y,1.3,1.3); } }
+  function lightRays(x,y,col){ ctx.fillStyle=col;
+    for(var i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(x,y);
+      ctx.lineTo(x-58+i*34,125); ctx.lineTo(x-38+i*34,125); ctx.closePath(); ctx.fill(); } }
+  function foregroundFrame(cols,seed){
+    /* daun/rumput sudut bawah: bingkai depan, tidak menutup pet & pelampung */
+    for(var i=0;i<11;i++){ var sway=Math.sin(FT()*0.045+i+seed)*2;
+      ctx.strokeStyle=colsPick(cols,i); ctx.lineWidth=1.6; ctx.beginPath();
+      ctx.moveTo(-2+i*1.7,126); ctx.quadraticCurveTo(2+i*1.5+sway,112,7+i*2.1+sway,103-hash(seed+i)*9); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(202-i*1.7,126);
+      ctx.quadraticCurveTo(198-i*1.5-sway,112,193-i*2.1-sway,104-hash(seed+i+30)*8); ctx.stroke(); }
+    ell(ctx,3,121,7,3,cols[0]); ell(ctx,197,121,7,3,cols[1%cols.length]);
+  }
+  function lily(x,y,s2,flower){ ell(ctx,x,y+1.4*s2,8*s2,2.5*s2,'rgba(30,100,80,.24)');
+    ell(ctx,x,y,8*s2,2.8*s2,'#4fae62'); ell(ctx,x-2*s2,y-0.7*s2,5.5*s2,2*s2,'#68c878');
+    tri(x,y,x+8*s2,y-1.6*s2,x+8*s2,y+1.8*s2,'#5ec8e8');
+    ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=0.7; ctx.beginPath();
+    ctx.moveTo(x-6*s2,y); ctx.quadraticCurveTo(x,y-2*s2,x+5*s2,y); ctx.stroke();
+    if(flower){ for(var i=0;i<5;i++){ var a=i*Math.PI*2/5;
+        ell(ctx,x+Math.cos(a)*2.2*s2,y-2.4*s2+Math.sin(a)*1.1*s2,2*s2,1.5*s2,'#ffb8d0'); }
+      ell(ctx,x,y-2.4*s2,1.5*s2,1.3*s2,'#ffd166'); } }
+  function rockD(x,y,s2,moss){ shadowWater(x,y+3*s2,11*s2);
+    ell(ctx,x,y,11*s2,5.4*s2,'#7f8f9c'); ell(ctx,x-3*s2,y-2.4*s2,7.5*s2,4*s2,'#a7b6c1');
+    ell(ctx,x+3.5*s2,y-3.4*s2,4.5*s2,2.8*s2,'#c3d0d9');
+    tri(x-9*s2,y+1*s2,x-2*s2,y-5*s2,x+3*s2,y+2*s2,'rgba(255,255,255,.20)');
+    ctx.strokeStyle='rgba(70,86,98,.55)'; ctx.lineWidth=0.8; ctx.beginPath();
+    ctx.moveTo(x-6*s2,y+1*s2); ctx.lineTo(x-1*s2,y-2*s2); ctx.lineTo(x+5*s2,y+1.5*s2); ctx.stroke();
+    if(moss){ ell(ctx,x-4*s2,y-4.2*s2,4*s2,1.6*s2,'#6fbf73');
+      ell(ctx,x+3*s2,y-5*s2,3*s2,1.3*s2,'#8fd68a'); } }
+  function foamTrail(x,y,n,speed,seed){ for(var i=0;i<n;i++){
+      var fx=x+((FT()*speed+i*9+hash(seed+i)*5)%42), fy=y+Math.sin(FT()*0.16+i)*1.4;
+      ell(ctx,fx,fy,3.6-hash(seed+i)*1.4,1.25,'rgba(255,255,255,.82)'); } }
+
+  function detailDanau(){
+    vgrad(0,58,[[0,'rgba(120,190,240,.20)'],[0.65,'rgba(255,244,205,.10)'],[1,'rgba(255,255,255,0)']]);
+    cloudD(34+Math.sin(FT()*0.008)*3,14,0.9,0.88); cloudD(112,10,1.15,0.72);
+    cloudD(164,20,0.72,0.62);
+    hillLayer(43,4,'rgba(126,184,164,.55)',3,'rgba(70,140,110,.45)');
+    hillLayer(50,3,'rgba(112,190,128,.62)',8,'rgba(62,150,88,.5)');
+    pineD(58,51,0.85,'#3f9664'); pineD(70,53,0.68,'#55aa72'); pineD(132,52,0.72,'#479c68');
+    treeD(18,53,0.92,['#57b06c','#72c982','#3f9c5c','#a8dc9a'],21);
+    treeD(188,51,1.02,['#4da862','#68c47a','#379154','#9ed894'],37);
+    treeD(151,55,0.72,['#62ba74','#84d48e','#4aa862'],51);
+    /* gazebo kecil jauh di tepi kanan */
+    ctx.fillStyle='rgba(122,78,48,.9)'; ctx.fillRect(166,58,2,10); ctx.fillRect(178,58,2,10);
+    tri(173,47,163,59,183,59,'#b46a42'); tri(173,50,166,59,180,59,'#cf8652');
+    ctx.fillStyle='#ffe4ae'; ctx.fillRect(169,59,8,5);
+    vgrad(68,125,[[0,'rgba(90,205,240,.16)'],[0.45,'rgba(40,150,215,.10)'],[1,'rgba(18,92,160,.24)']]);
+    waterTexture(73,122,['rgba(255,255,255,.34)','rgba(170,235,255,.30)','rgba(40,140,200,.22)'],0.22,71);
+    reflect(18,72,17,34,'rgba(80,175,105,.20)',5);
+    reflect(188,71,19,36,'rgba(80,175,105,.20)',11);
+    reflect(173,70,15,24,'rgba(210,140,80,.18)',17);
+    lily(112,113,1,true); lily(146,118,0.82,false); lily(82,119,0.72,true);
+    lily(181,112,0.66,false); lily(128,105,0.55,false);
+    reeds(62,76,9,17,['#4ea45e','#6cc47e','#3e8a58'],3);
+    reeds(176,77,8,15,['#4ea45e','#7ed68a','#3e8a58'],19);
+    /* dermaga: papan, paku, tali, lentera, kotak umpan */
+    shadowWater(32,103,36);
+    for(var px=2;px<64;px+=8){ ctx.fillStyle=px%16?'rgba(255,230,190,.16)':'rgba(90,58,42,.16)';
+      ctx.fillRect(px,92,1,5); ell(ctx,px+3,94,0.7,0.7,'rgba(80,50,34,.65)'); }
+    ctx.strokeStyle='rgba(107,74,54,.75)'; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(61,93); ctx.quadraticCurveTo(70,99,78,95); ctx.stroke();
+    ctx.fillStyle='#7a4e30'; ctx.fillRect(58,78,2.4,15);
+    rr2(55,70,8,9,2,'#fff0c8'); ctx.fillStyle='#e8793a'; ctx.fillRect(54,68,10,3);
+    ell(ctx,59,74.5,2.2,2.8,'rgba(255,190,80,.75)');
+    rr2(17,86,13,7,2,'#5aa7c9'); ctx.fillStyle='#3d7fa3'; ctx.fillRect(17,86,13,2);
+    ctx.strokeStyle='#2f647f'; ctx.beginPath(); ctx.moveTo(20,86); ctx.quadraticCurveTo(23.5,82,27,86); ctx.stroke();
+    dragonfly(112,82,4); dragonfly(154,76,15);
+    butterfly(76,58,'rgba(255,150,190,.9)',8); butterfly(136,64,'rgba(150,190,255,.9)',23);
+    birdSmall(96,25,6,'rgba(90,105,125,.72)'); birdSmall(128,31,18,'rgba(90,105,125,.6)');
+    /* kabut tipis + serbuk cahaya */
+    ctx.fillStyle='rgba(255,255,255,.16)'; ctx.fillRect(0,64,SW,3); ctx.fillRect(18,68,150,2);
+    lightRays(178,14,'rgba(255,232,165,.07)');
+    pollen(16,'rgba(255,240,180,.55)',91);
+    foregroundFrame(['#3e9c5c','#65bd74','#2f8450'],101);
+    zonesAndShadows('rgba(30,90,130,.20)');
+  }
+
+  function detailMuara(){
+    vgrad(0,58,[[0,'rgba(130,215,195,.20)'],[0.7,'rgba(255,240,200,.12)'],[1,'rgba(255,255,255,0)']]);
+    cloudD(38,13,0.95,0.82); cloudD(116,9,1.2,0.66); cloudD(158,21,0.7,0.55);
+    hillLayer(42,3.6,'rgba(105,175,145,.58)',14,'rgba(55,135,95,.5)');
+    hillLayer(49,3,'rgba(88,168,118,.66)',22,'rgba(42,128,82,.55)');
+    /* hutan bakau berlapis */
+    for(var i=0;i<7;i++){ var bx=76+i*18, by=55+((i*7)%5);
+      ctx.strokeStyle='rgba(90,64,44,.75)'; ctx.lineWidth=1.1;
+      for(var r=-2;r<=2;r++){ ctx.beginPath(); ctx.moveTo(bx,by+4);
+        ctx.quadraticCurveTo(bx+r*3,by+9,bx+r*5,by+15); ctx.stroke(); }
+      foliage(bx,by-5,9,['#3e9664','#58b078','#2f7f52','#7cc48c'],130+i*9); }
+    treeD(18,54,0.88,['#4da86e','#6cc484','#37915c'],151);
+    vgrad(66,125,[[0,'rgba(120,215,190,.15)'],[0.5,'rgba(70,165,150,.12)'],[1,'rgba(70,100,72,.26)']]);
+    waterTexture(72,122,['rgba(255,255,240,.30)','rgba(170,235,205,.26)','rgba(70,130,105,.24)'],0.34,171);
+    reflect(171,72,24,30,'rgba(190,135,80,.20)',31);
+    reflect(188,72,18,34,'rgba(65,155,95,.20)',41);
+    /* hamparan lumpur retak + genangan pasang */
+    ell(ctx,104,117,42,7,'rgba(146,112,74,.34)'); ell(ctx,172,110,30,6,'rgba(146,112,74,.28)');
+    ctx.strokeStyle='rgba(105,78,50,.42)'; ctx.lineWidth=0.8;
+    for(var ci=0;ci<8;ci++){ var cx=78+hash(ci+201)*104, cy=111+hash(ci+221)*10;
+      ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx+5-hash(ci)*8,cy+2); ctx.lineTo(cx+9-hash(ci+3)*10,cy+4); ctx.stroke(); }
+    ell(ctx,92,114,15,3,'rgba(190,240,225,.42)'); ell(ctx,158,119,19,3.4,'rgba(190,240,225,.36)');
+    /* akar napas mencuat dari lumpur */
+    ctx.strokeStyle='#7a5c40'; ctx.lineWidth=1.3;
+    for(var ai=0;ai<18;ai++){ var ax=68+ai*7+hash(ai+240)*3, ah=5+hash(ai+260)*7;
+      ctx.beginPath(); ctx.moveTo(ax,116); ctx.lineTo(ax+Math.sin(ai)*1.4,116-ah); ctx.stroke(); }
+    /* rumah panggung detail: atap jerami, jendela, tangga, jemuran jala */
+    ctx.fillStyle='rgba(90,58,36,.28)'; ell(ctx,171,76,24,3,'rgba(90,58,36,.22)');
+    for(var ri2=0;ri2<6;ri2++){ ctx.strokeStyle='rgba(122,78,42,.55)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(154+ri2*6,46); ctx.lineTo(160+ri2*5,36+Math.abs(ri2-2.5)); ctx.stroke(); }
+    ctx.fillStyle='#fff3cf'; ctx.fillRect(157,50,6,6); ctx.fillRect(178,50,5,6);
+    ctx.strokeStyle='#8a5a3a'; ctx.lineWidth=1; ctx.strokeRect(157,50,6,6); ctx.strokeRect(178,50,5,6);
+    ctx.beginPath(); ctx.moveTo(160,50); ctx.lineTo(160,56); ctx.moveTo(157,53); ctx.lineTo(163,53); ctx.stroke();
+    for(var st=0;st<5;st++) ctx.fillRect(151-st*2,61+st*3,9,1.6);
+    ctx.strokeStyle='rgba(255,255,255,.72)'; ctx.lineWidth=0.7;
+    for(var ni=0;ni<5;ni++){ ctx.beginPath(); ctx.moveTo(184,58+ni*2);
+      ctx.quadraticCurveTo(193,63+ni*2,190,72); ctx.stroke(); }
+    /* tengah muara dibiarkan terbuka: kilau pasang, akar jauh di tepi,
+       dan riak kecil saja supaya pelampung/benang selalu terbaca */
+    for(var oi=0;oi<9;oi++){ var ox=92+oi*11+Math.sin(FT()*0.045+oi*1.7)*2.4;
+      var oy=80+(oi%4)*6;
+      ctx.strokeStyle='rgba(255,255,245,.46)'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.ellipse(ox,oy,5.5+(oi%3)*1.8,1.35,0,Math.PI*0.05,Math.PI*0.95); ctx.stroke(); }
+    ctx.strokeStyle='rgba(90,64,44,.58)'; ctx.lineWidth=1.2;
+    for(var ori=-1;ori<=1;ori++){ ctx.beginPath(); ctx.moveTo(91,76);
+      ctx.quadraticCurveTo(91+ori*4,83,91+ori*6,90); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(151,76);
+      ctx.quadraticCurveTo(151+ori*4,83,151+ori*6,90); ctx.stroke(); }
+    for(var spi2=0;spi2<12;spi2++){ var spx=96+hash(spi2+711)*82;
+      var spy=78+hash(spi2+731)*24;
+      ctx.fillStyle='rgba(255,255,235,'+(0.28+0.4*Math.abs(Math.sin(FT()*0.07+spi2))).toFixed(2)+')';
+      ctx.fillRect(spx,spy,1.7,1.2); }
+    /* dermaga bambu ruas + tali + ember kepiting */
+    shadowWater(32,103,36);
+    for(var px=3;px<64;px+=7){ ctx.fillStyle='rgba(122,94,52,.45)'; ctx.fillRect(px,92,1.4,5); }
+    ell(ctx,14,86,4,2,'#ff9a7a'); ell(ctx,10,84,2,2,'#ff7a5a'); ell(ctx,18,84,2,2,'#ff7a5a');
+    /* bangau kedua, mudskipper, kepiting berjalan, capung */
+    var hx=150+Math.sin(FT()*0.025)*5;
+    ell(ctx,hx,108,5.4,3,'#ffffff'); tri(hx-5,108,hx-10,106,hx-5,110,'#edf3f5');
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.8; ctx.beginPath();
+    ctx.moveTo(hx+4,107); ctx.quadraticCurveTo(hx+8,101,hx+11,102); ctx.stroke();
+    tri(hx+12,102,hx+17,103,hx+12,104,'#f2a03a');
+    ctx.strokeStyle='#d8a86a'; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(hx,111); ctx.lineTo(hx,117); ctx.stroke();
+    for(var mi=0;mi<3;mi++){ var mx=84+mi*25+Math.sin(FT()*0.09+mi*2)*3;
+      ell(ctx,mx,121,4,1.8,'#8a9a72'); ell(ctx,mx+3,119.4,1,1,'#2a2a3a');
+      tri(mx-3,121,mx-7,119.5,mx-7,122.5,'#74855e'); }
+    for(var cri=0;cri<3;cri++){ var crx=76+((FT()*0.22+cri*43)%112);
+      ell(ctx,crx,122,3.2,1.9,'#ff8a6b'); ell(ctx,crx-3.8,120.4,1.7,1.7,'#ff7a5a');
+      ell(ctx,crx+3.8,120.4,1.7,1.7,'#ff7a5a');
+      ctx.strokeStyle='#e8793a'; ctx.lineWidth=0.9;
+      for(var li2=-1;li2<=1;li2+=2){ ctx.beginPath(); ctx.moveTo(crx+li2*3,122);
+        ctx.lineTo(crx+li2*6,124); ctx.stroke(); } }
+    /* rumah panggung digambar ulang di depan hutan; tengah air tetap terbuka */
+    ctx.fillStyle='#8a5a3a'; ctx.fillRect(158,58,3,16); ctx.fillRect(178,58,3,16);
+    ctx.fillStyle='#d8b88a'; ctx.fillRect(154,46,30,13);
+    tri(169,34,150,47,188,47,'#a86b3a'); tri(169,37,155,47,183,47,'#c07f47');
+    ctx.fillStyle='#6b4a36'; ctx.fillRect(165,50,8,9);
+    ctx.fillStyle='#fff3cf'; ctx.fillRect(157,50,6,6); ctx.fillRect(178,50,5,6);
+    ctx.strokeStyle='#8a5a3a'; ctx.lineWidth=1; ctx.strokeRect(157,50,6,6); ctx.strokeRect(178,50,5,6);
+    dragonfly(96,78,31); butterfly(66,60,'rgba(255,205,110,.92)',41);
+    birdSmall(104,27,33,'rgba(80,105,100,.7)');
+    pollen(14,'rgba(230,255,205,.5)',281);
+    foregroundFrame(['#3f9664','#65bd7c','#2f7f52'],301);
+    zonesAndShadows('rgba(40,90,80,.20)');
+  }
+
+  function detailSungai(){
+    vgrad(0,58,[[0,'rgba(110,190,245,.20)'],[0.65,'rgba(230,250,220,.10)'],[1,'rgba(255,255,255,0)']]);
+    cloudD(36,13,0.92,0.86); cloudD(108,9,1.18,0.7); cloudD(152,20,0.7,0.58);
+    /* pegunungan + hutan pinus berlapis */
+    tri(42,58,76,24,112,58,'rgba(126,180,175,.52)');
+    tri(76,24,66,38,86,38,'rgba(255,255,255,.72)');
+    tri(96,58,128,30,164,58,'rgba(104,170,150,.48)');
+    hillLayer(48,3.4,'rgba(105,190,135,.62)',43,'rgba(50,145,90,.52)');
+    for(var i=0;i<9;i++) pineD(52+i*13,54+((i*5)%4),0.55+hash(i+321)*0.3,i%2?'#3f9664':'#55aa72');
+    treeD(18,53,0.9,['#55b06c','#76cc82','#3f9c5c'],341);
+    /* rumpun bambu kiri-belakang */
+    for(var bi=0;bi<7;bi++){ var bx=58+bi*3.4, bh=25+hash(bi+361)*9;
+      ctx.strokeStyle=bi%2?'#6fbf73':'#4da862'; ctx.lineWidth=1.8; ctx.beginPath();
+      ctx.moveTo(bx,68); ctx.quadraticCurveTo(bx+Math.sin(FT()*0.04+bi)*1.6,68-bh*0.6,bx+Math.sin(FT()*0.04+bi)*2.6,68-bh); ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=0.8;
+      for(var seg=1;seg<4;seg++){ ctx.beginPath(); ctx.moveTo(bx-1,68-bh*seg/4);
+        ctx.lineTo(bx+1,68-bh*seg/4); ctx.stroke(); }
+      ell(ctx,bx+4,68-bh+3,4.4,1.5,'#7ed68a'); ell(ctx,bx-4,68-bh+7,4,1.4,'#65bd74'); }
+    /* tebing air terjun berstrata + kabut + pelangi tipis */
+    for(var si=0;si<5;si++){ ctx.fillStyle=si%2?'rgba(120,138,150,.55)':'rgba(150,166,176,.5)';
+      ctx.fillRect(176+si*3,42+si*6,24-si*3,3); }
+    ctx.strokeStyle='rgba(255,170,190,.34)'; ctx.lineWidth=2; ctx.beginPath();
+    ctx.arc(184,72,17,Math.PI*1.08,Math.PI*1.62); ctx.stroke();
+    ctx.strokeStyle='rgba(255,230,150,.34)'; ctx.beginPath();
+    ctx.arc(184,72,14,Math.PI*1.08,Math.PI*1.62); ctx.stroke();
+    ctx.strokeStyle='rgba(150,220,255,.36)'; ctx.beginPath();
+    ctx.arc(184,72,11,Math.PI*1.08,Math.PI*1.62); ctx.stroke();
+    for(var mi=0;mi<7;mi++) ell(ctx,178+hash(mi+381)*20,70+hash(mi+391)*4,
+      4+hash(mi+401)*5,2,'rgba(255,255,255,.34)');
+    vgrad(66,125,[[0,'rgba(110,220,245,.15)'],[0.5,'rgba(45,165,220,.12)'],[1,'rgba(20,105,175,.26)']]);
+    waterTexture(72,122,['rgba(255,255,255,.52)','rgba(190,245,255,.42)','rgba(35,135,195,.25)'],1.15,421);
+    reflect(122,70,42,18,'rgba(190,150,90,.18)',51);
+    reflect(188,72,18,30,'rgba(220,250,255,.28)',57);
+    /* jembatan detail: papan, tali gantung, tiang */
+    ctx.strokeStyle='rgba(122,94,52,.85)'; ctx.lineWidth=1.2;
+    for(var hx2=88;hx2<160;hx2+=8){ var hy2=66-Math.sin((hx2-84)/76*Math.PI)*13;
+      ctx.beginPath(); ctx.moveTo(hx2,hy2-6); ctx.lineTo(hx2,hy2+2); ctx.stroke();
+      ctx.fillStyle='rgba(222,192,127,.9)'; ctx.fillRect(hx2-2,hy2+1,5,1.8); }
+    ctx.fillStyle='#8a6b3a'; ctx.fillRect(82,58,3,14); ctx.fillRect(158,58,3,14);
+    /* jeram: pusaran, buih panjang, batu berlumut */
+    for(var wi=0;wi<5;wi++){ var wx2=76+wi*27, wy2=88+(wi%3)*11;
+      ctx.strokeStyle='rgba(255,255,255,.62)'; ctx.lineWidth=1.1;
+      for(var arc=0;arc<3;arc++){ ctx.beginPath();
+        ctx.ellipse(wx2,wy2,4+arc*3.4,1.4+arc*1.1,0,FT()*0.05+arc,FT()*0.05+arc+3.8); ctx.stroke(); } }
+    rockD(104,85,0.82,true); rockD(150,105,1.02,true); rockD(84,115,0.72,true); rockD(184,90,0.68,false);
+    foamTrail(108,89,6,1.7,441); foamTrail(152,109,7,1.9,451); foamTrail(86,118,5,1.5,461);
+    /* batang tumbang + jamur + batu loncatan */
+    ctx.save(); ctx.translate(70,108); ctx.rotate(-0.08);
+    rr2(-17,-3,34,6,3,'#96603a'); ell(ctx,17,0,3.4,3,'#d8b88a');
+    ell(ctx,17,0,1.8,1.6,'#b57a4a'); ctx.restore();
+    ell(ctx,58,103,3,2,'#ff9ab0'); ctx.fillStyle='#fff3dc'; ctx.fillRect(57,104,2,3);
+    ell(ctx,122,119,9,3,'#a7b6c1'); ell(ctx,142,121,7,2.6,'#95a5b0');
+    /* tepi rumput berbunga + pakis */
+    grassTuft(2,68,1,['#4ea45e','#7ed68a','#3e8a58'],471);
+    grassTuft(38,69,0.9,['#65bd74','#8fd68a','#4ea45e'],481);
+    for(var fi=0;fi<6;fi++){ var fx=64+fi*4;
+      ctx.strokeStyle='#3f9c5c'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(fx,72); ctx.quadraticCurveTo(fx+5,64,fx+9,66+fi); ctx.stroke(); }
+    /* raja udang menyelam berkala + kupu-kupu */
+    var dive=(FT()%210)/210, kx=118+Math.sin(dive*Math.PI*2)*24;
+    var ky=58+Math.sin(dive*Math.PI)*25;
+    ell(ctx,kx,ky,4.6,2.4,'#35a8d8'); ell(ctx,kx+3,ky-1.6,2.2,2,'#ff9a5a');
+    tri(kx+5,ky-1.4,kx+10,ky-0.6,kx+5,ky+0.4,'#5a4636');
+    ell(ctx,kx-1,ky-3.4,4.4,1.7,'#57c8ec'); tri(kx-4,ky,kx-9,ky-2.6,kx-8,ky+2,'#2e8ac8');
+    if(dive>0.42&&dive<0.58) foamTrail(kx-8,86,4,0.7,491);
+    /* jembatan bambu & air terjun digambar ulang supaya terbaca */
+    ctx.strokeStyle='#c2a15e'; ctx.lineWidth=3; ctx.beginPath();
+    ctx.moveTo(84,66); ctx.quadraticCurveTo(122,50,160,66); ctx.stroke();
+    ctx.strokeStyle='#dec07f'; ctx.lineWidth=1.4; ctx.beginPath();
+    ctx.moveTo(84,61); ctx.quadraticCurveTo(122,45,160,61); ctx.stroke();
+    ctx.lineWidth=1.2;
+    for(var bx3=92;bx3<160;bx3+=9){ var by3=66-Math.sin((bx3-84)/76*Math.PI)*13;
+      ctx.beginPath(); ctx.moveTo(bx3,by3-5); ctx.lineTo(bx3,by3+1); ctx.stroke(); }
+    tri(172,70,180,38,200,38,'#7a8a96'); tri(180,70,186,44,200,44,'#95a5b0');
+    ell(ctx,190,39,12,4,'#6cc47e');
+    for(var fx3=184;fx3<198;fx3+=3.5){ ctx.fillStyle='rgba(225,248,255,.92)';
+      ctx.fillRect(fx3,43+((FT()*2+fx3)%6),1.8,24); }
+    ell(ctx,188,70,13,3.4,'rgba(255,255,255,.85)');
+    butterfly(88,56,'rgba(255,190,90,.94)',61);
+    dragonfly(142,78,71); birdSmall(72,28,73,'rgba(85,110,120,.68)');
+    pollen(15,'rgba(240,255,205,.52)',501);
+    foregroundFrame(['#3f9c5c','#6cc47e','#2f8450'],521);
+    zonesAndShadows('rgba(24,85,115,.20)');
+  }
+
+  function detailLaut(){
+    vgrad(0,58,[[0,'rgba(105,185,245,.22)'],[0.65,'rgba(220,245,255,.12)'],[1,'rgba(255,255,255,0)']]);
+    cloudD(42,12,1,0.9); cloudD(104,9,1.25,0.72); cloudD(150,19,0.78,0.6);
+    /* pulau jauh berpalem + kabut horizon */
+    ell(ctx,76,64,22,4,'rgba(140,205,170,.66)'); ell(ctx,76,62.5,14,3,'rgba(170,225,190,.72)');
+    for(var pi=0;pi<3;pi++){ var px=66+pi*10;
+      ctx.strokeStyle='#7a8a62'; ctx.lineWidth=1.3; ctx.beginPath();
+      ctx.moveTo(px,63); ctx.quadraticCurveTo(px+1.5,57,px+3,54); ctx.stroke();
+      ctx.strokeStyle='#55aa72'; ctx.lineWidth=1.2;
+      for(var lf=-2;lf<=2;lf++){ ctx.beginPath(); ctx.moveTo(px+3,54);
+        ctx.quadraticCurveTo(px+3+lf*3,50.5,px+3+lf*4.6,54+Math.abs(lf)*0.8); ctx.stroke(); } }
+    ctx.fillStyle='rgba(255,255,255,.20)'; ctx.fillRect(0,57,SW,3);
+    /* mercusuar: batu, jendela, pagar, rumah jaga */
+    rockD(188,68,0.9,false); rockD(176,70,0.62,false);
+    ctx.fillStyle='#5a6b78'; ctx.fillRect(184,44,4,5); ctx.fillStyle='#ffe8a8'; ctx.fillRect(185,45,2,3);
+    ctx.strokeStyle='rgba(90,107,120,.9)'; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(180,34); ctx.lineTo(193,34); ctx.stroke();
+    for(var ra=0;ra<5;ra++){ ctx.beginPath(); ctx.moveTo(181+ra*3,31); ctx.lineTo(181+ra*3,34); ctx.stroke(); }
+    ctx.fillStyle='#fff6e6'; ctx.fillRect(158,58,15,9);
+    tri(165.5,51,156,59,175,59,'#e8793a'); ctx.fillStyle='#7a4e30'; ctx.fillRect(163,62,5,5);
+    ctx.fillStyle='#ffe8a8'; ctx.fillRect(159,61,3,3);
+    vgrad(64,125,[[0,'rgba(90,200,245,.14)'],[0.45,'rgba(35,145,215,.13)'],[1,'rgba(12,82,155,.30)']]);
+    waterTexture(70,122,['rgba(255,255,255,.42)','rgba(175,235,255,.34)','rgba(25,110,185,.28)'],0.75,541);
+    reflect(27,70,20,44,'rgba(255,222,140,.26)',81);
+    reflect(186,70,13,34,'rgba(255,120,120,.20)',87);
+    reflect(118,80,28,22,'rgba(190,130,80,.18)',93);
+    /* gelombang besar berlapis + buih puncak */
+    for(var wi=0;wi<4;wi++){ var wy=82+wi*11;
+      ctx.strokeStyle='rgba(255,255,255,'+(0.34+wi*0.1)+')'; ctx.lineWidth=1.5;
+      ctx.beginPath();
+      for(var x=62;x<=SW;x+=4){ var yy=wy+Math.sin(x*0.09+FT()*0.09+wi*1.7)*2.2;
+        if(x===62) ctx.moveTo(x,yy); else ctx.lineTo(x,yy); }
+      ctx.stroke();
+      for(var fi=0;fi<7;fi++){ var fx=70+((FT()*0.9+fi*23+wi*11)%126);
+        ell(ctx,fx,wy-1.6+Math.sin(fx*0.09+FT()*0.09+wi*1.7)*2.2,2.6,1,'rgba(255,255,255,.72)'); } }
+    /* kapal detail: tali-temali, bendera, jendela lambung, buih buritan */
+    var shipX=118+Math.sin(FT()*0.008)*5, shipY=72+Math.sin(FT()*0.06)*1.6;
+    ctx.strokeStyle='rgba(90,64,44,.72)'; ctx.lineWidth=0.8;
+    ctx.beginPath(); ctx.moveTo(shipX,shipY-20); ctx.lineTo(shipX-13,shipY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(shipX,shipY-20); ctx.lineTo(shipX+14,shipY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(shipX+1,shipY-12); ctx.lineTo(shipX+12,shipY-2); ctx.stroke();
+    for(var wi2=0;wi2<3;wi2++) ell(ctx,shipX-6+wi2*6,shipY+2.4,1.4,1.4,'#ffe8a8');
+    foamTrail(shipX+12,shipY+7,5,0.8,561);
+    for(var fl=0;fl<4;fl++){ var fx2=shipX-10+fl*6, fy2=shipY-19+fl*1.1+Math.sin(FT()*0.12+fl)*0.8;
+      tri(fx2,fy2,fx2+4,fy2+1,fx2,fy2+2.4,['#ff8ab0','#ffd166','#7ec8ff','#8fd68a'][fl]); }
+    /* lumba-lumba melompat berkala */
+    var jump=(FT()%300)/300;
+    if(jump<0.34){ var jk=jump/0.34, dx=86+jk*42, dy=96-Math.sin(jk*Math.PI)*17;
+      ctx.save(); ctx.translate(dx,dy); ctx.rotate((jk-0.5)*0.9);
+      ell(ctx,0,0,9,3.4,'#7ab8d8'); ell(ctx,2,1.2,6,2,'#e8f6ff');
+      tri(-2,-3,2,-7,4,-2.6,'#5a9ac4'); tri(-8,0,-13,-3.6,-12,3,'#5a9ac4');
+      tri(7,-0.6,12,0.4,7,1.6,'#7ab8d8'); ell(ctx,5.6,-1,0.9,0.9,'#23405a');
+      ctx.restore();
+      foamTrail(dx-12,99,4,0.5,571); }
+    /* dermaga batu/papan detail: tong, peti, lentera, tali tambat */
+    shadowWater(31,106,38);
+    for(var px2=2;px2<62;px2+=8){ ctx.fillStyle='rgba(90,58,42,.22)'; ctx.fillRect(px2,92,1.2,5);
+      ell(ctx,px2+4,94.5,0.7,0.7,'rgba(80,50,34,.6)'); }
+    rr2(45,82,10,10,2,'#b57a4a'); ctx.strokeStyle='#7a4e30'; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(45,85); ctx.lineTo(55,85); ctx.moveTo(45,89); ctx.lineTo(55,89); ctx.stroke();
+    ell(ctx,50,82,5,1.8,'#d29a64');
+    rr2(34,85,9,7,1.5,'#c9a15e'); ctx.strokeRect(34,85,9,7);
+    ctx.beginPath(); ctx.moveTo(34,85); ctx.lineTo(43,92); ctx.moveTo(43,85); ctx.lineTo(34,92); ctx.stroke();
+    ctx.fillStyle='#7a4e30'; ctx.fillRect(60,76,2.4,17);
+    rr2(56.5,68,9,9,2,'#fff0c8'); ctx.fillStyle='#e8455a'; ctx.fillRect(55.5,66,11,3);
+    ell(ctx,61,72.5,2.4,3,'rgba(255,190,80,.78)');
+    /* pantai depan: pasir, kerang, bintang laut, rumput laut */
+    ell(ctx,24,124,42,7,'rgba(246,222,170,.72)');
+    for(var si=0;si<12;si++) ell(ctx,4+hash(si+581)*58,119+hash(si+591)*5,1.2,0.8,
+      si%3?'rgba(255,240,220,.9)':'rgba(255,184,208,.9)');
+    ctx.strokeStyle='#3f9c7a'; ctx.lineWidth=1.4;
+    for(var gi=0;gi<7;gi++){ var gx=66+gi*18+hash(gi+601)*6;
+      ctx.beginPath(); ctx.moveTo(gx,125);
+      ctx.quadraticCurveTo(gx+Math.sin(FT()*0.07+gi)*3,117,gx+Math.sin(FT()*0.07+gi)*5,111-hash(gi+611)*5); ctx.stroke(); }
+    birdSmall(72,25,91,'rgba(255,255,255,.95)');
+    birdSmall(104,31,101,'rgba(255,255,255,.88)');
+    birdSmall(140,23,111,'rgba(90,120,145,.65)');
+    lightRays(26,14,'rgba(255,236,175,.08)');
+    pollen(12,'rgba(255,255,255,.42)',621);
+    foregroundFrame(['#3f9c7a','#65bd9a','#2f8568'],641);
+    zonesAndShadows('rgba(16,70,120,.22)');
+  }
+
+  var DRAW={danau:drawDanau,muara:drawMuara,sungai:drawSungai,laut:drawLaut};
+
+  /* ---------- joran, benang, pelampung, ikan, bar (sama semua tempat) ---------- */
+  function drawFishOn(c,x,y,fish,sc){
+    var f=(fish&&typeof fish==='object')?fish:{c:fish,c2:fish,pat:'plain',shape:'round'};
+    var long=(f.shape==='long'||f.shape==='fork'||f.shape==='marlin');
+    var rx=long?11:(f.shape==='koi'?9.5:8.5), ry=(f.shape==='koi'?5:4.4);
+    c.save(); c.translate(x,y); c.scale(sc,sc);
+    /* ekor sesuai bentuk */
+    c.fillStyle=f.c2||f.c; c.beginPath();
+    if(f.shape==='fork'||f.shape==='marlin'){
+      c.moveTo(-rx+1,0); c.lineTo(-rx-6,-5.5); c.lineTo(-rx-3.6,0);
+      c.lineTo(-rx-6,5.5); c.closePath();
+    } else {
+      c.moveTo(-rx+1,0); c.lineTo(-rx-5.5,-4.8); c.lineTo(-rx-5.5,4.8); c.closePath();
+    }
+    c.fill();
+    /* sirip atas/bawah */
+    c.beginPath(); c.moveTo(-2,-ry+0.6); c.quadraticCurveTo(2,-ry-3.6,5,-ry+0.8);
+    c.quadraticCurveTo(1,-ry+1.8,-2,-ry+0.6); c.fill();
+    c.beginPath(); c.moveTo(-1,ry-0.6); c.quadraticCurveTo(2,ry+3,5,ry-0.8);
+    c.quadraticCurveTo(1,ry-1.6,-1,ry-0.6); c.fill();
+    /* badan + pola terpotong mengikuti badan */
+    ell(c,0,0,rx,ry,f.c);
+    c.save(); c.beginPath(); c.ellipse(0,0,rx,ry,0,0,Math.PI*2); c.clip();
+    ell(c,2,ry*0.48,rx*0.72,ry*0.58,'rgba(255,255,255,.52)');
+    if(f.pat==='stripe'){
+      c.fillStyle=f.c2;
+      for(var si=-2;si<=2;si++){ c.save(); c.translate(si*3.4,0); c.rotate(0.28);
+        c.fillRect(-1.05,-ry-1,2.1,ry*2+2); c.restore(); }
+    } else if(f.pat==='spots'){
+      var spots=[[-5,-1.6,1.7],[-1.5,1.8,2.1],[2.5,-2,1.5],[5.5,1.2,1.3],[-3.5,2.6,1.2]];
+      for(var pi=0;pi<spots.length;pi++) ell(c,spots[pi][0],spots[pi][1],spots[pi][2],spots[pi][2]*0.78,f.c2);
+    } else if(f.pat==='scale'){
+      c.strokeStyle=f.c2; c.lineWidth=0.85;
+      for(var row=-1;row<=1;row++) for(var col=-2;col<=2;col++){
+        c.beginPath(); c.arc(col*3.4+(row%2)*1.6,row*2.7,2.25,Math.PI*0.12,Math.PI*0.88); c.stroke(); }
+    } else if(f.pat==='rainbow'){
+      var cols=['#ff8ac2','#ffb35a','#ffe066','#7ed68a','#5ec8e8','#a88aff'];
+      for(var ri=0;ri<cols.length;ri++){ c.fillStyle=cols[ri];
+        c.fillRect(-rx+ri*(rx*2/cols.length),-ry,rx*2/cols.length+0.4,ry*2); }
+      ell(c,2,ry*0.55,rx*0.72,ry*0.5,'rgba(255,255,255,.38)');
+    }
+    c.restore();
+    /* paruh marlin / kumis lele-sembilang-baung */
+    if(f.shape==='marlin'){
+      c.fillStyle=f.c2; c.beginPath(); c.moveTo(rx-1,-0.7);
+      c.lineTo(rx+10,0.4); c.lineTo(rx-1,1.5); c.closePath(); c.fill();
+      c.strokeStyle=f.c2; c.lineWidth=1.1; c.beginPath();
+      c.moveTo(-3,-ry+0.4); c.quadraticCurveTo(2,-ry-5.5,7,-ry+0.6); c.stroke();
+    }
+    if(f.shape==='catfish'){
+      c.strokeStyle=f.c2; c.lineWidth=0.95; c.lineCap='round';
+      c.beginPath(); c.moveTo(rx-1.4,-1); c.quadraticCurveTo(rx+4,-3.4,rx+7,-2.2); c.stroke();
+      c.beginPath(); c.moveTo(rx-1.2,1.2); c.quadraticCurveTo(rx+4,3.6,rx+7,2.6); c.stroke();
+      c.beginPath(); c.moveTo(rx-2.2,0.2); c.quadraticCurveTo(rx+2.5,0.8,rx+5.5,0.4); c.stroke();
+    }
+    /* sirip samping, insang, mata, mulut */
+    ell(c,1.2,1.5,3.2,1.7,f.c2||f.c);
+    c.strokeStyle='rgba(90,58,42,.52)'; c.lineWidth=0.85; c.beginPath();
+    c.arc(3.2,0,3.35,-0.92,0.92); c.stroke();
+    ell(c,rx-3.2,-1.25,1.45,1.45,'#2a2a3a');
+    ell(c,rx-2.75,-1.72,0.55,0.55,'#ffffff');
+    c.strokeStyle='rgba(90,58,42,.62)'; c.lineWidth=0.8; c.beginPath();
+    c.arc(rx-1.5,0.65,1.35,0.25,1.45); c.stroke();
+    c.restore();
+  }
+  function drawFish(x,y,fish,sc){ drawFishOn(ctx,x,y,fish,sc); }
+  function drawTrashOn(c,kind,sc){
+    c.save(); c.scale(sc,sc);
+    if(kind==='boot'){
+      c.fillStyle='#5a6b4a'; c.beginPath();
+      c.moveTo(-4,-11); c.lineTo(3,-11); c.lineTo(3,3); c.lineTo(11,5);
+      c.lineTo(11,10); c.lineTo(-4,10); c.closePath(); c.fill();
+      c.fillStyle='#42503a'; c.fillRect(-5,10,17,3); c.fillRect(-5,-13,9,3);
+      c.fillStyle='rgba(255,255,255,.35)'; c.fillRect(-2,-8,2,14);
+    } else if(kind==='can'){
+      c.fillStyle='#b8c0c8'; c.fillRect(-6,-10,12,20);
+      c.fillStyle='#8a94a0'; c.fillRect(-6,-10,12,3); c.fillRect(-6,7,12,3);
+      c.fillStyle='#c96a4a'; c.fillRect(-6,-3,12,7);
+      ell(c,0,-10,6,2,'#d8e0e8'); ell(c,-2,1,2.4,2,'rgba(122,74,42,.65)');
+    } else if(kind==='bottle'){
+      c.fillStyle='rgba(140,220,240,.85)'; c.beginPath();
+      c.moveTo(-2.5,-13); c.lineTo(2.5,-13); c.lineTo(2.5,-7);
+      c.quadraticCurveTo(7,-4,7,1); c.lineTo(7,10); c.quadraticCurveTo(7,13,4,13);
+      c.lineTo(-4,13); c.quadraticCurveTo(-7,13,-7,10); c.lineTo(-7,1);
+      c.quadraticCurveTo(-7,-4,-2.5,-7); c.closePath(); c.fill();
+      c.fillStyle='#ff8a5a'; c.fillRect(-3,-16,6,3.4);
+      c.fillStyle='rgba(255,255,255,.75)'; c.fillRect(-6,0,12,6);
+    } else if(kind==='tire'){
+      ell(c,0,0,12,12,'#3a3f4a'); ell(c,0,0,6.4,6.4,'#7ec8e8');
+      c.strokeStyle='rgba(255,255,255,.4)'; c.lineWidth=1.6;
+      c.beginPath(); c.arc(0,0,9.4,Math.PI*1.05,Math.PI*1.55); c.stroke();
+      c.fillStyle='rgba(255,255,255,.3)';
+      for(var ti=0;ti<6;ti++){ var ta=ti/6*Math.PI*2;
+        c.fillRect(Math.cos(ta)*10-1,Math.sin(ta)*10-1,2,2); }
+    } else if(kind==='umbrella'){
+      c.fillStyle='#e86a9a'; c.beginPath();
+      c.moveTo(-14,2); c.quadraticCurveTo(0,-15,14,2);
+      c.quadraticCurveTo(9,-2,5,2); c.quadraticCurveTo(0,-2,-5,2);
+      c.quadraticCurveTo(-9,-2,-14,2); c.closePath(); c.fill();
+      c.fillStyle='#c94a7a'; c.beginPath();
+      c.moveTo(0,-13); c.quadraticCurveTo(7,-9,9,0); c.quadraticCurveTo(4,-3,0,0);
+      c.closePath(); c.fill();
+      c.strokeStyle='#6b4a36'; c.lineWidth=2; c.beginPath();
+      c.moveTo(0,-13); c.lineTo(0,10); c.quadraticCurveTo(0,15,5,14); c.stroke();
+    } else { /* tas plastik */
+      c.fillStyle='rgba(245,248,255,.92)'; c.beginPath();
+      c.moveTo(-7,-6); c.quadraticCurveTo(-10,4,-7,11);
+      c.quadraticCurveTo(0,14,7,11); c.quadraticCurveTo(10,4,7,-6);
+      c.quadraticCurveTo(3,-3,0,-6); c.quadraticCurveTo(-3,-3,-7,-6);
+      c.closePath(); c.fill();
+      c.strokeStyle='rgba(160,180,200,.9)'; c.lineWidth=1.6; c.beginPath();
+      c.moveTo(-6,-6); c.quadraticCurveTo(-4,-13,0,-13);
+      c.quadraticCurveTo(4,-13,6,-6); c.stroke();
+      ell(c,-2,4,2.4,3.4,'rgba(160,200,230,.55)');
+    }
+    c.restore();
+  }
+  F.drawTrashOn=drawTrashOn;
+  F.drawFishOn=drawFishOn;
+  function drawSilsFx(){
+    /* siluet ikan bergerak di air + riak + cipratan */
+    for(var i=0;i<F.sils.length;i++){ var o=F.sils[i];
+      if(F.state==='done'&&o.target) continue;
+      var wig=Math.sin(o.ph)*0.12;
+      ctx.save(); ctx.translate(o.x,o.y+Math.sin(o.ph*0.7)*0.7);
+      ctx.scale(o.dir*o.sc,o.sc);
+      /* siluet polos saja: badan + ekor, gelap lembut di dalam air,
+         tanpa mata, insang, sirip, pola, atau warna ikan aslinya */
+      var sil=o.target?'rgba(16,52,84,.40)':'rgba(20,64,100,.24)';
+      ctx.fillStyle=sil; ctx.beginPath();
+      ctx.moveTo(-7.5,0); ctx.lineTo(-12.5,-3.4+wig*4); ctx.lineTo(-11.4,0);
+      ctx.lineTo(-12.5,3.4+wig*4); ctx.closePath(); ctx.fill();
+      ell(ctx,0,0,8.5,3.4,sil);
+      ctx.restore();
+    }
+    for(var r=0;r<F.ripples.length;r++){ var rp=F.ripples[r];
+      ctx.strokeStyle='rgba(255,255,255,'+(0.8*Math.max(0,rp.life)).toFixed(2)+')';
+      ctx.lineWidth=rp.big?1.5:1; ctx.beginPath();
+      ctx.ellipse(rp.x,rp.y,rp.r,rp.r*0.3,0,0,Math.PI*2); ctx.stroke(); }
+    ctx.fillStyle='rgba(240,252,255,.95)';
+    for(var d=0;d<F.splash.length;d++){ var sp=F.splash[d];
+      ctx.fillRect(sp.x,sp.y,1.7,1.7); }
+  }
+  function drawRodAndLine(){
+    var hx=petX+13, hy=GROUND-22;
+    var bend = F.state==='fight' ? 4+F.fish.diff*0.45+(F.inside?1.6:0)
+      : F.state==='charge' ? F.charge/100*5
+      : F.state==='fly' ? 6-Math.min(1,F.t/30)*5
+      : F.state==='bite' ? 5 : 1.5;
+    var tipX=hx+34, tipY=hy-26+bend;
+    var rd=rod();
+    if(F.rodBroken){
+      /* joran patah: pangkal pendek bergerigi + ujung jatuh miring */
+      ctx.strokeStyle=rd.col; ctx.lineWidth=2.2; ctx.beginPath();
+      ctx.moveTo(hx-7,hy+6); ctx.quadraticCurveTo(hx+7,hy-8,hx+15,hy-15); ctx.stroke();
+      ctx.strokeStyle=rd.col2; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(hx+13,hy-17); ctx.lineTo(hx+16,hy-13); ctx.lineTo(hx+18,hy-17); ctx.stroke();
+      ctx.strokeStyle=rd.col; ctx.lineWidth=1.8; ctx.beginPath();
+      ctx.moveTo(hx+22,hy-4); ctx.quadraticCurveTo(hx+30,hy+2,hx+36,hy+12); ctx.stroke();
+      ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(hx+36,hy+12); ctx.lineTo(hx+36,hy+20); ctx.stroke();
+      ell(ctx,hx+36,hy+21,2,2,'#ff5a7a');
+      ell(ctx,hx+2,hy+2,3,3,rd.reel); ell(ctx,hx+2,hy+2,1.4,1.4,'#fff3dc');
+      if(F.state==='done'&&F.caught){
+        ctx.save(); ctx.translate(hx+42,hy+8+Math.sin(fr*0.2)*1.4);
+        ctx.rotate(Math.sin(fr*0.35)*0.16); drawFishOn(ctx,0,0,F.caught,1.25); ctx.restore();
+      }
+      if(F.state==='done'&&F.trash){
+        ctx.save(); ctx.translate(hx+42,hy+10); ctx.rotate(Math.sin(fr*0.3)*0.2);
+        drawTrashOn(ctx,F.trash.kind,1.15); ctx.restore();
+      }
+      return;
+    }
+    ctx.strokeStyle=rd.col; ctx.lineWidth=F.rod==='higly'?2.6:2; ctx.beginPath();
+    ctx.moveTo(hx-7,hy+6); ctx.quadraticCurveTo(hx+16,hy-16,tipX,tipY); ctx.stroke();
+    ctx.strokeStyle=rd.col2; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(hx-7,hy+5); ctx.quadraticCurveTo(hx+16,hy-17,tipX,tipY-1); ctx.stroke();
+    ell(ctx,hx+2,hy+2,3,3,rd.reel); ell(ctx,hx+2,hy+2,1.4,1.4,'#fff3dc');
+    if(F.state==='idle'||F.state==='charge'){
+      var sw=Math.sin(fr*0.15)*(F.state==='charge'?3:1.2);
+      ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(tipX,tipY); ctx.lineTo(tipX+sw,tipY+13); ctx.stroke();
+      ell(ctx,tipX+sw,tipY+14,2,2,'#ff5a7a'); ell(ctx,tipX+sw,tipY+12.6,2,1.2,'#ffffff');
+      return;
+    }
+    if(F.state==='done'&&F.trash){
+      var k2=Math.min(1,F.t/42);
+      var tx2=F.bobX+(tipX+5-F.bobX)*k2;
+      var ty2=(F.bobY-4)+((tipY+20)-(F.bobY-4))*k2-Math.sin(k2*Math.PI)*15;
+      if(k2>=1) ty2=tipY+20+Math.sin(fr*0.18)*1.4;
+      ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(tipX,tipY); ctx.lineTo(tx2,ty2-13); ctx.stroke();
+      ctx.save(); ctx.translate(tx2,ty2); ctx.rotate(Math.sin(fr*0.3)*0.2);
+      drawTrashOn(ctx,F.trash.kind,1.15); ctx.restore();
+      if(F.t%14===0) splash(F.bobX,F.bobY,2,0.8);
+      return;
+    }
+    if(F.state==='done'&&F.caught){
+      /* ikan terangkat melengkung dari air ke dekat pet, lalu tergantung */
+      var k=Math.min(1,F.t/42);
+      var ix=F.bobX+(tipX+5-F.bobX)*k;
+      var iy=(F.bobY-4)+((tipY+19)-(F.bobY-4))*k-Math.sin(k*Math.PI)*17;
+      if(k>=1) iy=tipY+19+Math.sin(fr*0.2)*1.6;
+      ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1; ctx.beginPath();
+      ctx.moveTo(tipX,tipY); ctx.lineTo(ix,iy-4); ctx.stroke();
+      ctx.save(); ctx.translate(ix,iy); ctx.rotate(Math.sin(fr*0.35)*0.16-(1-k)*0.5);
+      drawFishOn(ctx,0,0,F.caught,1.25); ctx.restore();
+      for(var si=0;si<6;si++){ var sx=ix+Math.sin(fr*0.3+si*1.7)*14, sy=iy+Math.cos(fr*0.24+si)*10;
+        ctx.fillStyle='#ffd166'; ctx.fillRect(sx,sy,2,2); }
+      return;
+    }
+    if(F.state==='fail') return;
+    var bx=F.bobX, by=F.bobY+Math.sin(fr*0.12)*P().wave+(F.dip>0?2.2:0);
+    if(F.state==='fly'){ var kk=Math.min(1,F.t/30);
+      bx=tipX+(F.bobX-tipX)*kk;
+      by=tipY+(F.bobY-tipY)*kk-Math.sin(kk*Math.PI)*(16+F.zone.length*3);
+      /* bayangan kail di air + jejak lengkung */
+      ell(ctx,bx,F.bobY+2,4,1.2,'rgba(20,60,90,.28)');
+      ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.setLineDash([2,3]);
+      ctx.beginPath(); ctx.moveTo(tipX,tipY);
+      ctx.quadraticCurveTo((tipX+F.bobX)/2,Math.min(tipY,F.bobY)-26,F.bobX,F.bobY);
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if(F.state==='fight'){ bx=F.bobX+Math.sin(fr*0.35)*4;
+      by=F.bobY+Math.sin(fr*0.5)*P().wave; }
+    ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=1; ctx.beginPath();
+    ctx.moveTo(tipX,tipY); ctx.quadraticCurveTo((tipX+bx)/2,Math.min(tipY,by)-4,bx,by); ctx.stroke();
+    if(F.state!=='fly'){
+      var rip=(fr%36)/36;
+      ctx.strokeStyle='rgba(255,255,255,'+(0.7*(1-rip)).toFixed(2)+')'; ctx.beginPath();
+      ctx.ellipse(bx,by+1,3+rip*11,1+rip*3,0,0,Math.PI*2); ctx.stroke();
+    }
+    ell(ctx,bx,by,2.4,2.4,'#ff5a7a'); ell(ctx,bx,by-1.4,2.4,1.4,'#ffffff');
+    if(F.state==='bite'){
+      var bob2=Math.sin(fr*0.6)*1.5;
+      rr2(bx-7,by-30+bob2,14,17,5,'#ffffff');
+      ctx.fillStyle='#ff5a3a'; ctx.font='bold 13px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('!',bx,by-17+bob2); ctx.textAlign='left';
+    }
+    if(F.state==='fight'){
+      /* ikan meronta di permukaan dekat pelampung */
+      ctx.save(); ctx.translate(bx+5,by+4); ctx.rotate(Math.sin(fr*0.55)*0.35);
+      drawFishOn(ctx,0,0,F.fish,0.9); ctx.restore();
+    }
+  }
+  function drawBars(){
+    /* bar lempar DOM di dalam layar bagian bawah (tekan-berhenti) */
+    if(F.state==='fight'&&F.fish){
+      /* ===== bar tarik ala Stardew Valley =====
+         panel kanan: meter tangkapan (kiri) + jalur vertikal berisi
+         bar hijau bergerak dan ikon ikan naik-turun. */
+      var px=169,py=24,pw=28,ph=97;
+      rr2(px,py,pw,ph,7,'rgba(255,246,230,.96)');
+      ctx.strokeStyle='rgba(160,110,70,.5)'; ctx.lineWidth=1;
+      ctx.strokeRect(px+0.5,py+0.5,pw-1,ph-1);
+      ctx.fillStyle='#6b4a36'; ctx.font='bold 6px sans-serif'; ctx.textAlign='center';
+      ctx.fillText(F.holding?'▲ NAIK':'▼ TURUN',px+pw/2,py+9);
+      var ty=py+14, th=ph-24;
+      function yOf(v){ return ty+th-(v/100)*th; }
+      /* meter tangkapan */
+      var mx=px+4,mw=5;
+      rr2(mx,ty,mw,th,2.5,'#e8e0d0');
+      var mh=F.progress/100*th;
+      rr2(mx,ty+th-mh,mw,mh,2.5,F.progress>70?'#58d68a':F.progress>35?'#ffd166':'#ff8a6b');
+      ctx.strokeStyle='#6b4a36'; ctx.lineWidth=0.9; ctx.strokeRect(mx,ty,mw,th);
+      /* jalur ikan */
+      var tx=px+13,tw=11;
+      var g=ctx.createLinearGradient(0,ty,0,ty+th);
+      g.addColorStop(0,'#bfe8ff'); g.addColorStop(1,'#3d86c9');
+      rr2(tx,ty,tw,th,4,'#3d86c9'); ctx.fillStyle=g;
+      ctx.fillRect(tx+1,ty+1,tw-2,th-2);
+      /* bar hijau pemain */
+      var bh=F.barH/100*th, byy=yOf(F.barY)-bh/2;
+      rr2(tx+1,byy,tw-2,bh,3,F.inside?'rgba(88,214,138,.92)':'rgba(88,214,138,.62)');
+      ctx.strokeStyle=F.inside?'#2f9e5f':'rgba(47,158,95,.7)'; ctx.lineWidth=1.2;
+      ctx.strokeRect(tx+1,byy,tw-2,bh);
+      /* ikon ikan di jalur */
+      var fy=yOf(F.fishY);
+      ctx.save(); ctx.translate(tx+tw/2,fy);
+      ctx.rotate(F.fishVel>0.25?-0.5:F.fishVel<-0.25?0.5:Math.sin(fr*0.4)*0.12);
+      drawFishOn(ctx,0,0,F.fish,0.52); ctx.restore();
+      ctx.strokeStyle='#6b4a36'; ctx.lineWidth=1; ctx.strokeRect(tx,ty,tw,th);
+      ctx.fillStyle=F.inside?'#2f9e5f':'#c0392b'; ctx.font='bold 6px sans-serif';
+      ctx.fillText(F.inside?'DI BAR!':'DI LUAR',px+pw/2,py+ph-3);
+      ctx.textAlign='left';
+    }
+  }
+
+  var bgAsli=drawBG, foreAsli=drawFore;
+  ['drawVisitor','drawBall','drawOutCrits','drawPoops','drawFriend'].forEach(function(nm){
+    var asli=window[nm]; if(typeof asli==='function') window[nm]=function(a){ if(!F.on) asli(a); };
+  });
+  function drawReactionFx(){
+    if(F.speechT<=0||F.expr==='idle') return;
+    var px=petX+12, py=GROUND-38;
+    if(F.expr==='happy'){ for(var i=0;i<6;i++){
+        var hx=px+Math.sin(fr*0.16+i*1.7)*13, hy=py-((fr*0.7+i*7)%24);
+        ctx.fillStyle=i%2?'#ff8ab0':'#ffd166'; ctx.font='bold 8px sans-serif';
+        ctx.fillText(i%2?'♥':'✦',hx,hy); } }
+    else if(F.expr==='sad'){ for(var j=0;j<3;j++){
+        var tx=px-8+j*8, ty=py+((fr*0.9+j*9)%20);
+        ell(ctx,tx,ty,1.8,2.8,'rgba(120,190,255,.9)'); } }
+  }
+  drawBG=function(){ if(F.on){ var tr=ctx.getTransform();
+      if(!sharp.on||Math.abs(tr.a-sharp.scaleX)>0.001||Math.abs(tr.d-sharp.scaleY)>0.001) pasangTajam();
+      DRAW[F.place](); ambience(); } else bgAsli(); };
+  drawFore=function(){ if(F.on){ step(); drawSilsFx(); drawRodAndLine(); drawBars(); drawReactionFx(); } else foreAsli(); };
+
+
+  /* ===== ALBUM IKAN DI DALAM LOBI (tab seperti Barang/Gaya/Latar/Teman) ===== */
+  var ZONE_LABEL={dekat:'Zona Dekat',sedang:'Zona Sedang',jauh:'Zona Jauh'};
+  var RAR_COLOR={'Umum':'#5a9a72','Bagus':'#3d86c9','Langka':'#c07f1e','Sangat Langka':'#a85ac9'};
+  function fishCardHTML(place,zone,f){
+    /* papan album bersih: hanya koleksi tertangkap, tanpa koin/jam/zona */
+    var caught=F.album[f.n]||0;
+    return cardHTML({tone:toneOf(f.v),pin:1,
+      icon:'<canvas class="fishArt" data-place="'+place+'" data-fish="'+f.n+
+        '" width="176" height="92" style="width:88px;height:46px;border-radius:10px"></canvas>',
+      name:(caught?f.n:'???'),
+      badge:caught?('x'+caught):'belum',
+      badgeCls:caught?'fav':'',
+      chips:'',
+      foot:'<span class="pinOwn" style="color:'+RAR_COLOR[f.rar]+'">'+f.rar+'</span>',
+      click:"__fish.fishDetail('"+place+"','"+zone+"','"+f.n+"')"});
+  }
+  function lobiAlbumHTML(){
+    var caughtN=0, all=allFish(), h=gameHour();
+    all.forEach(function(o){ if(F.album[o.fish.n]) caughtN++; });
+    var b='<div class="shopTip">📖 Album Ikan: <b>'+caughtN+'/'+all.length+'</b> sudah tertangkap. '+
+      'Ini koleksimu saja — info lengkap tiap ikan ada di 📖 Buku List Ikan (Lobi → Gaya).</div>'+
+      '<div id="fishDetail" style="display:none"></div>';
+    ORDER.forEach(function(k){ var pl=PLACES[k], rows='';
+      ['dekat','sedang','jauh'].forEach(function(z){
+        pl.fish[z].forEach(function(f){ rows+=fishCardHTML(k,z,f); }); });
+      b+='<div class="sec">'+pl.icon+'<span>'+pl.name.toUpperCase()+'</span></div>'+
+        '<div class="igrid">'+rows+'</div>';
+    });
+    return b;
+  }
+  function drawAlbumArt(){
+    var arts=document.querySelectorAll('#popList .fishArt');
+    arts.forEach(function(cv2){
+      var pl=PLACES[cv2.getAttribute('data-place')], name=cv2.getAttribute('data-fish'), f=null;
+      ['dekat','sedang','jauh'].forEach(function(z){ pl.fish[z].forEach(function(x){
+        if(x.n===name) f=x; }); });
+      if(!f) return;
+      var caught=F.album[f.n]||0;
+      var c=cv2.getContext('2d'); c.imageSmoothingEnabled=false;
+      var g=c.createLinearGradient(0,0,0,92);
+      g.addColorStop(0,'#dff6ff'); g.addColorStop(0.55,'#a8dcf2'); g.addColorStop(1,'#6fb8dc');
+      c.fillStyle=g; c.fillRect(0,0,176,92);
+      c.fillStyle='rgba(255,255,255,.55)';
+      for(var bi=0;bi<6;bi++){ c.beginPath();
+        c.arc(16+bi*30+(bi%2)*6,74-(bi%3)*16,2+(bi%3),0,Math.PI*2); c.fill(); }
+      c.strokeStyle='rgba(255,255,255,.65)'; c.lineWidth=2;
+      c.beginPath(); c.ellipse(88,80,48,6,0,0,Math.PI*2); c.stroke();
+      if(caught||cv2.classList.contains('bookArt')) drawFishOn(c,f.shape==='marlin'?72:88,44,f,3.55);
+      else drawFishOn(c,f.shape==='marlin'?72:88,44,
+        {c:'rgba(35,70,100,.55)',c2:'rgba(35,70,100,.42)',pat:'plain',shape:f.shape},3.55);
+    });
+  }
+  F.fishDetail=function(place,zone,name){
+    var f=null; PLACES[place].fish[zone].forEach(function(x){ if(x.n===name) f=x; });
+    if(!f) return;
+    var el=document.getElementById('fishDetail'); if(!el) return;
+    var caught=F.album[f.n]||0;
+    el.style.display='block';
+    el.innerHTML='<div class="shopMsg" style="text-align:left;line-height:1.55">'+
+      '<b>'+PLACES[place].icon+' '+(caught?f.n:'???')+'</b> — '+f.rar+'<br>'+
+      (caught?f.trait:'Belum pernah tertangkap. Terus memancing ya!')+
+      '<br>Sudah tertangkap: <b>x'+caught+'</b>'+
+      '<br><small>Info lengkapnya ada di 📖 Buku List Ikan.</small></div>';
+    el.scrollIntoView({block:'nearest'});
+  };
+  function renderLobiAlbum(msg){
+    if(!s) return;
+    lobiTab='ikan'; popCtx='lobi'; pinReset();
+    var h=slHead('lobi',LTABS,'ikan','openLobi');
+    if(msg) h+='<div class="shopMsg">'+msg+'</div>';
+    h+=pinBoard(pinTitleFor(LTABS,'ikan'),lobiAlbumHTML(),
+      'Catatan '+(s.name||'')+': koleksi ikan yang sudah pernah kutangkap!');
+    showPop('',h); slScroll(); drawAlbumArt();
+  }
+  F.openLobiAlbum=function(){ openLobi('ikan'); };
+  /* daftarkan tab Album Ikan di Lobi + bungkus openLobi asli */
+  if(typeof LTABS!=='undefined'&&!LTABS.some(function(t){return t[0]==='ikan';}))
+    LTABS.push(['ikan','Album Ikan']);
+  var openLobiAsli=window.openLobi;
+  window.openLobi=function(tab,msg){
+    if(tab==='ikan'||(!tab&&typeof lobiTab!=='undefined'&&lobiTab==='ikan')){
+      renderLobiAlbum(msg); return;
+    }
+    openLobiAsli(tab,msg);
+  };
+
+  /* ===== BUKU LIST IKAN: item ensiklopedia, dibeli di Toko Gaya,
+     barangnya di Lobi >> Gaya, fungsinya cuma dibaca (desain buku) ===== */
+  var BOOK_PRICE=2000, BOOK_LV=5;
+  F.bookPrice=BOOK_PRICE; F.bookLv=BOOK_LV;
+  if(typeof ICONS!=='undefined'&&!ICONS.buku_ikan){
+    ICONS.buku_ikan=function(){
+      return iP('M10 8 Q17 5 24 9 Q31 5 38 8 V40 Q31 37 24 41 Q17 37 10 40Z','#fff6e0')
+        +iP('M10 8 Q17 5 24 9 V41 Q17 37 10 40Z','#ffeec9')
+        +iL('M24 9 V41',IC_S,2)
+        +iP('M13 6 Q18 3.4 24 7 Q30 3.4 35 6 L38 8 Q31 5 24 9 Q17 5 10 8Z','#3d86c9')
+        +iP('M14 26 Q18 21 23 26 Q18 31 14 26Z','#5ec8e8')
+        +iP('M14 26 L11 22.6 V29.4Z','#3d86c9')+iC(20.6,24.8,0.9,'#23405a',1)
+        +iL('M28 17 H35 M28 21 H35 M28 29 H34','#c9b8a0',1.8)
+        +iL('M13 34 H21','#c9b8a0',1.8)+iH(14,12); };
+  }
+  if(typeof GEAR!=='undefined'&&!GEAR.buku_ikan)
+    GEAR.buku_ikan={n:'Buku List Ikan',i:'📖',c:BOOK_PRICE,lv:BOOK_LV,slot:'book',art:'book'};
+  if(typeof SLOTS!=='undefined'&&!SLOTS.some(function(x){return x[0]==='book';})){
+    SLOTS.push(['book','BUKU']); SLOTICON.book='buku_ikan';
+  }
+  F.bookOwned=function(){ return typeof own==='function'&&own('buku_ikan'); };
+  function bookEntryHTML(place,zone,f){
+    var caught=F.album[f.n]||0;
+    return '<div style="display:flex;gap:9px;align-items:center;padding:7px 2px;'+
+      'border-bottom:1px dashed rgba(160,120,80,.45)">'+
+      '<canvas class="fishArt bookArt" data-place="'+place+'" data-fish="'+f.n+
+      '" width="176" height="92" style="width:76px;height:40px;border-radius:8px;flex:none"></canvas>'+
+      '<div style="text-align:left;line-height:1.42;font-size:11.5px;color:#5a4636">'+
+      '<b style="font-size:13px">'+f.n+'</b> '+
+      '<span style="color:'+RAR_COLOR[f.rar]+';font-weight:800">'+f.rar+'</span>'+
+      (caught?' <span style="opacity:.7">· sudah x'+caught+'</span>':'')+'<br>'+
+      '🕐 <b>'+hrsLabel(f)+'</b> · '+ZONE_LABEL[zone]+' · nilai jual 🪙 '+f.v+'<br>'+
+      BAITS[fishFavBait(f)].icon+' Umpan favorit: <b>'+BAITS[fishFavBait(f)].n+'</b><br>'+
+      '🎣 Butuh joran spek '+fishRodReq(f)+' ('+rodSpecName(fishRodReq(f))+') · '+
+      BEH_LABEL[f.beh]+' · tarikan '+strengthLabel(f)+' ('+f.diff+'/10)<br>'+
+      '<span style="opacity:.85">'+f.trait+'</span></div></div>';
+  }
+  F.openBook=function(){
+    if(!s) return;
+    popCtx='lobi';
+    var h='<div style="background:linear-gradient(90deg,#8a5a3a 0 14px,#a8763e 14px 18px,#fff8ea 18px);'+
+      'border:2px solid #6b4a36;border-radius:10px 16px 16px 10px;padding:14px 14px 10px 30px;'+
+      'box-shadow:inset 6px 0 10px rgba(107,74,54,.28)">'+
+      '<div style="text-align:center;color:#6b4a36">'+
+      '<div style="font-size:21px;font-weight:900">📖 Buku List Ikan</div>'+
+      '<div style="font-size:11.5px;opacity:.8;margin:2px 0 8px">Ensiklopedia ikan Cozy Pet Arcade · '+
+      allFish().length+' ikan · tiap ikan hanya ada pada jamnya · umpan favorit & spek joran tercatat di sini</div></div>';
+    ORDER.forEach(function(k){ var pl=PLACES[k];
+      h+='<div style="margin-top:10px;text-align:left;color:#6b4a36;font-weight:900;font-size:14px">'+
+        pl.icon+' '+pl.name+'</div>'+
+        '<div style="font-size:11px;color:#8a6f52;text-align:left">'+pl.desc+'</div>';
+      ['dekat','sedang','jauh'].forEach(function(z){
+        pl.fish[z].forEach(function(f){ h+=bookEntryHTML(k,z,f); }); });
+    });
+    h+='<div style="text-align:center;font-size:11px;color:#8a6f52;margin-top:10px">'+
+      '— tamat — kadang yang menyambar sampah; jual saja 1 koin di Toko 🗑️</div></div>'+
+      '<button class="big" style="width:100%" onclick="openLobi(\'acc\')">KEMBALI KE LOBI</button>';
+    showPop('📖 BUKU LIST IKAN',h); drawAlbumArt();
+    var pop=document.querySelector('.pop'); if(pop) pop.scrollTop=0;
+  };
+  /* ketuk buku di Lobi Gaya = membaca, bukan memakai */
+  var toggleGearAsli=window.toggleGear;
+  window.toggleGear=function(id){
+    if(id==='buku_ikan'){ F.openBook(); return; }
+    toggleGearAsli(id);
+  };
+  /* label BACA untuk kartu buku di Lobi Gaya + subjudul rapi di Toko */
+  var openLobiBuku=window.openLobi;
+  window.openLobi=function(tab,msg){
+    openLobiBuku(tab,msg);
+    if((tab||lobiTab)==='acc'&&typeof PIN_REG!=='undefined'&&PIN_REG['lobi:buku_ikan']){
+      PIN_REG['lobi:buku_ikan'].act='BACA 📖';
+      PIN_REG['lobi:buku_ikan'].sub='Ensiklopedia ikan: jam, zona, umpan favorit, spek joran, perilaku & nilai tiap ikan. Ketuk untuk membaca.';
+      document.querySelectorAll('#popList .icard').forEach(function(card){
+        var nm=card.querySelector('.iname');
+        if(nm&&nm.textContent.indexOf('Buku List Ikan')===0){
+          var foot=card.querySelector('.ifoot');
+          if(foot) foot.innerHTML='<span class="pinOwn">BACA 📖</span>';
+        }
+      });
+    }
+  };
+  var openShopBuku=window.openShop;
+  window.openShop=function(tab,msg){
+    openShopBuku(tab,msg);
+    if((tab||shopTab)==='acc'&&typeof PIN_REG!=='undefined'&&PIN_REG['shop:buku_ikan'])
+      PIN_REG['shop:buku_ikan'].sub='Ensiklopedia ikan lengkap: jam, zona, umpan favorit, spek joran, perilaku & nilai. Sesudah dibeli ada di Lobi → Gaya, ketuk untuk membaca.';
+    if((tab||shopTab)==='sell') renderSellFishTrash();
+  };
+  /* ===== JORAN + UMPAN di Toko Gaya =====
+     Joran habis pakai: bisa dibeli lagi sesudah patah (sisa pemakaian
+     bertambah). Umpan stok jumlah, dibeli per pakai, dipilih sebelum
+     mancing di layar memancing. */
+  function rodIcon(col,col2,reel){
+    return function(){
+      return iL('M8 42 Q24 28 42 6',col,3.4)+iL('M10 40 Q25 27 41 8',col2,1.6)
+        +iL('M42 6 Q44 18 38 26','#ffffff',1.5)+iC(38,28,2.4,'#ff5a7a',1)
+        +iC(17,34,4.4,reel)+iC(17,34,1.7,'#fff3dc',1)
+        +iP('M30 38 Q35 34 40 38 Q35 42 30 38Z','#5ec8e8')
+        +iP('M30 38 L26.5 35.4 V40.6Z','#3d86c9'); };
+  }
+  ['kayu','stainless','higly'].forEach(function(k){ var rd=RODS[k];
+    if(typeof ICONS!=='undefined'&&!ICONS[rd.id])
+      ICONS[rd.id]=rodIcon(rd.col,rd.col2,rd.reel);
+    if(typeof GEAR!=='undefined'&&!GEAR[rd.id])
+      GEAR[rd.id]={n:rd.n,i:'🎣',c:rd.price,lv:rd.lv,slot:'rod',art:'rod'};
+  });
+  if(typeof SLOTS!=='undefined'&&!SLOTS.some(function(x){return x[0]==='rod';})){
+    SLOTS.push(['rod','JORAN']); SLOTICON.rod='joran_kayu';
+  }
+  function baitIcon(k){
+    return function(){
+      if(k==='cacing') return iL('M10 34 Q18 20 26 30 Q34 40 40 24','#e88aa8',5)
+        +iL('M14 29 Q20 22 26 30','#c95a7a',2)+iC(40,23,2.6,'#c95a7a',1);
+      if(k==='pelet') return iC(17,30,7,'#a8763e')+iC(30,26,8,'#c98d54')
+        +iC(24,36,6,'#8a5a3a')+iC(27,23,1.6,'#fff3dc',1);
+      if(k==='udang') return iP('M14 14 Q34 10 38 26 Q40 38 28 40 Q18 41 15 33 Q13 26 20 24 Q14 20 14 14Z','#ff9a7a')
+        +iL('M20 18 Q30 16 34 25 M18 27 Q27 25 33 32','#e85a3a',2)
+        +iL('M15 14 Q10 8 6 8 M17 13 Q14 6 10 5','#e85a3a',1.8)+iC(20,18,1.8,'#23405a',1);
+      return iP('M24 6 Q34 16 32 28 L28 24 L24 30 L20 24 L16 28 Q14 16 24 6Z','#e8a8c8')
+        +iL('M18 30 Q16 38 12 41 M24 31 V42 M30 30 Q32 38 36 41','#c95a9a',2.4)
+        +iC(20,20,1.8,'#23405a',1)+iC(28,20,1.8,'#23405a',1);
+    };
+  }
+  BAIT_ORDER.forEach(function(k){ var b=BAITS[k];
+    if(typeof ICONS!=='undefined'&&!ICONS[b.id]) ICONS[b.id]=baitIcon(k);
+    if(typeof GEAR!=='undefined'&&!GEAR[b.id])
+      GEAR[b.id]={n:b.n,i:b.icon,c:b.price,lv:b.lv,slot:'bait',art:'bait'};
+    if(typeof ITEMS!=='undefined'&&!ITEMS[b.id])
+      ITEMS[b.id]={n:b.n,i:b.icon,c:b.price,lv:b.lv,cat:'umpan',eff:{},d:b.desc};
+  });
+  if(typeof SLOTS!=='undefined'&&!SLOTS.some(function(x){return x[0]==='bait';})){
+    SLOTS.push(['bait','UMPAN']); SLOTICON.bait='umpan_cacing';
+  }
+  /* ketuk joran di Lobi Gaya = memakai joran itu untuk memancing */
+  var toggleGearRod=window.toggleGear;
+  window.toggleGear=function(id){
+    var keys=ROD_ORDER.filter(function(k){return RODS[k].id===id;});
+    if(keys.length){ var k=keys[0];
+      if(F.equipRod(k)&&typeof openLobi==='function')
+        openLobi('acc','🎣 '+RODS[k].n+' dipakai untuk memancing! Sisa '+rodUsesLeft(k)+'x pakai.');
+      return; }
+    toggleGearRod(id);
+  };
+  /* beli joran langsung terpakai, bisa dibeli lagi sesudah patah */
+  var buyGearRod=window.buyGear;
+  window.buyGear=function(id){
+    var keys=ROD_ORDER.filter(function(k){return RODS[k].id===id;});
+    if(keys.length){ F.buyRod(keys[0]); return; }
+    buyGearRod(id);
+  };
+  function patchGearCards(ctxName){
+    if(typeof PIN_REG==='undefined') return;
+    ['kayu','stainless','higly'].forEach(function(k){ var rd=RODS[k];
+      var reg=PIN_REG[ctxName+':'+rd.id]; if(!reg) return;
+      var sisa=rodUsesLeft(k), lk=typeof locked==='function'&&locked(rd.lv);
+      if(ctxName==='shop'){
+        reg.sub=rd.desc+' Harga 🪙 '+rd.price+', tahan '+rd.dur+'x pakai'+
+          (sisa>0?' · sisa punyamu '+sisa+'x':'')+
+          '. Patah? Beli lagi di sini. Sesudah dibeli ada di Lobi → Gaya.';
+        reg.off=!!lk||(typeof s!=='undefined'&&s&&s.coin<rd.price);
+        reg.act=(sisa>0?'BELI LAGI 🪙 ':'BELI 🪙 ')+rd.price;
+        reg.click="__fish.buyRod('"+k+"')";
+      } else {
+        reg.sub=rd.desc+' Sisa '+sisa+'x pakai.';
+        reg.act=(F.rod===k?'TERPAKAI 🎣':'PAKAI JORAN');
+      }
+    });
+    BAIT_ORDER.forEach(function(k){ var b=BAITS[k];
+      var reg=PIN_REG[ctxName+':'+b.id]; if(!reg) return;
+      var lk=typeof locked==='function'&&locked(b.lv);
+      reg.sub=b.desc+' Stok umpanmu x'+baitStock(k)+
+        '. Dipilih sebelum mancing, berkurang 1 tiap lemparan.';
+      if(ctxName==='shop'){
+        reg.off=!!lk||(typeof s!=='undefined'&&s&&s.coin<b.price);
+        reg.act='BELI 🪙 '+b.price;
+      }
+    });
+    document.querySelectorAll('#popList .icard').forEach(function(card){
+      var nm=card.querySelector('.iname'); if(!nm) return;
+      var foot=card.querySelector('.ifoot'); if(!foot) return;
+      ['kayu','stainless','higly'].forEach(function(k){
+        if(nm.textContent.indexOf(RODS[k].n)!==0) return;
+        if(ctxName==='shop')
+          foot.innerHTML='<button class="coinBtn" onclick="event.stopPropagation();pinTap(\'shop\',\''+
+            RODS[k].id+'\',this)">'+itemIcon('_coin',17)+RODS[k].price+'</button>';
+        else foot.innerHTML='<span class="pinOwn">'+
+          (F.rod===k?'terpakai 🎣 · sisa '+rodUsesLeft(k)+'x':'sisa '+rodUsesLeft(k)+'x')+'</span>';
+      });
+      BAIT_ORDER.forEach(function(k){
+        if(nm.textContent.indexOf(BAITS[k].n)!==0) return;
+        if(ctxName==='shop')
+          foot.innerHTML='<button class="coinBtn" onclick="event.stopPropagation();pinTap(\'shop\',\''+
+            BAITS[k].id+'\',this)">'+itemIcon('_coin',17)+BAITS[k].price+'</button>'+
+            '<div style="font-size:10.5px;font-weight:800;opacity:.75">stok x'+baitStock(k)+'</div>';
+      });
+    });
+  }
+  var openShopRod=window.openShop;
+  window.openShop=function(tab,msg){ openShopRod(tab,msg);
+    if((tab||shopTab)==='acc') patchGearCards('shop'); };
+  var openLobiRod=window.openLobi;
+  window.openLobi=function(tab,msg){ openLobiRod(tab,msg);
+    if((tab||lobiTab)==='acc') patchGearCards('lobi'); };
+  /* pop-up transaksi joran (beli lagi) + umpan (pilih jumlah) */
+  var pinTapAsli=window.pinTap;
+  window.pinTap=function(ctx,key,el){
+    if(ctx==='shop'&&typeof PIN_REG!=='undefined'&&PIN_REG['shop:'+key]){
+      var rk=ROD_ORDER.filter(function(k){return RODS[k].id===key;})[0];
+      var bk=BAIT_ORDER.filter(function(k){return BAITS[k].id===key;})[0];
+      var d=PIN_REG['shop:'+key];
+      if(rk){ var rd=RODS[rk];
+        if(d.off){ PIN_POP={off:true};
+          pinPopShow(d,d.sub+'<br>'+(d.lock?lockMsg(rd.lv):'Koin kurang! Main arcade dulu ya 🎮'),
+            d.act||'BELI',false); return; }
+        PIN_POP={mode:'eval',click:"__fish.buyRod('"+rk+"')"};
+        pinPopShow(d,d.sub+'<br>Beli <b>'+rd.n+'</b> seharga <b>🪙 '+rd.price+'</b>?',
+          (rodUsesLeft(rk)>0?'BELI LAGI 🪙 ':'BELI 🪙 ')+rd.price,false);
+        return;
+      }
+      if(bk){ var b=BAITS[bk];
+        if(d.off){ PIN_POP={off:true};
+          pinPopShow(d,d.sub+'<br>'+(d.lock?lockMsg(b.lv):'Koin kurang! Main arcade dulu ya 🎮'),
+            d.act||'BELI',false); return; }
+        var max=Math.min(99,Math.floor(s.coin/b.price));
+        PIN_POP={mode:'baitQty',bait:bk,price:b.price,max:max,
+          maxNote:'maks '+max+' (koinmu 🪙 '+fmtCoin(s.coin)+')'};
+        pinPopShow(d,'Beli berapa '+b.icon+' <b>'+b.n+'</b>? Stok sekarang x'+baitStock(bk)+
+          ', harga 🪙 '+b.price+' per umpan.','BELI',true);
+        return;
+      }
+    }
+    pinTapAsli(ctx,key,el);
+  };
+  var pinPopGoAsli=window.pinPopGo;
+  window.pinPopGo=function(){
+    if(typeof PIN_POP!=='undefined'&&PIN_POP&&PIN_POP.mode==='baitQty'){
+      var bk=PIN_POP.bait, q=parseInt(document.getElementById('ppQty').value,10)||1;
+      pinPopClose(); pinKeepScroll(); F.buyBait(bk,q); return;
+    }
+    pinPopGoAsli();
+  };
+  /* ===== misi memancing acak tampil di menu Misi ===== */
+  var openMisiAsli=window.openMisi;
+  window.openMisi=function(tab){
+    openMisiAsli(tab);
+    var pop=document.getElementById('popList'); if(!pop) return;
+    var d=document.createElement('div'); d.id='fishMissions';
+    d.innerHTML=fishMissionsHTML(); pop.appendChild(d);
+  };
+  /* ===== jual ikan tangkapan + sampah di Toko tab Jual ===== */
+  function renderSellFishTrash(){
+    var pop=document.getElementById('popList'); if(!pop) return;
+    var rows='', any=false;
+    allFish().forEach(function(o){ var n=F.fishBag[o.fish.n]||0; if(!n) return; any=true;
+      rows+='<div class="opt" onclick="__fish.sellFish(\''+o.fish.n+'\')">'+
+        '<span>🐟 '+o.fish.n+' x'+n+' <small>('+PLACES[o.place].name+')</small></span>'+
+        '<span class="price">JUAL 🪙 '+o.fish.v+'</span></div>'; });
+    if(F.trashBag>0){ any=true;
+      rows+='<div class="opt" onclick="__fish.sellTrash()">'+
+        '<span>🗑️ Sampah hasil memancing x'+F.trashBag+'</span>'+
+        '<span class="price">JUAL 🪙 1</span></div>'; }
+    var d=document.createElement('div'); d.id='sellFishTrash';
+    d.innerHTML='<div class="sec">🎣<span>HASIL MEMANCING</span></div>'+
+      (any?rows:'<div class="emptybox"><b>Belum ada hasil memancing</b>'+
+        '<small>Memancing dari Tour, hasilnya bisa dijual di sini.</small></div>');
+    pop.appendChild(d);
+  }
+  F.sellFish=function(name){
+    var o=allFish().filter(function(x){return x.fish.n===name;})[0];
+    if(!o||!(F.fishBag[name]>0)) return;
+    F.fishBag[name]--; if(s){ s.coin+=o.fish.v; }
+    if(typeof sfxKoin==='function') sfxKoin();
+    if(typeof update==='function') update(); if(typeof save==='function') save();
+    openShop('sell','💰 Terjual: '+name+' (+'+o.fish.v+' koin)');
+  };
+  F.sellTrash=function(){
+    if(F.trashBag<1) return;
+    F.trashBag--; if(s){ s.coin+=1; }
+    if(typeof sfxKoin==='function') sfxKoin();
+    if(typeof update==='function') update(); if(typeof save==='function') save();
+    openShop('sell','💰 Terjual: sampah hasil memancing (+1 koin)');
+  };
+  /* ===== MEMANCING MASUK DARI TOUR ===== */
+  var openTourAsli=window.openTour;
+  F.tourGo=function(where){
+    if(where==='memancing'){ closeMenu(); F.enter(F.place); return; }
+    openTourAsli();
+  };
+  window.openTour=function(){
+    if(!s) return;
+    popCtx='tour';
+    var festTxt=(typeof festOpen==='function'&&festOpen())
+      ?'Festival sedang buka: kios Tebak Cangkang, Capit Boneka & Kincir Ajaib.'
+      :'Festival terbuka di Level '+(typeof FEST_LV!=='undefined'?FEST_LV:20)+'.';
+    var h='<div class="shopTip">Mau jalan-jalan ke mana hari ini?</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">'+
+      '<button class="tab" style="padding:16px 8px;font-size:15px;line-height:1.5" '+
+      'onclick="__fish.tourGo(\'festival\')">🎪<br><b>Festival</b><br>'+
+      '<small style="font-weight:600;opacity:.75">'+festTxt+'</small></button>'+
+      '<button class="tab on" style="padding:16px 8px;font-size:15px;line-height:1.5" '+
+      'onclick="__fish.tourGo(\'memancing\')">🎣<br><b>Memancing</b></button></div>';
+    showPop('🗺️ TOUR',h);
+  };
+  F.openTourHub=window.openTour;
+
+  var FISH_CSS=
+    '#fishCtl,#fishCtl *{-webkit-user-select:none;user-select:none;'+
+    '-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}'+
+    '#fishCtl{touch-action:manipulation}'+
+    '.fishPlaceRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:rgba(255,253,248,.82);border:1px solid #efdfc9;border-radius:18px;padding:4px;box-shadow:0 1px 2px rgba(107,74,54,.06)}'+
+    '.fishBaitRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}'+
+    '.fishPlaceBtn,.fishBaitBtn{position:relative;cursor:pointer;font-family:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,border-color .15s,transform .1s}'+
+    '.fishPlaceBtn{border:0;background:transparent;border-radius:14px;min-height:52px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#96755a}'+
+    '.fishPlaceBtn .fishSvgIco{width:20px;height:20px;display:block}'+
+    '.fishPlaceName{font-size:12.5px;font-weight:700;letter-spacing:.2px;line-height:1}'+
+    '.fishPlaceBtn.on{background:#3e2a1e;color:#fff6e8;box-shadow:0 4px 10px rgba(62,42,30,.28)}'+
+    '.fishPlaceBtn.on .fishPlaceIcon{color:#ffb25e}'+
+    '.fishPlaceBtn:active,.fishBaitBtn:active{transform:scale(.97)}'+
+    '.fishBaitBtn{min-width:0;border:1px solid #efdfc9;background:#fffdf8;border-radius:16px;min-height:58px;padding:7px 6px;display:flex;align-items:center;gap:5px;text-align:left;color:#4a3423;box-shadow:0 1px 2px rgba(107,74,54,.06)}'+
+    '.fishBaitIcon{flex:0 0 auto;width:27px;height:27px;border-radius:10px;display:flex;align-items:center;justify-content:center}'+
+    '.fishBaitIcon .fishSvgIco{width:19px;height:19px;display:block}'+
+    '.fishBait-cacing .fishBaitIcon{background:#fdeef2;color:#d95d84}'+
+    '.fishBait-pelet .fishBaitIcon{background:#fdf0dd;color:#c47a1e}'+
+    '.fishBait-udang .fishBaitIcon{background:#fdeadd;color:#d95f33}'+
+    '.fishBait-cumi .fishBaitIcon{background:#f0eafd;color:#7a5fc0}'+
+    '.fishBaitMeta{display:flex;flex-direction:column;gap:1px;min-width:0}'+
+    '.fishBaitName{font-size:12px;font-weight:700;line-height:1.1}'+
+    '.fishBaitStock{font-size:11px;font-weight:600;color:#a98a6d;line-height:1.1}'+
+    '.fishBaitBtn.on{border-color:#f08a2e;background:#fff4e4;box-shadow:0 0 0 1px #f08a2e,0 4px 10px rgba(240,138,46,.18)}'+
+    '.fishBaitBtn.kosong{opacity:.45}'+
+    '.fishBaitBtn.kosong .fishBaitIcon{filter:grayscale(1)}'+
+    '.fishPickBadge{position:absolute;top:-6px;right:-4px;border:2px solid #fff;width:15px;height:15px;border-radius:50%;background:#f08a2e;color:#fff;font-size:9.5px;font-weight:800;line-height:15px;text-align:center;z-index:2}'+
+    '.fishPlaceBtn .fishPickBadge{display:none}'+
+    /* bar warna saja, di dalam layar game bagian bawah menimpa strip
+       cokelat log; tanpa kartu, tanpa tulisan zona */
+    '#fishPowerBar{display:none;position:absolute;left:16px;right:16px;bottom:9px;'+
+    'z-index:30;pointer-events:none;-webkit-user-select:none;user-select:none;'+
+    '-webkit-touch-callout:none}'+
+    '#fishPowerTrack{position:relative;height:15px;border-radius:999px;overflow:visible;'+
+    'border:2px solid rgba(255,246,230,.95);background:linear-gradient(90deg,#9ac8ff 0 30%,#ffd166 30% 65%,#58d68a 65% 85%,#ff6b6b 85% 100%);'+
+    'box-shadow:0 2px 7px rgba(0,0,0,.35),inset 0 2px 4px rgba(255,255,255,.5),inset 0 -3px 5px rgba(0,0,0,.18)}'+
+    '#fishPowerMarker{position:absolute;top:-4px;width:6px;height:21px;margin-left:-3px;'+
+    'background:#fff;border:2px solid #6b4a36;border-radius:4px;'+
+    'box-shadow:0 2px 5px rgba(0,0,0,.45);z-index:2}';
+  function pasangKontrol(){
+    if(document.getElementById('fishCtl')) return;
+    var screen=document.querySelector('.screen'); if(!screen) return;
+    if(!document.getElementById('fishStyle')){
+      var st=document.createElement('style'); st.id='fishStyle';
+      st.textContent=FISH_CSS; document.head.appendChild(st); }
+    var d=document.createElement('div'); d.id='fishCtl';
+    d.style.cssText='margin:8px 2px 2px;text-align:center';
+    var tabs=ORDER.map(function(k){ var p=PLACES[k];
+      return '<button class="fishPlaceBtn fishPlace-'+k+(k===F.place?' on':'')+'" id="fishTab-'+k+'" '+
+        'aria-label="Tempat '+p.name+'"><span class="fishPlaceIcon">'+fishSvg(k,'fishSvgIco')+'</span>'+
+        '<span class="fishPlaceName">'+p.name.split(' ')[0]+'</span>'+
+        (k===F.place?'<span class="fishPickBadge">✓</span>':'')+'</button>';
+    }).join('');
+    /* layar bersih: pilihan tempat, sisa joran, pilihan umpan, tombol.
+       Bar warna ada di dalam layar bawah. Tanpa jam & deskripsi. */
+    d.innerHTML=
+      '<div class="fishPlaceRow">'+tabs+'</div>'+
+      '<div id="fishGearInfo" style="font-size:11.5px;font-weight:800;color:var(--ink2);margin-top:8px;line-height:1.4"></div>'+
+      '<div id="fishBaitRow" class="fishBaitRow" style="margin-top:6px"></div>'+
+      '<button class="big" id="fishBtn" style="width:100%;margin-top:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none">Lempar</button>';
+    screen.parentNode.insertBefore(d,screen.nextSibling);
+    /* bar warna di dalam layar game bagian bawah (strip cokelat) */
+    var pb=document.createElement('div'); pb.id='fishPowerBar';
+    pb.setAttribute('aria-hidden','true');
+    pb.innerHTML='<div id="fishPowerTrack"><div id="fishPowerMarker"></div></div>';
+    screen.appendChild(pb);
+    /* cegah salin teks / menu konteks / seret saat memancing (termasuk
+       tahan lama bar tarikan Stardew) */
+    ['contextmenu','selectstart','dragstart'].forEach(function(ev){
+      d.addEventListener(ev,function(e){ e.preventDefault(); }); });
+    ORDER.forEach(function(k){ document.getElementById('fishTab-'+k)
+      .addEventListener('click',function(){ F.setPlace(k); }); });
+    var b=document.getElementById('fishBtn');
+    b.addEventListener('pointerdown',function(e){ e.preventDefault();
+      try{b.setPointerCapture(e.pointerId);}catch(_){} press(); });
+    b.addEventListener('pointerup',function(e){ e.preventDefault(); release(); });
+    b.addEventListener('pointercancel',function(){ release(); });
+    b.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+    infoLine();
+  }
+  F.enter=function(place){
+    F.on=true; grantStarterBait(); pasangKontrol(); pasangTajam();
+    petX=38; GROUND=97;
+    if(window.A){ A.type='idle'; A.dir=1; A.t=30; }
+    document.getElementById('bubble').style.display='none';
+    F.setPlace(place||F.place);
+  };
+  F.exit=function(){ F.on=false; lepasTajam(); GROUND=112; petX=100; };
+
+  /* ===== PRODUKSI: progres persisten per slot + keluar adegan =====
+     Album, tas ikan/sampah, sisa joran, joran/umpan terpilih, umpan
+     awal, misi memancing, tempat terakhir, dan jumlah lemparan
+     disimpan di s.fish. Stok umpan tetap di s.inv dan kepemilikan
+     Buku List Ikan/joran tetap di s.own, jadi semuanya ikut slot
+     simpanan yang sama. Sinkronisasi dijaga identitas objek s supaya
+     progres slot lain tidak pernah tertimpa. */
+  var fishLoadedFor=null, fishLoadedSlot=null;
+  function fishNum(v,max){ v=Math.floor(Number(v)||0);
+    return Math.max(0,Math.min(max||999999,v)); }
+  function fishBagClean(o){
+    var out={}; if(!o||typeof o!=='object') return out;
+    Object.keys(o).forEach(function(k){ var n=fishNum(o[k],99999);
+      if(n>0) out[k]=n; });
+    return out;
+  }
+  function fishDefaults(){
+    return {album:{},fishBag:{},trashBag:0,trashCaught:0,casts:0,
+      rod:'bambu',rodUses:{bambu:30,kayu:0,stainless:0,higly:0},
+      rodBroken:false,brokenRodName:'',bait:'cacing',baitStarter:false,
+      missions:[],missionDay:'',place:'danau'};
+  }
+  function fishApply(d){
+    d=d||fishDefaults();
+    F.album=fishBagClean(d.album); F.fishBag=fishBagClean(d.fishBag);
+    F.trashBag=fishNum(d.trashBag,99999);
+    F.trashCaught=fishNum(d.trashCaught,999999);
+    F.casts=fishNum(d.casts,999999);
+    F.rodUses={bambu:30,kayu:0,stainless:0,higly:0};
+    if(d.rodUses&&typeof d.rodUses==='object')
+      ROD_ORDER.forEach(function(k){
+        F.rodUses[k]=fishNum(d.rodUses[k],99999); });
+    F.rod=(d.rod&&RODS[d.rod]&&F.rodUses[d.rod]>0)?d.rod:null;
+    if(!F.rod){ var spare=null;
+      ROD_ORDER.forEach(function(k){ if(F.rodUses[k]>0) spare=k; });
+      F.rod=spare; }
+    F.rodBroken=!F.rod;
+    F.brokenRodName=typeof d.brokenRodName==='string'?d.brokenRodName:'';
+    F.bait=BAITS[d.bait]?d.bait:'cacing';
+    F.baitStarter=!!d.baitStarter;
+    F.missions=Array.isArray(d.missions)?d.missions.filter(function(m){
+      return m&&typeof m==='object'&&typeof m.txt==='string'&&
+        fishNum(m.t,999)>0; }).map(function(m){
+        return {kind:m.kind||'semua',fish:m.fish||null,place:m.place||null,
+          t:fishNum(m.t,999),prog:Math.min(fishNum(m.t,999),fishNum(m.prog,999)),
+          ready:!!m.ready&&!m.done,done:!!m.done,txt:m.txt,
+          rw:fishNum(m.rw,999999),xp:fishNum(m.xp,99999)}; }):[];
+    F.missionDay=typeof d.missionDay==='string'?d.missionDay:'';
+    if(F.missionDay==='demo'){ F.missionDay=''; F.missions=[]; }
+    F.place=PLACES[d.place]?d.place:'danau';
+    F.pendingBreak=false;
+  }
+  function fishLoadFromSave(){
+    if(typeof s==='undefined'||!s) return false;
+    if(fishLoadedFor===s&&fishLoadedSlot===(typeof currentSlot!=='undefined'?currentSlot:null))
+      return true;
+    fishApply(s.fish);
+    fishLoadedFor=s;
+    fishLoadedSlot=(typeof currentSlot!=='undefined'?currentSlot:null);
+    return true;
+  }
+  function fishSyncToSave(){
+    if(typeof s==='undefined'||!s) return false;
+    /* Objek s berganti (slot baru/lanjut): muat dulu, jangan timpa. */
+    if(fishLoadedFor!==s) fishLoadFromSave();
+    s.fish={album:fishBagClean(F.album),fishBag:fishBagClean(F.fishBag),
+      trashBag:fishNum(F.trashBag,99999),
+      trashCaught:fishNum(F.trashCaught,999999),
+      casts:fishNum(F.casts,999999),rod:F.rod,
+      rodUses:{bambu:fishNum(F.rodUses.bambu,99999),
+        kayu:fishNum(F.rodUses.kayu,99999),
+        stainless:fishNum(F.rodUses.stainless,99999),
+        higly:fishNum(F.rodUses.higly,99999)},
+      rodBroken:!!F.rodBroken,brokenRodName:F.brokenRodName||'',
+      bait:F.bait,baitStarter:!!F.baitStarter,
+      missions:F.missions.map(function(m){ return {kind:m.kind,
+        fish:m.fish||null,place:m.place||null,t:m.t,prog:m.prog,
+        ready:!!m.ready,done:!!m.done,txt:m.txt,rw:m.rw,xp:m.xp}; }),
+      missionDay:F.missionDay||'',place:F.place};
+    return true;
+  }
+  function fishPersist(){
+    if(fishSyncToSave()&&typeof save==='function') save();
+  }
+  F.loadFromSave=fishLoadFromSave; F.syncToSave=fishSyncToSave;
+  F.persist=fishPersist; F.production=true;
+
+  /* Simpan selalu menulis progres memancing terbaru lebih dulu. */
+  if(typeof window.saveNow==='function'&&!window.saveNow._fishWrapped){
+    var saveNowAsli=window.saveNow;
+    window.saveNow=function(){ fishSyncToSave(); return saveNowAsli(); };
+    window.saveNow._fishWrapped=true;
+  }
+  ['startGame','continueGame'].forEach(function(nm){
+    var asli=window[nm]; if(typeof asli!=='function'||asli._fishWrapped) return;
+    window[nm]=function(){ var r=asli.apply(this,arguments);
+      fishLoadedFor=null; fishLoadFromSave(); fishPersist(); return r; };
+    window[nm]._fishWrapped=true;
+  });
+
+  /* Keluar adegan: sembunyikan kontrol/bar, pulihkan kanvas & pet. */
+  var fishExitAsli=F.exit;
+  F.exit=function(){
+    var wasOn=F.on;
+    fishExitAsli();
+    F.holding=false; F.state='idle'; F.t=0; F.fish=null; F.trash=null;
+    F.sils=[]; F.splash=[]; F.ripples=[]; F.speechT=0; F.expr='idle';
+    var ctl=document.getElementById('fishCtl');
+    if(ctl) ctl.style.display='none';
+    var pb=document.getElementById('fishPowerBar');
+    if(pb) pb.style.display='none';
+    var bub=document.getElementById('bubble');
+    if(bub){ bub.style.left=''; bub.style.top=''; bub.style.maxWidth='';
+      bub.style.display='none'; bub._l=''; bub._t=''; }
+    if(typeof bubble!=='undefined'&&bubble) bubble.t=0;
+    if(wasOn) fishPersist();
+  };
+  var fishEnterAsli=F.enter;
+  F.enter=function(place){
+    fishLoadFromSave();
+    fishEnterAsli(place||F.place);
+    var ctl=document.getElementById('fishCtl');
+    if(ctl) ctl.style.display='';
+    infoLine(); btnLabel(); fishPersist();
+  };
+  /* Pilihan yang mengubah progres langsung disimpan. */
+  var fishSetPlaceAsli=F.setPlace;
+  F.setPlace=function(k){ fishSetPlaceAsli(k); fishPersist(); };
+  var fishSelectBaitAsli=F.selectBait;
+  F.selectBait=function(k){ var r=fishSelectBaitAsli(k);
+    if(r) fishPersist(); return r; };
+  var fishEquipAsli=F.equipRod;
+  F.equipRod=function(k){ var r=fishEquipAsli(k);
+    if(r) fishPersist(); return r; };
+
+  /* Pindah menu/arcade = keluar dari tempat memancing. Menu yang
+     dibuka dari dalam memancing (beli joran/umpan, jual, klaim)
+     juga mengembalikan adegan utama di belakang pop-up. */
+  ['openRawat','openLobi','openShop','openKandang','openMisi',
+   'openSettings','arcToggle','openArcade','startMini'].forEach(function(nm){
+    var asli=window[nm]; if(typeof asli!=='function'||asli._fishExit) return;
+    window[nm]=function(){ fishLoadFromSave(); if(F.on) F.exit();
+      return asli.apply(this,arguments); };
+    window[nm]._fishExit=true;
+  });
+  var fishTourGoAsli=F.tourGo;
+  F.tourGo=function(where){
+    fishLoadFromSave();
+    if(where!=='memancing'&&F.on) F.exit();
+    return fishTourGoAsli(where);
+  };
+  var fishOpenTourAsli=window.openTour;
+  window.openTour=function(){ fishLoadFromSave();
+    return fishOpenTourAsli.apply(this,arguments); };
+  fishLoadFromSave();
+})();
+</script>
 </body>
 </html>
