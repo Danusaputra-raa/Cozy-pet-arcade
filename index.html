@@ -4065,6 +4065,223 @@ function bgmPerc(tok,t,vol,dest){
   else if(tok==='s') noise(t,0.08,vol,'bandpass',1800,1200,1,dest);
   else if(tok==='h') noise(t,0.03,vol*0.5,'highpass',7000,8000,1,dest);
 }
+
+/* ---------- alunan lofi area pemancingan: D. Walsa Kopi Pagi ----------
+   Pilihan Zein dari prototipe lofi: piano felt akor ketuk 2-3,
+   klarinet melodi, kontrabas ketuk 1, rim sangat pelan, vinyl
+   tipis; 76 BPM birama 3/4, loop 23,7 detik mulus tanpa
+   fade/jeda di sambungan loop. Sintesis Web Audio murni memakai
+   AC/noiseBuf game, tanpa aset MP3. Selama di area pemancingan
+   lofi ini menggantikan BGM biasa dan mengikuti saklar Musik
+   (BGM.on); musik acara Ramadhan/Lebaran tetap prioritas.
+   Volume master 0,34 (BGM biasa 0,55) supaya tidak menutupi
+   efek suara memancing; lofiDuck() mengecilkan sesaat saat
+   sambaran. Data nada sama persis dengan contoh dengar D. */
+var LOFI_PEMANCING = {"walsa":{"nama":"Walsa Kopi Pagi","bpm":76,"bars":10,"beats":3,"vinyl":0.22,"water":0.0,"events":[[0,"kontrabas",43,1.8,0.8,0],[0,"klarinet",74,1.5,0.52,0.08],[0.02,"piano_felt",78,1.4,0.2,0.18],[1.0,"piano_felt",55,0.95,0.34,-0.18],[1,"rim",null,0.1,0.22,0.28],[1.008,"piano_felt",59,0.95,0.34,-0.06999999999999999],[1.016,"piano_felt",62,0.95,0.34,0.04000000000000001],[1.024,"piano_felt",66,0.95,0.34,0.15000000000000002],[1.5,"klarinet",71,0.5,0.52,0.08],[2.0,"piano_felt",55,0.95,0.27,-0.18],[2,"rim",null,0.1,0.22,0.28],[2,"klarinet",69,1,0.52,0.08],[2.008,"piano_felt",59,0.95,0.27,-0.06999999999999999],[2.016,"piano_felt",62,0.95,0.27,0.04000000000000001],[2.024,"piano_felt",66,0.95,0.27,0.15000000000000002],[3,"kontrabas",40,1.8,0.8,0],[3,"klarinet",67,1,0.52,0.08],[4.0,"piano_felt",52,0.95,0.34,-0.18],[4,"rim",null,0.1,0.22,0.28],[4,"klarinet",71,1,0.52,0.08],[4.008,"piano_felt",55,0.95,0.34,-0.06999999999999999],[4.016,"piano_felt",59,0.95,0.34,0.04000000000000001],[4.024,"piano_felt",62,0.95,0.34,0.15000000000000002],[5.0,"piano_felt",52,0.95,0.27,-0.18],[5,"rim",null,0.1,0.22,0.28],[5,"klarinet",74,1,0.52,0.08],[5.008,"piano_felt",55,0.95,0.27,-0.06999999999999999],[5.016,"piano_felt",59,0.95,0.27,0.04000000000000001],[5.024,"piano_felt",62,0.95,0.27,0.15000000000000002],[6,"kontrabas",48,1.8,0.8,0],[6,"klarinet",76,1.5,0.52,0.08],[6.02,"piano_felt",76,1.4,0.2,0.18],[7.0,"piano_felt",55,0.95,0.34,-0.18],[7,"rim",null,0.1,0.22,0.28],[7.008,"piano_felt",59,0.95,0.34,-0.06999999999999999],[7.016,"piano_felt",60,0.95,0.34,0.04000000000000001],[7.024,"piano_felt",64,0.95,0.34,0.15000000000000002],[8.0,"piano_felt",55,0.95,0.27,-0.18],[8,"rim",null,0.1,0.22,0.28],[8,"klarinet",72,1,0.52,0.08],[8.008,"piano_felt",59,0.95,0.27,-0.06999999999999999],[8.016,"piano_felt",60,0.95,0.27,0.04000000000000001],[8.024,"piano_felt",64,0.95,0.27,0.15000000000000002],[9,"kontrabas",50,1.8,0.8,0],[9,"klarinet",74,1,0.52,0.08],[10.0,"piano_felt",54,0.95,0.34,-0.18],[10,"rim",null,0.1,0.22,0.28],[10.008,"piano_felt",57,0.95,0.34,-0.06999999999999999],[10.016,"piano_felt",60,0.95,0.34,0.04000000000000001],[10.024,"piano_felt",64,0.95,0.34,0.15000000000000002],[10.5,"klarinet",72,0.5,0.52,0.08],[11.0,"piano_felt",54,0.95,0.27,-0.18],[11,"rim",null,0.1,0.22,0.28],[11,"klarinet",69,1,0.52,0.08],[11.008,"piano_felt",57,0.95,0.27,-0.06999999999999999],[11.016,"piano_felt",60,0.95,0.27,0.04000000000000001],[11.024,"piano_felt",64,0.95,0.27,0.15000000000000002],[12,"kontrabas",43,1.8,0.8,0],[12,"klarinet",71,2,0.52,0.08],[12.02,"piano_felt",78,1.4,0.2,0.18],[13.0,"piano_felt",55,0.95,0.34,-0.18],[13,"rim",null,0.1,0.22,0.28],[13.008,"piano_felt",59,0.95,0.34,-0.06999999999999999],[13.016,"piano_felt",62,0.95,0.34,0.04000000000000001],[13.024,"piano_felt",66,0.95,0.34,0.15000000000000002],[14.0,"piano_felt",55,0.95,0.27,-0.18],[14,"rim",null,0.1,0.22,0.28],[14,"klarinet",74,1,0.52,0.08],[14.008,"piano_felt",59,0.95,0.27,-0.06999999999999999],[14.016,"piano_felt",62,0.95,0.27,0.04000000000000001],[14.024,"piano_felt",66,0.95,0.27,0.15000000000000002],[15,"kontrabas",40,1.8,0.8,0],[15,"klarinet",76,1,0.52,0.08],[16.0,"piano_felt",52,0.95,0.34,-0.18],[16,"rim",null,0.1,0.22,0.28],[16,"klarinet",74,1,0.52,0.08],[16.008,"piano_felt",55,0.95,0.34,-0.06999999999999999],[16.016,"piano_felt",59,0.95,0.34,0.04000000000000001],[16.024,"piano_felt",62,0.95,0.34,0.15000000000000002],[17.0,"piano_felt",52,0.95,0.27,-0.18],[17,"rim",null,0.1,0.22,0.28],[17,"klarinet",71,1,0.52,0.08],[17.008,"piano_felt",55,0.95,0.27,-0.06999999999999999],[17.016,"piano_felt",59,0.95,0.27,0.04000000000000001],[17.024,"piano_felt",62,0.95,0.27,0.15000000000000002],[18,"kontrabas",45,1.8,0.8,0],[18,"klarinet",72,1.5,0.52,0.08],[18.02,"piano_felt",79,1.4,0.2,0.18],[19.0,"piano_felt",57,0.95,0.34,-0.18],[19,"rim",null,0.1,0.22,0.28],[19.008,"piano_felt",60,0.95,0.34,-0.06999999999999999],[19.016,"piano_felt",64,0.95,0.34,0.04000000000000001],[19.024,"piano_felt",67,0.95,0.34,0.15000000000000002],[19.5,"klarinet",76,0.5,0.52,0.08],[20.0,"piano_felt",57,0.95,0.27,-0.18],[20,"rim",null,0.1,0.22,0.28],[20,"klarinet",79,1,0.52,0.08],[20.008,"piano_felt",60,0.95,0.27,-0.06999999999999999],[20.016,"piano_felt",64,0.95,0.27,0.04000000000000001],[20.024,"piano_felt",67,0.95,0.27,0.15000000000000002],[21,"kontrabas",50,1.8,0.8,0],[21,"klarinet",78,1,0.52,0.08],[22.0,"piano_felt",54,0.95,0.34,-0.18],[22,"rim",null,0.1,0.22,0.28],[22,"klarinet",74,1,0.52,0.08],[22.008,"piano_felt",57,0.95,0.34,-0.06999999999999999],[22.016,"piano_felt",60,0.95,0.34,0.04000000000000001],[22.024,"piano_felt",64,0.95,0.34,0.15000000000000002],[23.0,"piano_felt",54,0.95,0.27,-0.18],[23,"rim",null,0.1,0.22,0.28],[23,"klarinet",72,1,0.52,0.08],[23.008,"piano_felt",57,0.95,0.27,-0.06999999999999999],[23.016,"piano_felt",60,0.95,0.27,0.04000000000000001],[23.024,"piano_felt",64,0.95,0.27,0.15000000000000002],[24,"kontrabas",48,1.8,0.8,0],[24,"klarinet",76,2,0.52,0.08],[24.02,"piano_felt",76,1.4,0.2,0.18],[25.0,"piano_felt",55,0.95,0.34,-0.18],[25,"rim",null,0.1,0.22,0.28],[25.008,"piano_felt",59,0.95,0.34,-0.06999999999999999],[25.016,"piano_felt",60,0.95,0.34,0.04000000000000001],[25.024,"piano_felt",64,0.95,0.34,0.15000000000000002],[26.0,"piano_felt",55,0.95,0.27,-0.18],[26,"rim",null,0.1,0.22,0.28],[26,"klarinet",72,1,0.52,0.08],[26.008,"piano_felt",59,0.95,0.27,-0.06999999999999999],[26.016,"piano_felt",60,0.95,0.27,0.04000000000000001],[26.024,"piano_felt",64,0.95,0.27,0.15000000000000002],[27,"kontrabas",50,1.8,0.8,0],[27,"klarinet",74,1,0.52,0.08],[28.0,"piano_felt",54,0.95,0.34,-0.18],[28,"rim",null,0.1,0.22,0.28],[28,"klarinet",69,1,0.52,0.08],[28.008,"piano_felt",57,0.95,0.34,-0.06999999999999999],[28.016,"piano_felt",60,0.95,0.34,0.04000000000000001],[28.024,"piano_felt",64,0.95,0.34,0.15000000000000002],[29.0,"piano_felt",54,0.95,0.27,-0.18],[29,"rim",null,0.1,0.22,0.28],[29,"klarinet",71,1,0.52,0.08],[29.008,"piano_felt",57,0.95,0.27,-0.06999999999999999],[29.016,"piano_felt",60,0.95,0.27,0.04000000000000001],[29.024,"piano_felt",64,0.95,0.27,0.15000000000000002]]}};
+var LOFI = { id: null, master: null, timer: null, amb: [], idx: 0, loopStart: 0 };
+function lofiFishingActive(){ return !!(window.__fish&&window.__fish.on); }
+function lofiFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+function lofiOsc(t, f, dur, type, vol, pan, o) {
+  o = o || {};
+  var c = AC, osc = c.createOscillator(), g = c.createGain(), node = osc;
+  osc.type = type; osc.frequency.setValueAtTime(f, t);
+  if (o.glide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.glide), t + dur);
+  if (o.detune) osc.detune.value = o.detune;
+  if (o.wow) { /* goyangan pita kaset pelan */
+    var lfo = c.createOscillator(), lg = c.createGain();
+    lfo.frequency.value = 0.45; lg.gain.value = f * o.wow;
+    lfo.connect(lg); lg.connect(osc.frequency);
+    lfo.start(t); lfo.stop(t + dur + 0.1);
+  }
+  if (o.vib) {
+    var l2 = c.createOscillator(), lg2 = c.createGain();
+    l2.frequency.value = o.vib[0];
+    lg2.gain.setValueAtTime(0.0001, t);
+    lg2.gain.linearRampToValueAtTime(o.vib[1], t + 0.4);
+    l2.connect(lg2); lg2.connect(osc.frequency);
+    l2.start(t); l2.stop(t + dur + 0.1);
+  }
+  if (o.lp) {
+    var fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp;
+    osc.connect(fl); node = fl;
+  }
+  var atk = o.atk || 0.008;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + atk);
+  if (o.tau) g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, o.tau * 4));
+  else {
+    g.gain.setValueAtTime(vol * (o.sus || 0.5), t + Math.max(atk, dur * 0.55));
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  }
+  node.connect(g);
+  if (pan && c.createStereoPanner) {
+    var p = c.createStereoPanner(); p.pan.value = pan;
+    g.connect(p); p.connect(LOFI.master);
+  } else g.connect(LOFI.master);
+  osc.start(t); osc.stop(t + dur + 0.1);
+}
+function lofiOsc(t, f, dur, type, vol, pan, o) {
+  o = o || {};
+  var c = AC, osc = c.createOscillator(), g = c.createGain(), node = osc;
+  osc.type = type; osc.frequency.setValueAtTime(f, t);
+  if (o.glide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.glide), t + dur);
+  if (o.detune) osc.detune.value = o.detune;
+  if (o.wow) { /* goyangan pita kaset pelan */
+    var lfo = c.createOscillator(), lg = c.createGain();
+    lfo.frequency.value = 0.45; lg.gain.value = f * o.wow;
+    lfo.connect(lg); lg.connect(osc.frequency);
+    lfo.start(t); lfo.stop(t + dur + 0.1);
+  }
+  if (o.vib) {
+    var l2 = c.createOscillator(), lg2 = c.createGain();
+    l2.frequency.value = o.vib[0];
+    lg2.gain.setValueAtTime(0.0001, t);
+    lg2.gain.linearRampToValueAtTime(o.vib[1], t + 0.4);
+    l2.connect(lg2); lg2.connect(osc.frequency);
+    l2.start(t); l2.stop(t + dur + 0.1);
+  }
+  if (o.lp) {
+    var fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp;
+    osc.connect(fl); node = fl;
+  }
+  var atk = o.atk || 0.008;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + atk);
+  if (o.tau) g.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, o.tau * 4));
+  else {
+    g.gain.setValueAtTime(vol * (o.sus || 0.5), t + Math.max(atk, dur * 0.55));
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  }
+  node.connect(g);
+  if (pan && c.createStereoPanner) {
+    var p = c.createStereoPanner(); p.pan.value = pan;
+    g.connect(p); p.connect(LOFI.master);
+  } else g.connect(LOFI.master);
+  osc.start(t); osc.stop(t + dur + 0.1);
+}
+function lofiNoise(t, dur, vol, pan, type, f0, f1, q) {
+  var c = AC, src = c.createBufferSource();
+  src.buffer = noiseBuf(c); src.loop = true;
+  var fl = c.createBiquadFilter(); fl.type = type;
+  fl.frequency.setValueAtTime(f0, t);
+  if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  if (q) fl.Q.value = q;
+  var g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(fl); fl.connect(g);
+  if (pan && c.createStereoPanner) {
+    var p = c.createStereoPanner(); p.pan.value = pan;
+    g.connect(p); p.connect(LOFI.master);
+  } else g.connect(LOFI.master);
+  src.start(t); src.stop(t + dur + 0.05);
+}
+function lofiNote(inst, midi, t, dur, vel, pan) {
+  var f = midi ? lofiFreq(midi) : 0;
+  if (inst === 'piano_felt') {
+    lofiOsc(t, f, dur + 1.2, 'triangle', vel * 0.20, pan, { lp: 2600, sus: 0.30 });
+    lofiOsc(t, f * 2, Math.min(dur, 0.9), 'sine', vel * 0.07, pan, { tau: 0.3 });
+    lofiNoise(t, 0.025, vel * 0.015, pan, 'bandpass', 1000, 700, 1);
+  }
+  else if (inst === 'klarinet') {
+    lofiOsc(t, f, dur + 0.5, 'sine', vel * 0.20, pan, { atk: 0.09, sus: 0.82, vib: [4.6, f * 0.004] });
+    lofiOsc(t, f * 3, dur + 0.4, 'sine', vel * 0.055, pan, { atk: 0.09, sus: 0.8 });
+  }
+  else if (inst === 'kontrabas') {
+    lofiOsc(t, f, dur + 0.6, 'sine', vel * 0.32, pan, { atk: 0.025, sus: 0.42 });
+    lofiOsc(t, f * 2, dur, 'triangle', vel * 0.09, pan, { lp: 900, tau: 0.35 });
+  }
+  else if (inst === 'rim') {
+    lofiNoise(t, 0.09, vel * 0.07, pan, 'bandpass', 3200, 2200, 1);
+    lofiOsc(t, 1250, 0.08, 'sine', vel * 0.08, pan, { glide: 900, tau: 0.02 });
+  }
+}
+function lofiAmbience(proto) {
+  var c = AC, t = c.currentTime;
+  function loopNoise(type, freq, q, vol, lfoHz, lfoDepth) {
+    var src = c.createBufferSource(); src.buffer = noiseBuf(c); src.loop = true;
+    var fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = freq;
+    if (q) fl.Q.value = q;
+    var g = c.createGain(); g.gain.value = vol;
+    src.connect(fl); fl.connect(g); g.connect(LOFI.master); src.start(t);
+    LOFI.amb.push(src);
+    if (lfoHz) {
+      var lfo = c.createOscillator(), lg = c.createGain();
+      lfo.frequency.value = lfoHz; lg.gain.value = lfoDepth;
+      lfo.connect(lg); lg.connect(g.gain); lfo.start(t);
+      LOFI.amb.push(lfo);
+    }
+  }
+  if (proto.vinyl > 0) loopNoise('lowpass', 3200, 0.5, 0.010 * proto.vinyl, 0, 0);
+  if (proto.water > 0) loopNoise('bandpass', 800, 0.6, 0.016 * proto.water, 0.11, 0.006);
+}
+function lofiTick() {
+  if (!LOFI.id || !AC || !LOFI.master) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  var proto = LOFI_PEMANCING[LOFI.id], spb = 60 / proto.bpm;
+  var loopDur = proto.bars * (proto.beats || 4) * spb, ev = proto.events;
+  if (LOFI.loopStart < AC.currentTime - loopDur) { /* tab lama tersembunyi */
+    LOFI.loopStart = AC.currentTime + 0.05; LOFI.idx = 0;
+  }
+  var guard = 0;
+  while (guard++ < 128) {
+    if (LOFI.idx >= ev.length) { LOFI.idx = 0; LOFI.loopStart += loopDur; }
+    var e = ev[LOFI.idx], when = LOFI.loopStart + e[0] * spb;
+    if (when > AC.currentTime + 0.6) break;
+    if (when >= AC.currentTime - 0.05)
+      lofiNote(e[1], e[2], Math.max(when, AC.currentTime + 0.01),
+               e[3] * spb, e[4], e[5]);
+    LOFI.idx++;
+  }
+  /* letupan jarum vinyl acak, sangat pelan */
+  if (proto.vinyl > 0 && Math.random() < 0.55)
+    lofiNoise(AC.currentTime + Math.random() * 0.4, 0.012,
+              0.012 * proto.vinyl * Math.random(), Math.random() - 0.5,
+              'lowpass', 4200, 3000, 0.7);
+}
+function lofiMulai(id) {
+  if (typeof BGM !== 'undefined' && !BGM.on) return;
+  var c = audioReady(); if (!c || !LOFI_PEMANCING[id]) return;
+  if (LOFI.id === id && LOFI.master) return;
+  lofiBerhenti(true);
+  var m = c.createGain();
+  m.gain.setValueAtTime(0.0001, c.currentTime);
+  m.gain.linearRampToValueAtTime(0.34, c.currentTime + 1.6);
+  m.connect(c.destination);
+  LOFI.id = id; LOFI.master = m; LOFI.idx = 0;
+  LOFI.loopStart = c.currentTime + 0.15;
+  lofiAmbience(LOFI_PEMANCING[id]);
+  lofiTick();
+  LOFI.timer = setInterval(lofiTick, 120);
+}
+function lofiDuck() { /* sambaran: musik mengecil sesaat */
+  if (!LOFI.master || !AC) return;
+  var t = AC.currentTime, g = LOFI.master.gain;
+  try {
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.13, t, 0.05);
+    g.setTargetAtTime(0.34, t + 0.9, 0.45);
+  } catch (e) {}
+}
+function lofiBerhenti(segera) {
+  if (!LOFI.id && !LOFI.master && !LOFI.timer) return;
+  if (LOFI.timer) { clearInterval(LOFI.timer); LOFI.timer = null; }
+  if (AC && LOFI.master) {
+    var m = LOFI.master, t = AC.currentTime;
+    try {
+      m.gain.cancelScheduledValues(t);
+      m.gain.setValueAtTime(Math.max(0.0001, m.gain.value), t);
+      m.gain.linearRampToValueAtTime(0.0001, t + (segera ? 0.25 : 1.0));
+    } catch (e) {}
+  }
+  LOFI.amb.forEach(function (s) {
+    try { if (AC) s.stop(AC.currentTime + 1.1); } catch (e) {}
+  });
+  LOFI.amb = []; LOFI.id = null; LOFI.master = null;
+}
+
 function bgmTick(){
   if(!BGM.on||!AC||!BGM.song||!BGM.master) return;
   if(typeof document!=='undefined'&&document.hidden) return;
@@ -4084,16 +4301,31 @@ function bgmStart(seg){
   BGM.master=m; BGM.seg=seg; BGM.song=SONGS[seg]; BGM.step=0; BGM.next=c.currentTime+0.15;
 }
 function bgmWatch(){
-  if(!BGM.on||!AC){ if(typeof evMusicStop==='function') evMusicStop(); return; }
+  if(!BGM.on){ if(typeof evMusicStop==='function') evMusicStop(); lofiBerhenti(); return; }
+  if(!AC){ /* AC dibuat saat ketukan pertama; masuk memancing lewat
+              ketukan berarti AC sudah ada dari pointerdown. */
+    if(lofiFishingActive()&&!(typeof evMusicActive==='function'&&evMusicActive())) lofiMulai('walsa');
+    return;
+  }
   if(AC.state==='suspended'&&!(typeof document!=='undefined'&&document.hidden)){ try{ AC.resume(); }catch(e){} }
   /* Selama Ramadhan/Lebaran musik acara berputar mulus seharian
-     menggantikan musik latar biasa, supaya tidak bertabrakan. */
+     menggantikan musik latar biasa dan lofi pemancingan, supaya
+     tidak bertabrakan (acara tetap prioritas). */
   if(typeof evMusicActive==='function'&&evMusicActive()){
     if(BGM.master) bgmStop();
+    lofiBerhenti();
     evMusicWatch();
     return;
   }
   if(typeof evMusicStop==='function'&&typeof EVM!=='undefined'&&EVM.mode) evMusicStop();
+  /* Di area pemancingan alunan lofi Walsa Kopi Pagi menggantikan
+     BGM biasa; keluar area, BGM biasa lanjut lagi. */
+  if(lofiFishingActive()){
+    if(BGM.master) bgmStop();
+    lofiMulai('walsa');
+    return;
+  }
+  lofiBerhenti();
   if(BGM.master){ try{ BGM.master.gain.setTargetAtTime(bgmVol(),AC.currentTime,1.0); }catch(e){} }
   var seg=arcadeOpen()?'game':bgmSegOf(bgmMinute()); if(seg!==BGM.seg||!BGM.master) bgmStart(seg);
 }
@@ -4103,7 +4335,7 @@ function bgmStop(){
 }
 window.toggleBgm=function(){
   BGM.on=!BGM.on; try{ localStorage.setItem('cpa_bgm',BGM.on?'1':'0'); }catch(e){}
-  if(BGM.on){ audioReady(); bgmWatch(); } else { bgmStop(); if(typeof evMusicStop==='function') evMusicStop(); }
+  if(BGM.on){ audioReady(); bgmWatch(); } else { bgmStop(); lofiBerhenti(); if(typeof evMusicStop==='function') evMusicStop(); }
   reopenSettings();
 };
 window.toggleSnd=function(){ SND=!SND; try{ localStorage.setItem('cpa_snd',SND?'1':'0'); }catch(e){} var b=$('sndBtn'); if(b) b.innerHTML=sndIcon(); };
@@ -8696,7 +8928,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
             :'Sepi… ikan zona '+F.zone+' tidak aktif jam '+
             fmtJam(gameHour())+'. Cek jamnya di 📖 Buku List Ikan 🕐');
         } else if(F.t>=F.biteAt){ F.state='bite'; F.t=0; F.dip=14;
-          sfxSambaran();
+          lofiDuck(); sfxSambaran();
           splash(F.bobX,F.bobY,10,1.7); ripple(F.bobX,F.bobY+1,true);
           react('look',50); btnLabel();
           setMsg(F.trash?'❗ Ada yang nyangkut! Tekan sekarang!':'❗ Sambaran! Tekan sekarang!'); }
@@ -10717,6 +10949,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       bub.style.display='none'; bub._l=''; bub._t=''; }
     if(typeof bubble!=='undefined'&&bubble) bubble.t=0;
     if(wasOn) fishPersist();
+    if(wasOn&&typeof bgmWatch==='function') bgmWatch();
   };
   var fishEnterAsli=F.enter;
   F.enter=function(place){
@@ -10728,6 +10961,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     var bk=document.getElementById('fishBack');
     if(bk) bk.style.display='flex';
     infoLine(); btnLabel(); fishPersist();
+    if(typeof bgmWatch==='function') bgmWatch();
     return true;
   };
   /* Pilihan yang mengubah progres langsung disimpan. */
