@@ -8337,11 +8337,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
    tombol tetap asli (.tab untuk pilihan tempat, .big untuk tombol tahan).
    Yang ditambah hanya adegan di kanvas atas yang sama (logika 200x125),
    pet asli memegang joran, dan kontrol di bawah kotak.
-   RESOLUSI MENGIKUTI LAYAR UTAMA (keputusan Zein): kanvas memancing
-   tetap 200x125 lalu dibesarkan CSS ke layar dengan image-rendering
-   pixelated, persis layar utama. Tidak ada backing DPR besar, jadi
-   detail tempat tetap digambar tetapi raster akhirnya selembut layar
-   utama dan jauh lebih ringan di HP lemah.
+   RESOLUSI LEBIH TAJAM SECUKUPNYA (arahan Zein): logika gambar tetap
+   200x125, backing kanvas dinaikkan ke 320x200 (1,6x linear, 2,56x
+   piksel) supaya latar lebih tajam dari layar utama, tetapi jauh di
+   bawah backing DPR besar kemarin (716-900 px) jadi tetap ringan.
+   Kualitas adaptif menurunkan backing ke 280/240 di HP lemah.
    DAFTAR IKAN usulan lengkap per tempat (9 ikan/tempat, total 36; ikan
    pelangi danau dihapus), strukturnya
    PLACES[tempat].fish.{dekat,sedang,jauh}; tiap ikan punya kelangkaan,
@@ -9166,15 +9166,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   F.forceBite=function(){ if(F.state==='wait'){ F.biteAt=0; } };
   F.setCharge=function(v){ if(F.state==='charge') F.charge=v; };
   F.places=PLACES; F.order=ORDER; F.detailVersion=10; F.cleanScreen=true; F.rodDurability=true; F.baitChoice=true; F.bookPrice2000=true; F.placeSign=false; F.randomMissions=true; F.skyFollowsMain=true; F.rodsInShop=true; F.stardewBar=true; F.albumInLobi=true; F.muaraBoat=false; F.tourEntry=true; F.bookItem=true;
-  /* ---------- resolusi layar utama: kanvas tetap 200x125 ---------- */
+  /* ---------- resolusi memancing: backing 320x200, logika 200x125 ---------- */
   var sharp={on:false,scaleX:1,scaleY:1,backing:[SW,SHH],css:[0,0],dpr:1};
   F.sharp=sharp;
-  /* KUALITAS ADAPTIF: resolusi selalu 200x125 seperti layar utama.
-     Level hanya mengatur frekuensi lapisan dinamis dan jumlah
-     partikel/kilau bila frame berat terus, lalu turun lagi bila
-     sudah ringan lama. */
+  /* KUALITAS ADAPTIF: backing normal 320x200, turun ke 280x175 lalu
+     240x150 bila frame berat terus (plus lapisan dinamis melambat dan
+     kilau air berkurang), naik lagi bila sudah ringan lama. */
   var perf={level:0,ema:16,slow:0,fast:0,lastDraw:0,auto:true,
-    caps:[SW,SW,SW],dynMs:[100,110,125],particle:[1,0.65,0.4]};
+    caps:[320,280,240],dynMs:[100,110,125],particle:[1,0.65,0.4]};
   F.perf=perf;
   function perfNote(now){
     if(!perf.auto||!F.on) return;
@@ -9193,12 +9192,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function pasangTajam(){
     if(!cv||!ctx) return;
     var r=cv.getBoundingClientRect();
-    if(cv.width!==SW||cv.height!==SHH){ cv.width=SW; cv.height=SHH; }
-    sharp.on=true; sharp.dpr=1; sharp.css=[r.width,r.height];
-    sharp.backing=[SW,SHH]; sharp.scaleX=1; sharp.scaleY=1;
-    ctx.setTransform(1,0,0,1,0,0);
+    var targetW=perf.caps[perf.level], targetH=Math.round(targetW*SHH/SW);
+    if(cv.width!==targetW||cv.height!==targetH){ cv.width=targetW; cv.height=targetH; }
+    sharp.on=true; sharp.dpr=targetW/SW; sharp.css=[r.width,r.height];
+    sharp.backing=[targetW,targetH];
+    sharp.scaleX=targetW/SW; sharp.scaleY=targetH/SHH;
+    ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
     ctx.imageSmoothingEnabled=false;
-    cv.style.imageRendering='';
+    cv.style.imageRendering='auto';
   }
   function lepasTajam(){
     if(!cv||!ctx) return;
@@ -9253,10 +9254,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       ell(ctx,moonX,moonY,8.5,8.5,'#f6eeda');
       ell(ctx,moonX+3.6,moonY-2.2,7.4,7.4,cols.top);
       ctx.globalAlpha=1; }
-    var cloudA=0.9*(1-nf*0.68);
-    ell(ctx,44,13,14,5,'rgba(255,255,255,'+cloudA.toFixed(2)+')');
-    ell(ctx,122,9,17,5,'rgba(255,255,255,'+(cloudA*0.85).toFixed(2)+')');
-    ell(ctx,86,18,11,4,'rgba(255,255,255,'+(cloudA*0.7).toFixed(2)+')');
+    /* awan digambar bergerak di lapisan dinamis (awanDinamis),
+       bukan di langit statis ini, supaya tidak dobel. */
   }
   function hashSky(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
   /* suasana sore/malam menimpa adegan tempat (pet digambar sesudahnya) */
@@ -9346,7 +9345,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     for(var wy=80;wy<SHH;wy+=16){ ctx.fillStyle='rgba(255,255,240,.16)';
       for(var wx=((wy*11+Math.floor(fr*0.8))%58);wx<SW;wx+=58) ctx.fillRect(wx,wy,5,0.8); }
     /* daun hanyut mengikuti pasang */
-    for(var li=0;li<5;li++){ var lx=70+((fr*0.35+li*31)%122), ly=88+li*7;
+    for(var li=0;li<5;li++){ var lx=70+((li*31)%122), ly=88+li*7;
       ell(ctx,lx,ly,3,1.3,li%2?'#7ab86a':'#a8c86a'); }
     zonesAndShadows('rgba(40,80,70,.38)');
     /* gubuk panggung nelayan di kanan jauh */
@@ -9423,7 +9422,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     for(var gx=4;gx<58;gx+=7){ ctx.beginPath(); ctx.moveTo(gx,64);
       ctx.quadraticCurveTo(gx+2,56,gx+5,53+((gx*7)%5)); ctx.stroke(); }
     /* daun hanyut di arus */
-    for(var li=0;li<4;li++){ var lx=66+((fr*1.5+li*37)%128), ly=92+li*8;
+    for(var li=0;li<4;li++){ var lx=66+((li*37)%128), ly=92+li*8;
       ell(ctx,lx,ly,3.4,1.4,li%2?'#6cc47e':'#f2c14e'); }
     bucket(6,84,'#e8793a');
     detailSungai();
@@ -9491,7 +9490,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   }
 
   /* ===== LAPISAN DETAIL v2: kedalaman, tekstur, kehidupan kecil =====
-     Semua digambar kode di kanvas 200x125 yang sama. Animasi memakai
+     Semua digambar kode di logika 200x125 yang sama. Animasi memakai
      FT() supaya prefers-reduced-motion membekukan gerak detail. */
   var FISH_RM=false; try{ FISH_RM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
   function FT(){ return FISH_RM?36:fr; }
@@ -9499,7 +9498,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function vgrad(y0,y1,stops){ var g=ctx.createLinearGradient(0,y0,0,y1);
     for(var i=0;i<stops.length;i++) g.addColorStop(stops[i][0],stops[i][1]);
     ctx.fillStyle=g; ctx.fillRect(0,y0,SW,y1-y0); }
-  function cloudD(x,y,s2,alpha){
+  function cloudD(x,y,s2,alpha){ if(F.layer==='static') return;
     var nf=(typeof nightF==='function'&&typeof s!=='undefined'&&s)?nightF(s.minute):0;
     alpha=alpha*(1-nf*0.68);
     ctx.fillStyle='rgba(255,255,255,'+alpha+')';
@@ -9509,6 +9508,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     ell(ctx,x+1*s2,y-2.6*s2,8*s2,4*s2,'rgba(255,255,255,'+alpha+')');
     ctx.fillStyle='rgba(180,215,240,'+(alpha*0.55)+')';
     ctx.fillRect(x-13*s2,y+3.4*s2,27*s2,1.2*s2); }
+  /* awan langit bergerak pelan melintasi layar lalu membungkus kembali;
+     kecepatan beda tiap awan supaya terasa berlapis. FT() membekukannya
+     pada prefers-reduced-motion. */
+  function awanDinamis(daftar){
+    for(var i=0;i<daftar.length;i++){ var a=daftar[i];
+      var x=((a[0]+FT()*a[4]+34)%268)-34;
+      cloudD(x,a[1],a[2],a[3]); }
+  }
   function hillLayer(base,amp,col,seed,speckle){
     ctx.fillStyle=col; ctx.beginPath(); ctx.moveTo(0,base+16);
     for(var x=0;x<=SW;x+=4){ var y=base+Math.sin(x*0.035+seed)*amp+Math.sin(x*0.011+seed*2)*amp*0.7;
@@ -9539,14 +9546,15 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     tri(x,y-8*s2,x-6.5*s2,y+2*s2,x+6.5*s2,y+2*s2,col);
     tri(x,y-3*s2,x-7.5*s2,y+8*s2,x+7.5*s2,y+8*s2,col);
     ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fillRect(x-1,y-11*s2,1.4,17*s2); }
-  function reeds(x,y,n,h,col,seed){ if(F.layer==='static') return; ctx.lineWidth=1;
-    for(var i=0;i<n;i++){ var rx=x+i*2.3, sway=Math.sin(FT()*0.045+i+seed)*1.7;
+  function reeds(x,y,n,h,col,seed){ if(F.layer!=='static') return; ctx.lineWidth=1;
+    /* tanaman diam semua (arahan Zein): kemiringan tetap, tanpa goyang */
+    for(var i=0;i<n;i++){ var rx=x+i*2.3, sway=((i+seed)%3-1)*0.8;
       ctx.strokeStyle=colsPick(col,i); ctx.beginPath(); ctx.moveTo(rx,y);
       ctx.quadraticCurveTo(rx+sway*0.4,y-h*0.6,rx+sway,y-h-hash(seed+i)*5); ctx.stroke();
       if(i%4===1){ ctx.fillStyle='#8a5a3a'; ctx.fillRect(rx+sway-1,y-h-hash(seed+i)*5-5,2,6); } } }
   function colsPick(a,i){ return a[i%a.length]; }
-  function grassTuft(x,y,s2,cols,seed){ if(F.layer==='static') return; ctx.lineWidth=1;
-    for(var i=0;i<9;i++){ var sway=Math.sin(FT()*0.05+i+seed)*1.4;
+  function grassTuft(x,y,s2,cols,seed){ if(F.layer!=='static') return; ctx.lineWidth=1;
+    for(var i=0;i<9;i++){ var sway=((i+seed)%3-1)*0.7;
       ctx.strokeStyle=colsPick(cols,i); ctx.beginPath(); ctx.moveTo(x+i*1.5*s2,y);
       ctx.quadraticCurveTo(x+i*1.5*s2+sway,y-5*s2,x+(i-2)*1.7*s2+sway,y-(7+hash(seed+i)*5)*s2); ctx.stroke(); }
     ell(ctx,x+3*s2,y-7*s2,1.3,1.3,'#ffb8d0'); ell(ctx,x+9*s2,y-5*s2,1.1,1.1,'#ffd166'); }
@@ -9579,9 +9587,9 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function lightRays(x,y,col){ ctx.fillStyle=col;
     for(var i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(x,y);
       ctx.lineTo(x-58+i*34,125); ctx.lineTo(x-38+i*34,125); ctx.closePath(); ctx.fill(); } }
-  function foregroundFrame(cols,seed){ if(F.layer==='static') return;
-    /* daun/rumput sudut bawah: bingkai depan, tidak menutup pet & pelampung */
-    for(var i=0;i<11;i++){ var sway=Math.sin(FT()*0.045+i+seed)*2;
+  function foregroundFrame(cols,seed){ if(F.layer!=='static') return;
+    /* daun/rumput sudut bawah diam: bingkai depan, tidak menutup pet & pelampung */
+    for(var i=0;i<11;i++){ var sway=((i+seed)%3-1)*0.9;
       ctx.strokeStyle=colsPick(cols,i); ctx.lineWidth=1.6; ctx.beginPath();
       ctx.moveTo(-2+i*1.7,126); ctx.quadraticCurveTo(2+i*1.5+sway,112,7+i*2.1+sway,103-hash(seed+i)*9); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(202-i*1.7,126);
@@ -9749,11 +9757,12 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     /* rumpun bambu kiri-belakang */
     for(var bi=0;bi<7;bi++){ var bx=58+bi*3.4, bh=25+hash(bi+361)*9;
       ctx.strokeStyle=bi%2?'#6fbf73':'#4da862'; ctx.lineWidth=1.8; ctx.beginPath();
-      ctx.moveTo(bx,68); ctx.quadraticCurveTo(bx+Math.sin(FT()*0.04+bi)*1.6,68-bh*0.6,bx+Math.sin(FT()*0.04+bi)*2.6,68-bh); ctx.stroke();
+      var lean=((bi%3)-1)*1.4;
+      ctx.moveTo(bx,68); ctx.quadraticCurveTo(bx+lean*0.6,68-bh*0.6,bx+lean,68-bh); ctx.stroke();
       ctx.strokeStyle='rgba(255,255,255,.5)'; ctx.lineWidth=0.8;
       for(var seg=1;seg<4;seg++){ ctx.beginPath(); ctx.moveTo(bx-1,68-bh*seg/4);
         ctx.lineTo(bx+1,68-bh*seg/4); ctx.stroke(); }
-      ell(ctx,bx+4,68-bh+3,4.4,1.5,'#7ed68a'); ell(ctx,bx-4,68-bh+7,4,1.4,'#65bd74'); }
+      ell(ctx,bx+lean+4,68-bh+3,4.4,1.5,'#7ed68a'); ell(ctx,bx+lean-4,68-bh+7,4,1.4,'#65bd74'); }
     /* tebing air terjun berstrata + kabut + pelangi tipis */
     for(var si=0;si<5;si++){ ctx.fillStyle=si%2?'rgba(120,138,150,.55)':'rgba(150,166,176,.5)';
       ctx.fillRect(176+si*3,42+si*6,24-si*3,3); }
@@ -9864,15 +9873,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     foamTrail(shipX+12,shipY+7,5,0.8,561);
     for(var fl=0;fl<4;fl++){ var fx2=shipX-10+fl*6, fy2=shipY-19+fl*1.1+Math.sin(FT()*0.12+fl)*0.8;
       tri(fx2,fy2,fx2+4,fy2+1,fx2,fy2+2.4,['#ff8ab0','#ffd166','#7ec8ff','#8fd68a'][fl]); }
-    /* lumba-lumba melompat berkala */
-    var jump=(FT()%300)/300;
-    if(jump<0.34){ var jk=jump/0.34, dx=86+jk*42, dy=96-Math.sin(jk*Math.PI)*17;
-      ctx.save(); ctx.translate(dx,dy); ctx.rotate((jk-0.5)*0.9);
-      ell(ctx,0,0,9,3.4,'#7ab8d8'); ell(ctx,2,1.2,6,2,'#e8f6ff');
-      tri(-2,-3,2,-7,4,-2.6,'#5a9ac4'); tri(-8,0,-13,-3.6,-12,3,'#5a9ac4');
-      tri(7,-0.6,12,0.4,7,1.6,'#7ab8d8'); ell(ctx,5.6,-1,0.9,0.9,'#23405a');
-      ctx.restore();
-      foamTrail(dx-12,99,4,0.5,571); }
     /* dermaga batu/papan detail: tong, peti, lentera, tali tambat */
     shadowWater(31,106,38);
     for(var px2=2;px2<62;px2+=8){ ctx.fillStyle='rgba(90,58,42,.22)'; ctx.fillRect(px2,92,1.2,5);
@@ -9890,9 +9890,9 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     for(var si=0;si<12;si++) ell(ctx,4+hash(si+581)*58,119+hash(si+591)*5,1.2,0.8,
       si%3?'rgba(255,240,220,.9)':'rgba(255,184,208,.9)');
     ctx.strokeStyle='#3f9c7a'; ctx.lineWidth=1.4;
-    for(var gi=0;gi<7;gi++){ var gx=66+gi*18+hash(gi+601)*6;
+    for(var gi=0;gi<7;gi++){ var gx=66+gi*18+hash(gi+601)*6, gb=((gi%3)-1)*2.4;
       ctx.beginPath(); ctx.moveTo(gx,125);
-      ctx.quadraticCurveTo(gx+Math.sin(FT()*0.07+gi)*3,117,gx+Math.sin(FT()*0.07+gi)*5,111-hash(gi+611)*5); ctx.stroke(); }
+      ctx.quadraticCurveTo(gx+gb,117,gx+gb*1.6,111-hash(gi+611)*5); ctx.stroke(); }
     lightRays(26,14,'rgba(255,236,175,.08)');
     pollen(12,'rgba(255,255,255,.42)',621);
     foregroundFrame(['#3f9c7a','#65bd9a','#2f8568'],641);
@@ -10210,9 +10210,10 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   /* LAPISAN STATIS + DINAMIS (perbaikan frame drop, audit Zein):
      langit/bukit/pohon/bangunan/dermaga/batu/detail diam dirender
      SEKALI per tempat + perubahan jam + ukuran backing ke kanvas
-     statis (helper dinamis digerbang F.layer='static'). Lapisan
-     dinamis transparan (air, tanaman bergoyang, hewan, partikel,
-     pantulan, cincin zona) diperbarui ~10 fps. Pet, benang,
+     statis (helper dinamis digerbang F.layer='static'; tanaman
+     diam ikut statis). Lapisan dinamis transparan (awan bergerak,
+     efek air kecil, hewan, pantulan, cincin zona) diperbarui
+     ~10 fps. Pet, benang,
      pelampung, siluet, dan bar tetap digambar tiap frame di
      drawFore. ell() mahal (fillRect per baris) diganti ellipse
      satu path KHUSUS selama render adegan memancing; sprite pet
@@ -10233,19 +10234,18 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     try{ fn(); } finally { ctx=mainCtx; ell=ellAsli; }
   }
   function overlayDinamis(){
-    /* hanya yang bergerak: air, pantulan, tanaman, hewan, partikel,
-       cincin zona. Posisi/parameter sama dengan lapisan detail. */
+    /* hanya yang bergerak: awan langit, efek air kecil/sedikit,
+       pantulan, hewan yang dipertahankan, cincin zona. Tanaman
+       diam di lapisan statis; serbuk cahaya tidak digambar lagi. */
     var pl=F.place;
     if(pl==='danau'){
+      awanDinamis([[34,14,0.9,0.88,0.030],[112,10,1.15,0.72,0.020],[164,20,0.72,0.62,0.045]]);
       waterTexture(73,122,['rgba(255,255,255,.34)','rgba(170,235,255,.30)','rgba(40,140,200,.22)'],0.22,71);
       reflect(18,72,17,34,'rgba(80,175,105,.20)',5);
       reflect(188,71,19,36,'rgba(80,175,105,.20)',11);
       reflect(173,70,15,24,'rgba(210,140,80,.18)',17);
-      reeds(62,76,9,17,['#4ea45e','#6cc47e','#3e8a58'],3);
-      reeds(176,77,8,15,['#4ea45e','#7ed68a','#3e8a58'],19);
-      pollen(16,'rgba(255,240,180,.55)',91);
-      foregroundFrame(['#3e9c5c','#65bd74','#2f8450'],101);
     } else if(pl==='muara'){
+      awanDinamis([[38,13,0.95,0.82,0.028],[116,9,1.2,0.66,0.019],[158,21,0.7,0.55,0.042]]);
       waterTexture(72,122,['rgba(255,255,240,.30)','rgba(170,235,205,.26)','rgba(70,130,105,.24)'],0.34,171);
       reflect(171,72,24,30,'rgba(190,135,80,.20)',31);
       reflect(188,72,18,34,'rgba(65,155,95,.20)',41);
@@ -10273,9 +10273,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         ctx.strokeStyle='#e8793a'; ctx.lineWidth=0.9;
         for(var li2=-1;li2<=1;li2+=2){ ctx.beginPath(); ctx.moveTo(crx+li2*3,122);
           ctx.lineTo(crx+li2*6,124); ctx.stroke(); } }
-      pollen(14,'rgba(230,255,205,.5)',281);
-      foregroundFrame(['#3f9664','#65bd7c','#2f7f52'],301);
     } else if(pl==='sungai'){
+      awanDinamis([[36,13,0.92,0.86,0.032],[108,9,1.18,0.7,0.021],[152,20,0.7,0.58,0.046]]);
       waterTexture(72,122,['rgba(255,255,255,.52)','rgba(190,245,255,.42)','rgba(35,135,195,.25)'],1.15,421);
       reflect(122,70,42,18,'rgba(190,150,90,.18)',51);
       reflect(188,72,18,30,'rgba(220,250,255,.28)',57);
@@ -10284,8 +10283,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         for(var arc=0;arc<2;arc++){ ctx.beginPath();
           ctx.ellipse(wx2,wy2,2.5+arc*2,0.9+arc*0.7,0,FT()*0.05+arc,FT()*0.05+arc+3.8); ctx.stroke(); } }
       foamTrail(108,89,6,1.7,441); foamTrail(152,109,7,1.9,451); foamTrail(86,118,5,1.5,461);
-      grassTuft(2,68,1,['#4ea45e','#7ed68a','#3e8a58'],471);
-      grassTuft(38,69,0.9,['#65bd74','#8fd68a','#4ea45e'],481);
       var dive=(FT()%210)/210, kx=118+Math.sin(dive*Math.PI*2)*24;
       var ky=58+Math.sin(dive*Math.PI)*25;
       ell(ctx,kx,ky,4.6,2.4,'#35a8d8'); ell(ctx,kx+3,ky-1.6,2.2,2,'#ff9a5a');
@@ -10294,9 +10291,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       if(dive>0.42&&dive<0.58) foamTrail(kx-8,86,4,0.7,491);
       for(var fx3=184;fx3<198;fx3+=3.5){ ctx.fillStyle='rgba(225,248,255,.92)';
         ctx.fillRect(fx3,43+((FT()*2+fx3)%6),1.8,24); }
-      pollen(15,'rgba(240,255,205,.52)',501);
-      foregroundFrame(['#3f9c5c','#6cc47e','#2f8450'],521);
     } else {
+      awanDinamis([[42,12,1,0.9,0.034],[104,9,1.25,0.72,0.022],[150,19,0.78,0.6,0.048]]);
       waterTexture(70,122,['rgba(255,255,255,.42)','rgba(175,235,255,.34)','rgba(25,110,185,.28)'],0.75,541);
       reflect(27,70,20,44,'rgba(255,222,140,.26)',81);
       reflect(186,70,13,34,'rgba(255,120,120,.20)',87);
@@ -10309,19 +10305,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         ctx.stroke();
         for(var fi=0;fi<3;fi++){ var fx=74+((FT()*0.9+fi*42+wi3*17)%118);
           ell(ctx,fx,wy3-1.2+Math.sin(fx*0.09+FT()*0.09+wi3*1.7)*1.4,1.7,0.7,'rgba(255,255,255,.45)'); } }
-      var jump=(FT()%300)/300;
-      if(jump<0.34){ var jk=jump/0.34, dx=86+jk*42, dy=96-Math.sin(jk*Math.PI)*17;
-        ctx.save(); ctx.translate(dx,dy); ctx.rotate((jk-0.5)*0.9);
-        ell(ctx,0,0,9,3.4,'#7ab8d8'); ell(ctx,2,1.2,6,2,'#e8f6ff');
-        tri(-2,-3,2,-7,4,-2.6,'#5a9ac4'); tri(-8,0,-13,-3.6,-12,3,'#5a9ac4');
-        tri(7,-0.6,12,0.4,7,1.6,'#7ab8d8'); ell(ctx,5.6,-1,0.9,0.9,'#23405a');
-        ctx.restore(); foamTrail(dx-12,99,4,0.5,571); }
-      ctx.strokeStyle='#3f9c7a'; ctx.lineWidth=1.4;
-      for(var gi=0;gi<7;gi++){ var gx=66+gi*18+hash(gi+601)*6;
-        ctx.beginPath(); ctx.moveTo(gx,125);
-        ctx.quadraticCurveTo(gx+Math.sin(FT()*0.07+gi)*3,117,gx+Math.sin(FT()*0.07+gi)*5,111-hash(gi+611)*5); ctx.stroke(); }
-      pollen(12,'rgba(255,255,255,.42)',621);
-      foregroundFrame(['#3f9c7a','#65bd9a','#2f8568'],641);
     }
     zonesAndShadows('rgba(30,90,130,.20)');
   }
