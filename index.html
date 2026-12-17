@@ -3691,11 +3691,14 @@ window.doAct=function(a){
     startBath(); return;
   }
   if(a==='sleep'){
+    var festWasOpen=typeof festivalIsOpen==='function'&&festivalIsOpen();
     closeMenu();
     if(s.lightsOff){ s.lightsOff=false; s.sleeping=false; s.lampT=0; say('Lampu menyala ☀️ '+s.name+' bangun'); petSay('Terima kasih sudah menyalakan lampunya! ☀️',3000,2); pickBehavior(); update(); save(); return; }
     if(s.energy>=95){ petSay('Aku belum ngantuk 😄',2500,1); say('Energi masih penuh'); return; }
     s.lightsOff=true; s.sleeping=true; say('Lampu mati... Zzz (energi terus bertambah, bahkan saat game ditutup)'); pickBehavior();
-    checkQuest('sleep'); sfxTidur(); update(); save(); return;
+    checkQuest('sleep'); sfxTidur(); update(); save();
+    if(festWasOpen&&typeof blockFestivalForSleep==='function') blockFestivalForSleep();
+    return;
   }
   if(a==='poop'){ closeMenu(); cleanPoops(); return; }
   if(a==='pet'){
@@ -5741,6 +5744,35 @@ function festState(){
   var f=s.fest, t=todayStr(); if(f.d!==t){ f.d=t; f.dn=0; } return f;
 }
 function festOpen(){ return !!s&&s.level>=FEST_LV; }
+function tourSleepBlocked(){ return !!(typeof s!=='undefined'&&s&&(s.sleeping||s.lightsOff)); }
+function tourSleepMessage(act){
+  var nm=(typeof s!=='undefined'&&s&&s.name)?s.name:'Pet';
+  if(typeof LANG!=='undefined'&&LANG==='en')
+    return 'Shhh... '+nm+' is sleeping 😴 Turn the light back on in Care first, then you can '+(act==='festival'?'go to the Festival.':'fish.');
+  return 'Shhh... '+nm+' lagi tidur 😴 Nyalakan lampunya dulu di Rawat, baru bisa '+(act==='festival'?'ke Festival.':'memancing.');
+}
+function festivalIsOpen(){
+  var lane=$('lane'), kiosk=$('fkiosk'), ov=$('overlay');
+  return !!((lane&&lane.style.display==='flex')||(kiosk&&kiosk.style.display==='flex')||
+    (ov&&ov.style.display==='flex'&&(popCtx==='tour'||popCtx==='album'||popCtx==='tukar')));
+}
+/* Keluar Festival bersih saat tidur: putaran kios yang sudah terbayar
+   diselesaikan sekali seperti menutup kios (tiket/hadiah hiburan tetap
+   masuk dan tersimpan), lorong/kios/pop-up Festival ditutup, lalu pesan
+   tidur terlihat jelas di layar utama. */
+function blockFestivalForSleep(){
+  if(!tourSleepBlocked()) return false;
+  if(s&&s.fest&&s.fest.pend&&typeof festSettle==='function') festSettle(false);
+  if(typeof laneStop==='function') laneStop();
+  var lane=$('lane'); if(lane) lane.style.display='none';
+  var kiosk=$('fkiosk'); if(kiosk) kiosk.style.display='none';
+  if(typeof closeMenu==='function') closeMenu();
+  say(tourSleepMessage('festival'));
+  return true;
+}
+function exitFestivalForSleep(){
+  return festivalIsOpen()&&blockFestivalForSleep();
+}
 function festLeft(){ return Math.max(0,FEST_DAY_CAP-festState().dn); }
 function festStkCount(){ var f=festState(), n=0, k; for(k in f.stk) if(f.stk[k]>0) n++; return n; }
 function festItemOk(id){ return id.indexOf('bg:')===0?!!THEMES[id.slice(3)]:!!GEAR[id]; }
@@ -5792,6 +5824,7 @@ function festGrant(tier){
 }
 /* putar satu kios: kembalikan {err} atau hasil lengkap */
 window.festBegin=function(kid,skill,defer){
+  if(blockFestivalForSleep()) return {err:'sleep'};
   var K=FEST_KIOSK[kid]; if(!s||!K) return {err:'kios'};
   if(!festOpen()) return {err:'lv'};
   var f=festState(); if(f.pend) festSettle(false);
@@ -5813,6 +5846,7 @@ window.festSettle=function(win,skill){
 };
 window.festSpin=function(kid,skill){ var b=festBegin(kid,skill); if(b.err) return b; return festSettle(true); };
 window.festExchangeS=function(id){
+  if(blockFestivalForSleep()) return {err:'sleep'};
   if(!s) return {err:'kios'}; if(!festOpen()) return {err:'lv'};
   var f=festState(); if(festExcl('S').indexOf(id)<0||!festItemOk(id)) return {err:'item'};
   if(f.tk<FEST_TK_S) return {err:'tk'};
@@ -5820,6 +5854,7 @@ window.festExchangeS=function(id){
 };
 /* layar status festival (kios menyusul) */
 window.openTourInfo=function(){
+  if(blockFestivalForSleep()) return false;
   popCtx='tour'; var f=festState(), h='<div class="festHead">'+itemIcon('_ticket',40)+'<div><b>'+festThemeNow().n.toUpperCase()+'</b><small>Tema berganti dalam '+festDaysLeft()+' hari</small></div></div>';
   if(!festOpen()){ h+='<div class="emptybox">'+itemIcon('_ticket',54)+'<b>Festival masih terkunci</b><small>Terbuka di Level '+FEST_LV+' (kamu Level '+s.level+')</small></div>'; }
   else {
@@ -5889,6 +5924,7 @@ function fkPills(){
   var K=FEST_KIOSK[FKC.mode], b=$('fkSpin'); b.innerText=((FKC.mode==='cangkang'||FKC.mode==='capit')?'MULAI (':'PUTAR (')+K.price+' koin)'; if(FKC.mode==='capit'&&FKC.cp&&FKC.cp.phase==='sweep') b.innerText='TURUNKAN CAPIT!'; $('fkPity').style.display=K.pity?'block':'none';
 }
 window.openKiosk=function(id){
+  if(blockFestivalForSleep()) return false;
   if(!s||!festOpen()) return; if(!FEST_KIOSK[id]||(id!=='kincir'&&id!=='cangkang'&&id!=='capit')) return;
   if(festState().pend) festSettle(false);
   closeMenu(); if(typeof laneStop==='function') laneStop(); var k=fkDOM(); k.mode=id; k.busy=false; k.pts=[]; k.win=[0,0,0]; k.cg=null; k.cp=null;
@@ -5896,13 +5932,13 @@ window.openKiosk=function(id){
   $('fkRes').innerHTML='<div class="fk-kHint">'+{cangkang:'Tekan MULAI, lalu ikuti cangkir yang menyembunyikan bola!',capit:'Tekan MULAI, lalu tekan TURUNKAN CAPIT saat capit tepat di atas boneka!',kincir:'Tekan PUTAR untuk memutar tiga kincir!'}[id]+'</div>'; $('fkPanel').innerHTML=''; fkPills();
   k.ov.style.display='flex'; cancelAnimationFrame(k.raf); k.last=performance.now(); k.raf=requestAnimationFrame(fkLoop);
 };
-window.closeKiosk=function(){ if(!FKC) return; cancelAnimationFrame(FKC.raf); FKC.ov.style.display='none'; if(festState().pend) festSettle(false); openTour(); };
+window.closeKiosk=function(){ if(blockFestivalForSleep()) return; if(!FKC) return; cancelAnimationFrame(FKC.raf); FKC.ov.style.display='none'; if(festState().pend) festSettle(false); openTour(); };
 function fkSpin(){
   var k=FKC; if(k&&k.mode==='capit'){ cpPress(); return; }
   if(!k||k.busy) return;
   if(k.mode==='cangkang'){ cgStart(); return; }
   var r=festSpin('kincir',0);
-  if(r.err){ var m={coin:'Koin kurang. Main mini game dulu ya!',limit:'Putaran habis untuk hari ini. Kembali lagi besok!',lv:'Festival terbuka di Level '+FEST_LV+'.',kios:'Kios belum tersedia.'}[r.err]; $('fkRes').innerHTML='<div class="fk-kHint warn">'+m+'</div>'; beep(150,150,'sawtooth',0.05); return; }
+  if(r.err){ var m={coin:'Koin kurang. Main mini game dulu ya!',limit:'Putaran habis untuk hari ini. Kembali lagi besok!',lv:'Festival terbuka di Level '+FEST_LV+'.',kios:'Kios belum tersedia.',sleep:tourSleepMessage('festival')}[r.err]; $('fkRes').innerHTML='<div class="fk-kHint warn">'+m+'</div>'; beep(150,150,'sawtooth',0.05); return; }
   k.busy=true; k.pend=r; k.win=[0,0,0]; $('fkRes').innerHTML='<div class="fk-kHint">Berputar...</div>'; $('fkPanel').innerHTML='';
   var pat=kincirPattern(r.tier), i; k.spinT=0;
   for(i=0;i<3;i++){ var p0=rnd(6), N=4+i*2, dist=N*6+((pat[i]-p0+6)%6); k.reel[i]={p0:p0,d:dist,T:1000+i*700,t:0,tgt:pat[i],done:false,p:p0}; }
@@ -5928,6 +5964,7 @@ function fkResult(r){
 }
 function fkLoop(now){
   var k=FKC; if(!k||k.ov.style.display==='none') return;
+  if(exitFestivalForSleep()) return;
   var dt=Math.min(40,now-k.last); k.last=now; k.fr+=dt/16.67; var c=k.c, i;
   if(k.mode==='cangkang'){ cgFrame(dt); k.raf=requestAnimationFrame(fkLoop); return; }
   if(k.mode==='capit'){ cpFrame(dt); k.raf=requestAnimationFrame(fkLoop); return; }
@@ -5995,7 +6032,7 @@ function cgBg(){
 function cgStart(){
   var k=FKC; if(k.busy) return;
   var b=festBegin('cangkang',0);
-  if(b.err){ var m={coin:'Koin kurang. Main mini game dulu ya!',limit:'Putaran habis untuk hari ini. Kembali lagi besok!',lv:'Festival terbuka di Level '+FEST_LV+'.',kios:'Kios belum tersedia.'}[b.err]; $('fkRes').innerHTML='<div class="fk-kHint warn">'+m+'</div>'; beep(150,150,'sawtooth',0.05); return; }
+  if(b.err){ var m={coin:'Koin kurang. Main mini game dulu ya!',limit:'Putaran habis untuk hari ini. Kembali lagi besok!',lv:'Festival terbuka di Level '+FEST_LV+'.',kios:'Kios belum tersedia.',sleep:tourSleepMessage('festival')}[b.err]; $('fkRes').innerHTML='<div class="fk-kHint warn">'+m+'</div>'; beep(150,150,'sawtooth',0.05); return; }
   k.busy=true; $('fkPanel').innerHTML=''; fkPills();
   k.cg={phase:'show',t:0,slotOf:[0,1,2],ball:rnd(3),lift:[0,0,0],tgt:[0,0,0],swaps:[],si:0,swT:0,swDur:380,guess:-1,r:null,pend:true};
   k.cg.tgt[k.cg.ball]=1; $('fkRes').innerHTML='<div class="fk-kHint">Perhatikan di mana bola berada...</div>';
@@ -6147,7 +6184,7 @@ function cpPress(){
 }
 function cpStart(){
   var k=FKC, b=festBegin('capit',0,true);
-  if(b.err){ var m={coin:'Koin kurang. Main mini game dulu ya!',limit:'Putaran habis untuk hari ini. Kembali lagi besok!',lv:'Festival terbuka di Level '+FEST_LV+'.',kios:'Kios belum tersedia.'}[b.err]; $('fkRes').innerHTML='<div class="fk-kHint warn">'+m+'</div>'; beep(150,150,'sawtooth',0.05); return; }
+  if(b.err){ var m={coin:'Koin kurang. Main mini game dulu ya!',limit:'Putaran habis untuk hari ini. Kembali lagi besok!',lv:'Festival terbuka di Level '+FEST_LV+'.',kios:'Kios belum tersedia.',sleep:tourSleepMessage('festival')}[b.err]; $('fkRes').innerHTML='<div class="fk-kHint warn">'+m+'</div>'; beep(150,150,'sawtooth',0.05); return; }
   k.busy=true; $('fkPanel').innerHTML=''; k.pts=[];
   k.cp={phase:'sweep',t:0,x:150,dir:1,spd:1.9,plush:shuffle([0,1,2,3,4]),y:CP_TOP,open:1,gp:-1,skill:0,ply:0,r:null,fall:0};
   $('fkRes').innerHTML='<div class="fk-kHint">Tekan TURUNKAN CAPIT saat capit tepat di atas boneka!</div>'; fkPills();
@@ -6222,6 +6259,7 @@ var STKF=[
 (function(){ var BGS2=['#ffe6c8','#ffd9e8','#d8ecff','#e3f6dc']; STKF.forEach(function(fn,i){ ICONS['stk'+i]=function(){ return iR(2,2,44,44,10,'#ffffff')+iR(4,4,40,40,8,BGS2[Math.floor(i/6)])+fn(); }; }); })();
 ICONS.stk_lock=function(){ return iR(2,2,44,44,10,'#ffffff')+iR(4,4,40,40,8,'#e8e2ee')+iL('M18 19 Q18 10 24 10 Q30 10 30 17 Q30 22 24 25 V29','#bfb4c6',4)+iC(24,37,2.8,'#bfb4c6',1); };
 window.openAlbum=function(){
+  if(blockFestivalForSleep()) return false;
   if(!s||!festOpen()) return; popCtx='album'; var f=festState(), n=festStkCount(), si, k, h='';
   h+='<button class="back" onclick="closeMenu()">‹ Kembali</button><div class="festHead">'+itemIcon('stk'+(n?Math.min(23,n-1):0),40)+'<div><b>ALBUM STIKER</b><small>Kumpulkan stiker dari hadiah hiburan (tier D).</small></div></div>';
   h+='<div class="festPity"><div class="mini"><div class="fill" style="width:'+(n/24*100)+'%;background:#ff8a3a"></div></div><small>'+n+'/24</small></div>';
@@ -6405,6 +6443,7 @@ function lnEnter(st){
   if(st.id==='album') openAlbum(); else if(st.id==='tukar') openTukar(); else openKiosk(st.id);
 }
 window.openTukar=function(){
+  if(blockFestivalForSleep()) return false;
   if(!s||!festOpen()) return; popCtx='tukar'; var f=festState(), list=festExcl('S').filter(function(id){ return festItemOk(id); });
   var h='<div class="festHead">'+itemIcon('_ticket',40)+'<div><b>TUKAR TIKET</b><small>Kamu punya '+f.tk+' tiket</small></div></div><div class="sec">HADIAH TIER S TEMA INI</div>'
    +list.map(function(id){ var ok2=f.tk>=FEST_TK_S; return '<div class="opt'+(ok2?'':' off')+'" onclick="lnExchange(\''+id+'\')"><span class="rowic"><span class="itile sm">'+festItemIcon(id,32)+'</span><span class="rtxt">'+festItemName(id)+'<small>Punya '+festItemOwn(id)+'</small></span></span><span class="price">'+itemIcon('_ticket',14)+FEST_TK_S+'</span></div>'; }).join('')
@@ -6413,14 +6452,16 @@ window.openTukar=function(){
 };
 window.lnExchange=function(id){ var r=festExchangeS(id); if(r.err){ beep(150,150,'sawtooth',0.05); return; } beep(880,160,'triangle'); openTukar(); lnPills(); };
 window.openLane=function(){
-  if(!s||!festOpen()) return; var L=lnDOM(), th=festThemeNow();
+  if(blockFestivalForSleep()) return false;
+  if(!s||!festOpen()) return; closeMenu(); var L=lnDOM(), th=festThemeNow();
   if(L.theme!==th.id){ L.theme=th.id; LN_CACHE[th.id]=LN_CACHE[th.id]||lnBuild(th); L.near=LN_CACHE[th.id]; }
   $('lnTitle').innerText=th.n.toUpperCase(); $('lnSub').innerText='Tema berganti dalam '+festDaysLeft()+' hari'; lnPills();
   L.hold=0; L.enter=null; L.ov.style.display='flex'; cancelAnimationFrame(L.raf); L.last=performance.now(); L.raf=requestAnimationFrame(lnLoop);
 };
-window.openTour=function(){ if(!s) return; if(!festOpen()){ openTourInfo(); return; } openLane(); };
+window.openTour=function(){ if(blockFestivalForSleep()) return false; if(!s) return; if(!festOpen()){ openTourInfo(); return; } openLane(); };
 function lnLoop(now){
   var L=LN; if(!L||L.ov.style.display==='none') return;
+  if(exitFestivalForSleep()) return;
   var dt=Math.min(40,now-L.last)/16.67; L.last=now; L.fr+=dt; var c=L.c, th=festThemeNow(), B=L.near, i;
   var dx=0;
   if(L.hold){ dx=L.hold*1.9*dt; L.tx=L.x+L.hold*40; }
@@ -8191,6 +8232,35 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       if(typeof skyC!=='undefined') skyC.m=-1; if(typeof update==='function') update(); }
     infoLine(); return gameHour(); };
   function setMsg(m){ F.msg=m; }   /* layar bersih: tanpa deskripsi di bawah tombol */
+  /* Pet tidur/lampu mati tidak boleh memancing sampai lampunya
+     dinyalakan kembali (arahan Zein), konsisten dengan makan,
+     mandi, elus, dan pakai barang yang juga terblokir saat tidur.
+     Energi penuh saja belum cukup: selama lightsOff masih true,
+     memancing tetap terkunci. */
+  function fishSleepBlocked(){
+    return typeof tourSleepBlocked==='function'
+      ?tourSleepBlocked()
+      :!!(typeof s!=='undefined'&&s&&(s.sleeping||s.lightsOff));
+  }
+  function fishSleepMessage(){
+    return typeof tourSleepMessage==='function'
+      ?tourSleepMessage('memancing')
+      :'Shhh... '+((typeof s!=='undefined'&&s&&s.name)?s.name:'Pet')+' lagi tidur 😴 Nyalakan lampunya dulu di Rawat, baru bisa memancing.';
+  }
+  function blockFishingForSleep(){
+    if(!fishSleepBlocked()) return false;
+    var msg=fishSleepMessage();
+    F.holding=false;
+    /* Bila tidur dimulai saat adegan memancing masih terbuka,
+       keluar bersih: tangkapan yang sudah masuk tas/album tetap
+       tersimpan, tidak ada lemparan/umpan/joran tambahan terpakai. */
+    if(F.on) F.exit();
+    setMsg(msg);
+    if(typeof say==='function') say(msg);
+    return true;
+  }
+  F.sleepBlocked=fishSleepBlocked;
+  F.sleepMessage=fishSleepMessage;
   function powerBarSync(){
     /* bar warna saja di dalam layar bawah, tanpa tulisan zona */
     var bar=document.getElementById('fishPowerBar'); if(!bar) return;
@@ -8310,6 +8380,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     setMsg(msg); btnLabel(); breakRodIfPending(); }
   function press(){
     if(!F.on) return;
+    if(blockFishingForSleep()) return;
     if(F.state==='done'){
       /* Reaksi Simpan: ikan/sampah yang masih menempel dilepas dari
          pancingan dan disimpan (sudah masuk tas/album saat tertangkap,
@@ -8361,6 +8432,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   }
   function stopCast(){
     if(!F.on) return;
+    if(blockFishingForSleep()) return;
     F.holding=false;
     if(F.state!=='charge') return;
     var v=F.charge; F.casts++;
@@ -8497,6 +8569,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   }
   function step(){
     if(!F.on || F.holdDraw) return;
+    if(blockFishingForSleep()) return;
     petX=38;
     if(window.A){
       if(F.reactT>0){ F.reactT--; A.type=F.react; A.t++; A.dir=1; }
@@ -9793,7 +9866,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   drawBG=function(){ if(F.on){ var tr=ctx.getTransform();
       if(!sharp.on||Math.abs(tr.a-sharp.scaleX)>0.001||Math.abs(tr.d-sharp.scaleY)>0.001) pasangTajam();
       drawSceneCached(); } else bgAsli(); };
-  drawFore=function(){ if(F.on){ step(); drawSilsFx(); drawRodAndLine(); drawBars(); drawReactionFx(); } else foreAsli(); };
+  drawFore=function(){ if(F.on){ step(); if(F.on){ drawSilsFx(); drawRodAndLine(); drawBars(); drawReactionFx(); } else foreAsli(); } else foreAsli(); };
 
 
   /* ===== ALBUM IKAN DI DALAM LOBI (tab seperti Barang/Gaya/Latar/Teman) ===== */
@@ -10561,12 +10634,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   var fishEnterAsli=F.enter;
   F.enter=function(place){
     fishLoadFromSave();
+    if(blockFishingForSleep()) return false;
     fishEnterAsli(place||F.place);
     var ctl=document.getElementById('fishCtl');
     if(ctl) ctl.style.display='';
     var bk=document.getElementById('fishBack');
     if(bk) bk.style.display='flex';
     infoLine(); btnLabel(); fishPersist();
+    return true;
   };
   /* Pilihan yang mengubah progres langsung disimpan. */
   var fishSetPlaceAsli=F.setPlace;
@@ -10591,6 +10666,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   var fishTourGoAsli=F.tourGo;
   F.tourGo=function(where){
     fishLoadFromSave();
+    if(where==='festival'&&fishSleepBlocked()){
+      closeMenu(); if(F.on) F.exit();
+      if(typeof blockFestivalForSleep==='function') blockFestivalForSleep();
+      return false;
+    }
+    if(where==='memancing'&&fishSleepBlocked()){
+      closeMenu(); blockFishingForSleep(); return false;
+    }
     if(where!=='memancing'&&F.on) F.exit();
     return fishTourGoAsli(where);
   };
