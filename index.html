@@ -3872,6 +3872,80 @@ function sfxKalah(){
   for(var i=0;i<n.length;i++) tone(n[i],t+i*0.28,i===3?0.8:0.3,'square',0.07,null,{lp:1200,vib:i===3?[6,6]:null});
 }
 
+
+/* ---------- efek suara memancing (prototipe pertama, arahan Zein) ----------
+   Sintesis Web Audio murni tanpa aset MP3; sfxT() mengikuti
+   pengaturan Efek suara. Suara tegang versi bass/instrumen/
+   gelembung tidak dipasang. */
+function sfxLemparKail(){
+  var t=sfxT(); if(t===null) return;
+  noise(t,0.38,0.045,'bandpass',2600,5600,1.4);          /* desis benang meluncur */
+  tone(430,t+0.40,0.20,'sine',0.17,92);                  /* plup kail jatuh */
+  noise(t+0.40,0.16,0.045,'lowpass',1500,500);           /* cipratan kecil */
+  tone(760,t+0.52,0.09,'sine',0.045,980);                /* tetes susulan */
+}
+function sfxSentuhanUmpan(){
+  var t=sfxT(); if(t===null) return;
+  tone(540,t,0.10,'sine',0.07,900);                      /* plip lembut */
+  noise(t,0.05,0.018,'bandpass',1800,1200,2);
+}
+function sfxSambaran(){
+  var t=sfxT(); if(t===null) return;
+  tone(880,t,0.09,'triangle',0.13);
+  tone(1319,t+0.10,0.16,'triangle',0.14);
+  noise(t,0.22,0.07,'bandpass',1400,700,1);              /* cipratan sambaran */
+}
+function sfxTarikan(){
+  /* dipanggil berkala selama tarikan, bukan tiap frame */
+  var t=sfxT(); if(t===null) return;
+  for(var i=0;i<5;i++) noise(t+i*0.07,0.025,0.028,'bandpass',1900,1500,4); /* ratchet reel */
+  tone(185,t,0.34,'sawtooth',0.028,235,{lp:900,vib:[9,7]});               /* benang tegang */
+}
+function sfxDapatIkan(){
+  var t=sfxT(); if(t===null) return;
+  noise(t,0.38,0.11,'bandpass',1500,520,0.8);            /* cipratan */
+  var n=[523,659,784];
+  for(var i=0;i<n.length;i++) tone(n[i],t+0.05+i*0.10,0.30,'triangle',0.12);
+}
+function sfxIkanLangka(){
+  var t=sfxT(); if(t===null) return;
+  noise(t,0.45,0.11,'bandpass',1500,520,0.8);
+  var n=[659,784,988,1319,1568];
+  for(var i=0;i<n.length;i++){ tone(n[i],t+0.05+i*0.10,0.38,'triangle',0.12); tone(n[i]*2,t+0.05+i*0.10,0.22,'sine',0.035); }
+  tone(1319,t+0.62,0.9,'triangle',0.09);
+  noise(t+0.55,0.8,0.028,'highpass',6500,9500);          /* kilau */
+}
+function sfxDapatSampah(){
+  var t=sfxT(); if(t===null) return;
+  tone(165,t,0.26,'triangle',0.20,58);                   /* klunk basah */
+  noise(t,0.22,0.09,'lowpass',650,240);
+  tone(320,t+0.06,0.18,'sine',0.07,125);                 /* squelch */
+  tone(392,t+0.28,0.22,'triangle',0.07,330);             /* nada kecewa kecil */
+}
+function sfxIkanLepas(){
+  var t=sfxT(); if(t===null) return;
+  noise(t,0.34,0.09,'bandpass',1300,460,0.8);            /* cipratan kabur */
+  var n=[659,523,392];
+  for(var i=0;i<n.length;i++) tone(n[i],t+0.04+i*0.13,0.28,'triangle',0.10);
+}
+function sfxBenangKusut(){
+  var t=sfxT(); if(t===null) return;
+  for(var i=0;i<3;i++) tone(620-i*110,t+i*0.11,0.10,'square',0.09,300-i*40,{lp:1600});
+  noise(t+0.30,0.18,0.04,'bandpass',900,500,2);
+}
+function sfxJoranPatah(){
+  var t=sfxT(); if(t===null) return;
+  noise(t,0.07,0.16,'highpass',2400,4200);               /* retak kayu */
+  tone(920,t,0.16,'triangle',0.13,260);
+  noise(t+0.10,0.28,0.06,'lowpass',900,300);             /* serpihan jatuh */
+  tone(330,t+0.30,0.35,'triangle',0.08,247);             /* nada turun */
+}
+function sfxSimpanIkan(){
+  var t=sfxT(); if(t===null) return;
+  tone(500,t,0.13,'sine',0.13,920);                      /* pop lembut */
+  tone(1047,t+0.09,0.20,'sine',0.05);
+}
+
 function sfxLevelUp(){
   var t=sfxT(); if(t===null) return; var n=[523,659,784,1047,1319];
   for(var i=0;i<n.length;i++){ tone(n[i],t+i*0.09,0.25,'square',0.06); tone(n[i],t+i*0.09,0.4,'triangle',0.1); }
@@ -8027,7 +8101,9 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       F.rod=null; F.rodBroken=true; F.brokenRodName=brokenName;
       petReact('sad','Yah, '+brokenName+'-ku patah… beli joran baru di Toko ya 😢',4200);
     }
-    infoLine(); btnLabel(); return true;
+    infoLine(); btnLabel();
+    setTimeout(function(){ if(F.on) sfxJoranPatah(); },550);
+    return true;
   }
   F.breakRodIfPending=breakRodIfPending;
   /* ---------- umpan: dibeli di Toko, dipilih sebelum mancing ----------
@@ -8368,6 +8444,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   }
   F.petReact=petReact;
   function failWith(kind,msg){ F.state='fail'; F.failKind=kind; F.t=0;
+    if(kind==='lepas'||kind==='kabur'||kind==='umpan') sfxIkanLepas();
+    else if(kind==='kusut') sfxBenangKusut();
     splash(F.bobX,F.bobY,10,1.7); ripple(F.bobX,F.bobY+1,true);
     var speech=kind==='lepas'?'Ah, dikit lagi… ikannya lepas 😢':
       kind==='kabur'?'Ah, dikit lagi… ikannya kabur 😢':
@@ -8388,6 +8466,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       var nama=F.caught?F.caught.n:(F.trash?F.trash.n:'Hasil tangkapan');
       var sampah=!!F.trash;
       F.holding=false; F.caught=null; F.trash=null;
+      sfxSimpanIkan();
       splash(F.bobX,F.bobY,8,1.3); ripple(F.bobX,F.bobY+1,false);
       petReact('happy',sampah
         ?'Sampahnya kusimpan. Airnya bersih, hatiku senang ✨'
@@ -8417,7 +8496,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       /* Tarik: udahan mancing, kail ditarik pulang tanpa hukuman.
          Sentuhan umpan palsu tetap tidak menyambar; yang menentukan
          hanya tanda seru, jadi menarik pulang selalu aman. */
-      F.holding=false;
+      F.holding=false; sfxTarikan();
       splash(F.bobX,F.bobY,8,1.4); ripple(F.bobX,F.bobY+1,false);
       toIdle('Kail ditarik pulang. Lempar lagi kapan saja ya 🎣');
       if(typeof say==='function') say('Kail ditarik pulang. Lempar lagi kapan saja ya 🎣');
@@ -8447,6 +8526,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     infoLine();
     if(typeof F.persist==='function') F.persist();
     if(v>=85){ F.state='fail'; F.failKind='kusut'; F.t=0;
+      sfxBenangKusut();
       petReact('sad','Aduh, benangnya kusut… coba lagi ya 😣',3200);
       setMsg('Zona merah! Benang kusut, kail meleset 😵'); btnLabel();
       breakRodIfPending(); return; }
@@ -8456,7 +8536,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     F.fish = pickFish(F.zone);   /* null bila tidak ada ikan zona ini jam ini */
     F.trash = (Math.random() < (F.fish ? F.trashChance : F.trashChanceEmpty)*rod().trash*(F.lastPickFav?0.6:1)) ? pickTrash() : null;
     if(F.trash) F.fish = null;   /* sampah menyambar menggantikan ikan */
-    F.state='fly'; F.t=0; F.sils=[]; react('look',40);
+    F.state='fly'; F.t=0; F.sils=[]; react('look',40); sfxLemparKail();
     setMsg(F.zone==='jauh' ? 'Lemparan jauh! Titik ikan langka ✨' :
            F.zone==='sedang' ? 'Lemparan sedang…' : 'Lemparan dekat, ikan kecil saja…');
     btnLabel();
@@ -8475,6 +8555,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     var tr=F.trash; if(!tr) return;
     F.state='done'; F.t=0; F.caught=null; F.trashBag++; F.trashCaught++;
     F.trashKinds[tr.kind]=(F.trashKinds[tr.kind]||0)+1;
+    sfxDapatSampah();
     splash(F.bobX,F.bobY,16,2.1); ripple(F.bobX,F.bobY+1,true);
     var mdone=missionProgress('sampah',null);
     petReact('happy','Alhamdulillah, dapat '+tr.n+'! Airnya jadi lebih bersih ✨',3600);
@@ -8551,8 +8632,12 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     F.progress+=F.inside?(0.345-f.diff*0.0145)*rod().gain:-(0.165+f.diff*0.018)*rod().drain;
     if(F.t%16===0) ripple(F.bobX,F.bobY+1,F.inside);
     if(F.inside&&F.t%22===0) splash(F.bobX,F.bobY,3,1.1);
+    if(F.t>0&&F.t%45===0&&F.progress>0&&F.progress<100) sfxTarikan();
     if(F.progress>=100){
       F.progress=100; F.state='done'; F.t=0; F.caught=f;
+      var ikanBaru=!F.album[f.n];
+      if(ikanBaru||f.rar==='Langka'||f.rar==='Sangat Langka') sfxIkanLangka();
+      else sfxDapatIkan();
       F.album[f.n]=(F.album[f.n]||0)+1; F.fishBag[f.n]=(F.fishBag[f.n]||0)+1;
       splash(F.bobX,F.bobY,20,2.4); ripple(F.bobX,F.bobY+1,true);
       ripple(F.bobX,F.bobY+1,true);
@@ -8602,6 +8687,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       else if(F.place==='laut') F.bobX+=Math.sin(F.t*0.05)*p.drift;
       if(F.state==='wait'){
         if(F.nibbles.length&&F.t>=F.nibbles[0]){ F.nibbles.shift(); F.dip=9;
+          sfxSentuhanUmpan();
           ripple(F.bobX,F.bobY+1,false); splash(F.bobX,F.bobY,3,0.8);
           setMsg('Umpan disentuh… jangan tekan dulu, tunggu tanda seru!'); }
         if(!F.fish&&!F.trash){
@@ -8610,6 +8696,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
             :'Sepi… ikan zona '+F.zone+' tidak aktif jam '+
             fmtJam(gameHour())+'. Cek jamnya di 📖 Buku List Ikan 🕐');
         } else if(F.t>=F.biteAt){ F.state='bite'; F.t=0; F.dip=14;
+          sfxSambaran();
           splash(F.bobX,F.bobY,10,1.7); ripple(F.bobX,F.bobY+1,true);
           react('look',50); btnLabel();
           setMsg(F.trash?'❗ Ada yang nyangkut! Tekan sekarang!':'❗ Sambaran! Tekan sekarang!'); }
