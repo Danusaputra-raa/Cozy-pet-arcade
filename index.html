@@ -8337,13 +8337,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
    tombol tetap asli (.tab untuk pilihan tempat, .big untuk tombol tahan).
    Yang ditambah hanya adegan di kanvas atas yang sama (logika 200x125),
    pet asli memegang joran, dan kontrol di bawah kotak.
-   KETAJAMAN: backing store kanvas dinaikkan mengikuti lebar tampil x
-   devicePixelRatio (mis. 358 CSS px x DPR 2 = 716x448) dan transform
-   diskalakan, jadi semua koordinat gambar tetap 200x125 tetapi garis/
-   detail vektor diraster setajam pet. imageSmoothing dimatikan (sprite
-   pet tetap pixel tegas) dan image-rendering CSS dibuat auto selama
-   memancing supaya tidak ada penskalaan nearest yang mengotori detail.
-   Saat keluar, kanvas dipulihkan persis 200x125 seperti game asli.
+   RESOLUSI MENGIKUTI LAYAR UTAMA (keputusan Zein): kanvas memancing
+   tetap 200x125 lalu dibesarkan CSS ke layar dengan image-rendering
+   pixelated, persis layar utama. Tidak ada backing DPR besar, jadi
+   detail tempat tetap digambar tetapi raster akhirnya selembut layar
+   utama dan jauh lebih ringan di HP lemah.
    DAFTAR IKAN usulan lengkap per tempat (9 ikan/tempat, total 36; ikan
    pelangi danau dihapus), strukturnya
    PLACES[tempat].fish.{dekat,sedang,jauh}; tiap ikan punya kelangkaan,
@@ -9168,17 +9166,15 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   F.forceBite=function(){ if(F.state==='wait'){ F.biteAt=0; } };
   F.setCharge=function(v){ if(F.state==='charge') F.charge=v; };
   F.places=PLACES; F.order=ORDER; F.detailVersion=10; F.cleanScreen=true; F.rodDurability=true; F.baitChoice=true; F.bookPrice2000=true; F.placeSign=false; F.randomMissions=true; F.skyFollowsMain=true; F.rodsInShop=true; F.stardewBar=true; F.albumInLobi=true; F.muaraBoat=false; F.tourEntry=true; F.bookItem=true;
-  /* ---------- ketajaman: backing store mengikuti DPR ---------- */
+  /* ---------- resolusi layar utama: kanvas tetap 200x125 ---------- */
   var sharp={on:false,scaleX:1,scaleY:1,backing:[SW,SHH],css:[0,0],dpr:1};
   F.sharp=sharp;
-  /* KUALITAS ADAPTIF (audit frame drop Zein): level 0 tajam penuh,
-     1 sedang, 2 ringan. Naik level otomatis bila frame berat terus
-     (rata-rata interval gambar > ambang), turun lagi bila sudah
-     ringan lama. Level mengatur batas backing, frekuensi lapisan
-     dinamis, dan jumlah partikel/kilau. HP kuat tetap tajam+ramai,
-     HP lemah jadi lancar tanpa pemain mengatur apa pun. */
+  /* KUALITAS ADAPTIF: resolusi selalu 200x125 seperti layar utama.
+     Level hanya mengatur frekuensi lapisan dinamis dan jumlah
+     partikel/kilau bila frame berat terus, lalu turun lagi bila
+     sudah ringan lama. */
   var perf={level:0,ema:16,slow:0,fast:0,lastDraw:0,auto:true,
-    caps:[900,720,600],dynMs:[100,110,125],particle:[1,0.65,0.4]};
+    caps:[SW,SW,SW],dynMs:[100,110,125],particle:[1,0.65,0.4]};
   F.perf=perf;
   function perfNote(now){
     if(!perf.auto||!F.on) return;
@@ -9197,16 +9193,12 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function pasangTajam(){
     if(!cv||!ctx) return;
     var r=cv.getBoundingClientRect();
-    var dpr=window.devicePixelRatio||1;
-    var targetW=Math.max(400,Math.min(perf.caps[perf.level],Math.round((r.width||358)*dpr)));
-    var targetH=Math.round(targetW*SHH/SW);
-    if(cv.width!==targetW||cv.height!==targetH){ cv.width=targetW; cv.height=targetH; }
-    sharp.on=true; sharp.dpr=dpr; sharp.css=[r.width,r.height];
-    sharp.backing=[targetW,targetH];
-    sharp.scaleX=targetW/SW; sharp.scaleY=targetH/SHH;
-    ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
+    if(cv.width!==SW||cv.height!==SHH){ cv.width=SW; cv.height=SHH; }
+    sharp.on=true; sharp.dpr=1; sharp.css=[r.width,r.height];
+    sharp.backing=[SW,SHH]; sharp.scaleX=1; sharp.scaleY=1;
+    ctx.setTransform(1,0,0,1,0,0);
     ctx.imageSmoothingEnabled=false;
-    cv.style.imageRendering='auto';
+    cv.style.imageRendering='';
   }
   function lepasTajam(){
     if(!cv||!ctx) return;
