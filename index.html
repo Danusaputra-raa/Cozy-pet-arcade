@@ -3733,14 +3733,25 @@ function drawMain(now){
   var dt=lastT?Math.min(3,(now-lastT)/16.667):1; lastT=now; fr+=dt; if(s.realtime&&now-lastClock>2000){ lastClock=now; syncClock(); }
   if(arcadeOpen()||kOpen){ stepWeather(dt); PERF.draws++; perfNote(now,performance.now()-_work0); return; }
   var _fishing=!!(window.__fish&&window.__fish.on);
-  if(_fishing){ stepBehavior(dt); }
-  else { stepWeather(dt); stepUmbrella(dt); stepBall(dt); stepBehavior(dt); stepFriends(dt); stepCrits(dt); stepVisitor(dt); }
+  if(_fishing){
+    /* SATU LOOP SAJA: memancing tidak punya requestAnimationFrame
+       sendiri; loop ini satu-satunya. Cabang ini sengaja ramping:
+       tanpa cuaca/payung/partikel/bubble/teman dunia utama, adegan
+       statis+dinamis ada di kanvas DOM belakang (drawBG hanya
+       mengecatnya saat berubah), kanvas ini foreground saja. */
+    stepBehavior(dt);
+    drawBG();
+    drawPet();
+    drawFore();
+    PERF.draws++; perfNote(now,performance.now()-_work0); return;
+  }
+  stepWeather(dt); stepUmbrella(dt); stepBall(dt); stepBehavior(dt); stepFriends(dt); stepCrits(dt); stepVisitor(dt);
   drawBG();
   if(s.lightsOff||s.sleeping){ ctx.fillStyle='rgba(20,15,60,0.32)'; ctx.fillRect(0,0,SW,SHH); }
-  if(!_fishing){ drawPoops();
-    for(var fi=0;fi<friends.length;fi++) drawFriend(friends[fi]); }
+  drawPoops();
+  for(var fi=0;fi<friends.length;fi++) drawFriend(friends[fi]);
   drawPet();
-  if(!_fishing){ drawBall(); drawOutCrits(); drawVisitor(); }
+  drawBall(); drawOutCrits(); drawVisitor();
   if(umb>0.02){ var ustg=getStage(); drawUmbrellaAt(petX,ustg,umb,UMBCOL[s.species]); for(var ui=0;ui<friends.length;ui++) drawUmbrellaAt(friends[ui].x,ustg,umb,(PAL[friends[ui].sp]||PAL.cat).acc); }
   if(bath) drawBathCloud();
   if(s.eating>0) drawBowl(118,GROUND,Math.max(0,s.eating/eatMax));
@@ -9260,6 +9271,9 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function hashSky(n){ var x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); }
   /* suasana sore/malam menimpa adegan tempat (pet digambar sesudahnya) */
   function ambience(){
+    /* HANYA dipanggil dari render statis (sekali per tempat/jam/
+       backing), tidak pernah per frame. Penghitungnya bukti. */
+    sceneCache.ambienceCalls++;
     var minute=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:9*60;
     var h=((minute%1440)+1440)%1440/60;
     var nf=(typeof nightF==='function')?nightF(minute):0;
@@ -10219,7 +10233,9 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
      satu path KHUSUS selama render adegan memancing; sprite pet
      di luar render ini tetap memakai ell asli gaya pixel. */
   var sceneCache={cv:null,key:'',at:-99,renders:0,
-    staticCv:null,staticKey:'',staticRenders:0,dynCv:null,dynAt:0};
+    staticCv:null,staticKey:'',staticRenders:0,dynCv:null,dynAt:0,
+    sceneCv:null,frames:0,scenePaints:0,ambienceCalls:0,overlayCalls:0};
+  F.renderStats=sceneCache; F.singleLoop=true;
   F.sceneCache=sceneCache;
   function ellCepat(c,cx0,cy0,rx,ry,col){
     c.fillStyle=col; c.beginPath();
@@ -10234,6 +10250,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     try{ fn(); } finally { ctx=mainCtx; ell=ellAsli; }
   }
   function overlayDinamis(){
+    sceneCache.overlayCalls++;
     /* hanya yang bergerak: awan langit, efek air kecil/sedikit,
        pantulan, hewan yang dipertahankan, cincin zona. Tanaman
        diam di lapisan statis; serbuk cahaya tidak digambar lagi. */
@@ -10308,33 +10325,69 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     }
     zonesAndShadows('rgba(30,90,130,.20)');
   }
+  /* Kanvas adegan DOM di belakang kanvas utama. Kompositor browser
+     yang menempelnya ke layar; JS tidak menggambar ulang adegan
+     full tiap frame. Kanvas utama jadi foreground transparan. */
+  function ensureSceneCanvas(){
+    var sc=sceneCache.sceneCv;
+    if(!sc){
+      sc=document.createElement('canvas'); sc.id='fishScene';
+      sc.setAttribute('aria-hidden','true');
+      sc.style.cssText='position:absolute;inset:0;width:100%;height:100%;'+
+        'display:none;z-index:0;pointer-events:none';
+      cv.parentNode.insertBefore(sc,cv);
+      sceneCache.sceneCv=sc; sceneCache.dynCv=sc;
+    }
+    if(sc.width!==sharp.backing[0]||sc.height!==sharp.backing[1]){
+      sc.width=sharp.backing[0]; sc.height=sharp.backing[1];
+      sceneCache.staticKey=''; sceneCache.dynAt=0;
+    }
+    sc.style.display='block';
+    cv.style.position='relative'; cv.style.zIndex='1';
+    cv.style.background='transparent';
+    return sc;
+  }
+  function hideSceneCanvas(){
+    var sc=sceneCache.sceneCv;
+    if(sc) sc.style.display='none';
+    cv.style.position=''; cv.style.zIndex=''; cv.style.background='';
+  }
+  F.hideSceneCanvas=hideSceneCanvas;
   function drawSceneCached(){
     perfNote(performance.now());
+    sceneCache.frames++;
+    var sc=ensureSceneCanvas();
     var minute=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:540;
     var key=F.place+'|'+Math.floor(minute/30)+'|'+sharp.backing[0]+'x'+sharp.backing[1]+'|q'+perf.level;
     if(!sceneCache.staticCv) sceneCache.staticCv=document.createElement('canvas');
-    if(!sceneCache.dynCv) sceneCache.dynCv=document.createElement('canvas');
     sceneCache.cv=sceneCache.staticCv;
+    var now=performance.now();
+    var staticBaru=false;
     if(sceneCache.staticKey!==key){
       F.layer='static';
       renderKe(sceneCache.staticCv,function(){ DRAW[F.place](); ambience(); });
       F.layer='dynamic';
       sceneCache.staticKey=key; sceneCache.staticRenders++;
-      sceneCache.dynAt=0;
+      sceneCache.dynAt=0; staticBaru=true;
     }
-    var now=performance.now();
-    if(now-sceneCache.dynAt>=perf.dynMs[perf.level]){
+    if(staticBaru||now-sceneCache.dynAt>=perf.dynMs[perf.level]){
+      /* SATU-SATUNYA saat adegan dicat: statis ditempel, lalu overlay
+         dinamis (awan/air/hewan/zona) digambar di atasnya, ~10fps.
+         Di antara ini nol gambar adegan: ambience dan overlay tidak
+         dihitung ulang, tanaman diam tidak disentuh. */
       sceneCache.dynAt=now;
+      var sctx2=sc.getContext('2d');
+      sctx2.setTransform(1,0,0,1,0,0);
+      sctx2.imageSmoothingEnabled=false;
+      sctx2.drawImage(sceneCache.staticCv,0,0);
       F.layer='dynamic';
-      renderKe(sceneCache.dynCv,function(){
-        var c=ctx; c.save(); c.setTransform(1,0,0,1,0,0);
-        c.clearRect(0,0,sceneCache.dynCv.width,sceneCache.dynCv.height); c.restore();
-        overlayDinamis(); });
-      sceneCache.renders++;
+      renderKe(sc,function(){ overlayDinamis(); });
+      sceneCache.renders++; sceneCache.scenePaints++;
     }
+    /* foreground saja: bersihkan kanvas utama (transparan), pet/
+       siluet/benang/bar digambar drawMain+drawFore sesudah ini */
     ctx.save(); ctx.setTransform(1,0,0,1,0,0);
-    ctx.drawImage(sceneCache.staticCv,0,0);
-    ctx.drawImage(sceneCache.dynCv,0,0);
+    ctx.clearRect(0,0,cv.width,cv.height);
     ctx.restore();
     ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
   }
@@ -10987,7 +11040,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     document.getElementById('bubble').style.display='none';
     F.setPlace(place||F.place);
   };
-  F.exit=function(){ F.on=false; lepasTajam(); GROUND=112; petX=100; };
+  F.exit=function(){ F.on=false; hideSceneCanvas(); lepasTajam(); GROUND=112; petX=100; };
 
   /* ===== PRODUKSI: progres persisten per slot + keluar adegan =====
      Album, tas ikan/sampah, sisa joran, joran/umpan terpilih, umpan
