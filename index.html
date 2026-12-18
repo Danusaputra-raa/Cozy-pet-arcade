@@ -430,6 +430,17 @@ body.perf-lite2 .gb,body.perf-lite2 .icard,body.perf-lite2 .pinboard,
 body.perf-lite2 .pop,body.perf-lite2 .nav,body.perf-lite2 button,
 body.perf-lite2 .pinPop{box-shadow:none!important;}
 body.perf-lite2 *{transition:none!important;}
+/* v41: paint di sekitar panggung diringankan saat bermain saja;
+   layar judul tetap persis seperti semula. Shadow besar .screen/
+   .spanel/.stats/.nav dan animasi infinite adalah beban paint DOM
+   terukur di layar utama (audit div-vs-canvas v40), bukan jumlah div. */
+body.ingame .screen{box-shadow:0 4px 10px rgba(60,30,10,.14);}
+body.ingame .spanel,body.ingame .stats{box-shadow:0 4px 12px rgba(60,30,10,.10);}
+body.ingame .nav{box-shadow:0 5px 14px rgba(60,30,10,.14);}
+body.ingame .hbtn{box-shadow:0 3px 7px rgba(120,70,30,.16),0 1px 0 #fff inset;}
+body.ingame .logoWrap svg{filter:none;}
+body.ingame .coinbar .cbi svg,body.ingame .rtile .rdot{animation:none!important;}
+body.perf-lite2 .screen,body.perf-lite2 .spanel,body.perf-lite2 .stats{box-shadow:none!important;}
 .pinPage{min-height:362px;} .pinPage[data-rows="1"]{min-height:188px;}
 /* ===== pilihan bahasa ===== */
 .langg{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 8px;}
@@ -447,7 +458,7 @@ body.perf-lite2 *{transition:none!important;}
 @media (max-width:370px){ .sprow1{grid-template-columns:84px 1fr 84px; gap:4px;} .sprow1 .spstage{font-size:11px;} }
 
 /* ===== latar halaman: ilustrasi SVG (warna ikut tema UI) ===== */
-.bgart{position:fixed; left:0; top:0; width:100%; height:100%; z-index:-1; pointer-events:none;}
+.bgart{position:fixed; left:0; top:0; width:100%; height:100%; z-index:-1; pointer-events:none; contain:strict;}
 
 /* ===== teks lebih tebal & lebih kontras (Courier New aslinya tipis) ===== */
 body,.pop,.gb{font-weight:600;}
@@ -779,6 +790,7 @@ var cv=$('cv'), ctx=cv.getContext('2d'); ctx.imageSmoothingEnabled=false;
    Naik level bila frame/work berat berkelanjutan, turun lagi bila ringan. */
 var PERF={level:0,draws:0,bgRenders:0,dynRenders:0,foreRenders:0,umbRenders:0,
   shopCache:{hits:0,misses:0},ema:16.7,work:0,frames:0,cool:0,skip:0,lastNow:0,
+  upStreak:0,downStreak:0,paused:0,
   dynMs:[33,50,100],partCap:[260,170,105]};
 window.__perf=PERF;
 function perfSetLevel(l){
@@ -793,13 +805,32 @@ function perfNote(now,workMs){
   PERF.lastNow=now;
   if(workMs>0) PERF.work=PERF.work?PERF.work*0.9+workMs*0.1:workMs;
   PERF.frames++;
-  if(PERF.frames<60||now<PERF.cool||(PERF.frames%30)!==0) return;
-  if((PERF.ema>21||PERF.work>11)&&PERF.level<2){
-    perfSetLevel(PERF.level+1); PERF.cool=now+4000;
-  } else if(PERF.ema<17.8&&PERF.work<6.5&&PERF.level>0){
-    perfSetLevel(PERF.level-1); PERF.cool=now+6000;
+  if(PERF.frames<60||(PERF.frames%30)!==0) return;
+  /* v41 hysteresis lebar: naik hanya bila berat BERKELANJUTAN
+     (3 evaluasi berturut), turun hanya bila ringan LAMA
+     (10 evaluasi), jeda panjang sesudah tiap perubahan.
+     Level tidak lagi osilasi 0<->1<->2 menimbulkan judder. */
+  if(PERF.ema>23||PERF.work>13){ PERF.upStreak++; PERF.downStreak=0; }
+  else if(PERF.ema<17.5&&PERF.work<5){ PERF.downStreak++; PERF.upStreak=0; }
+  else { PERF.upStreak=0; PERF.downStreak=0; }
+  if(now<PERF.cool) return;
+  if(PERF.upStreak>=3&&PERF.level<2){
+    perfSetLevel(PERF.level+1); PERF.cool=now+8000;
+    PERF.upStreak=0; PERF.downStreak=0; PERF.ema=20;
+  } else if(PERF.downStreak>=10&&PERF.level>0){
+    perfSetLevel(PERF.level-1); PERF.cool=now+12000;
+    PERF.upStreak=0; PERF.downStreak=0; PERF.ema=18;
   }
 }
+/* Sesudah memancing level adaptif tidak boleh menghukum layar
+   utama: mulai lagi dari level 0 dengan masa tenggang singkat;
+   bila HP memang lemah, hysteresis akan menaikkannya lagi
+   hanya sesudah berat berkelanjutan terbukti di layar utama. */
+window.__perfResetAfterFish=function(){
+  perfSetLevel(0); PERF.skip=0; PERF.ema=16.7; PERF.work=0;
+  PERF.upStreak=0; PERF.downStreak=0;
+  PERF.cool=performance.now()+3000; PERF.lastNow=0;
+};
 var s=null, chosen='cat', fr=0, petX=100, parts=[], evo=null, eatMax=70, healFx=0, healAcc=0, lastT=0, lastCue=-9999, lastGreet='', sessionStart=Date.now(), loopStarted=false;
 var logEl=$('log');
 function say(t){ if(logEl) logEl.innerText='> '+t; }
@@ -1415,15 +1446,20 @@ function pinHydrateNear(sw,idx){
   pinHydratePage(sw.children[idx]); pinHydratePage(sw.children[idx+1]);
 }
 /* halaman berikutnya diisi pelan-pelan saat idle, bukan sekaligus saat buka */
+function pinIdle(fn){
+  if(typeof requestIdleCallback==='function')
+    requestIdleCallback(fn,{timeout:3000});
+  else setTimeout(fn,120);
+}
 function pinPrefetch(){
   var gen=PIN_GEN;
   function step(){
     if(gen!==PIN_GEN) return;
     var el=document.querySelector('.pinPage[data-lazy]');
     if(!el) return;
-    pinHydratePage(el); setTimeout(step,150);
+    pinHydratePage(el); pinIdle(step);
   }
-  setTimeout(step,150);
+  pinIdle(step);
 }
 /* halaman malas diisi saat mendekati area terlihat di pop-up */
 function pinObserveLazy(){
@@ -1834,6 +1870,23 @@ function friendThumb(id){
   thumbCache[key]=url; return url;
 }
 function imgTag(url,w,h){ return url?'<img src="'+url+'" style="width:'+w+'px;height:'+h+'px;border-radius:8px;image-rendering:pixelated;flex:none;border:2px solid var(--line);background:var(--soft)">':''; }
+var thumbWarmStarted=false;
+function thumbWarm(){
+  if(thumbWarmStarted) return; thumbWarmStarted=true;
+  var jobs=[];
+  try{ for(var k in THEMES) (function(id){ jobs.push(function(){ themeThumb(id); }); })(k); }catch(e){}
+  try{ for(var f in FRIENDS) (function(id){ jobs.push(function(){ friendThumb(id); }); })(f); }catch(e){}
+  (function step(){
+    if(!jobs.length) return;
+    var busy=document.hidden||(window.__fish&&window.__fish.on)||
+      (typeof worldPaused==='function'&&worldPaused())||
+      (typeof arcadeOpen==='function'&&arcadeOpen());
+    if(busy){ setTimeout(step,5000); return; }
+    try{ jobs.shift()(); }catch(e){}
+    if(typeof requestIdleCallback==='function') requestIdleCallback(step,{timeout:10000});
+    else setTimeout(step,500);
+  })();
+}
 
 /* ---- konfirmasi ---- */
 var confirmCb=null;
@@ -3723,6 +3776,14 @@ function drawPet(){
   var fsx=(p.form==='gemuk'?1.18:p.form==='lincah'?0.92:1), fsy=(p.form==='gemuk'?0.96:1);
   ctx.save(); ctx.translate(Math.round(petX+p.dx),Math.round(GROUND+p.dy)); if(p.rot) ctx.rotate(p.rot); ctx.scale(p.sx*p.dir*fsx,p.sy*fsy); ctx.drawImage(img,-24,-53); ctx.restore();
 }
+var _ovEl=$('overlay'),_cfEl=$('confirm'),_pinEl=$('pinShade');
+function worldPaused(){
+  if(_ovEl&&_ovEl.style.display==='flex') return true;
+  if(_cfEl&&_cfEl.style.display==='flex') return true;
+  if(_pinEl&&_pinEl.className.indexOf('open')>=0) return true;
+  if(typeof festivalIsOpen==='function'&&festivalIsOpen()) return true;
+  return false;
+}
 function drawMain(now){
   requestAnimationFrame(drawMain);
   if(!s) return;
@@ -3732,13 +3793,20 @@ function drawMain(now){
   if(PERF.level>0){ PERF.skip^=1; if(PERF.skip){ perfNote(now,0); return; } }
   var dt=lastT?Math.min(3,(now-lastT)/16.667):1; lastT=now; fr+=dt; if(s.realtime&&now-lastClock>2000){ lastClock=now; syncClock(); }
   if(arcadeOpen()||kOpen){ stepWeather(dt); PERF.draws++; perfNote(now,performance.now()-_work0); return; }
+  /* v41: panel/Festival terbuka -> dunia utama di belakangnya
+     tidak digambar dan tidak disimulasikan. Panel menutupi layar
+     (overlay gelap/lorong/kios), jadi gambar di belakangnya
+     hanya mencuri CPU dari gulir dan kios. Memancing dikecualikan
+     (adegannya sendiri yang terlihat). */
+  if(!(window.__fish&&window.__fish.on)&&worldPaused()){
+    lastT=now; PERF.paused++; perfNote(now,0); return; }
   var _fishing=!!(window.__fish&&window.__fish.on);
   if(_fishing){
     /* SATU LOOP SAJA: memancing tidak punya requestAnimationFrame
        sendiri; loop ini satu-satunya. Cabang ini sengaja ramping:
        tanpa cuaca/payung/partikel/bubble/teman dunia utama, adegan
-       statis+dinamis ada di kanvas DOM belakang (drawBG hanya
-       mengecatnya saat berubah), kanvas ini foreground saja. */
+       statis+dinamis dikomposit offscreen ~10fps lalu ditempel
+       sekali ke kanvas opak ini (drawBG). */
     stepBehavior(dt);
     drawBG();
     drawPet();
@@ -3778,7 +3846,7 @@ window.startGame=function(){
   s={species:chosen,name:nm,hunger:82,happy:78,energy:85,clean:82,health:100,coin:200,level:1,xp:0,xpCurve:2,pers:{},persSeen:'normal',care:careNeutral(),crit:[],cout:[],eggs:[],crSeq:1,visit:null,day:1,minute:480,bornAt:Date.now(),stageSeen:'BAYI',inv:{nasi:3,biskuit:2,obat_dasar:1},own:{},equip:{},bg:'taman',out:[],sleeping:false,lightsOff:false,trough:{p:0},poops:[],digest:0,wantPoop:false,realtime:PREF_RT,best:{},eating:0,missions:null,weekly:null};
   rollMissions();
   $('selectScreen').style.display='none'; $('titleScreen').style.display='none'; titleStop(); try{ document.body.classList.add('ingame'); }catch(e){} $('gameScreen').style.display='block';
-  petX=100; initWorld(); pickBehavior(); say('Halo! Aku '+nm+'!'); petSay('Halo! Aku '+nm+'! Mohon bantuannya ya 💖',4500,2); update(); save(); startLoop(); tutStart(true);
+  petX=100; initWorld(); pickBehavior(); say('Halo! Aku '+nm+'!'); petSay('Halo! Aku '+nm+'! Mohon bantuannya ya 💖',4500,2); update(); save(); startLoop(); tutStart(true); setTimeout(thumbWarm,20000);
 };
 window.continueGame=function(n){
   if(n) currentSlot=n; var d=loadSave(); if(!d) return; s=d; s.eating=0; if(!s.inv) s.inv={};
@@ -3786,7 +3854,7 @@ window.continueGame=function(n){
   migrate(); s.stageSeen=levelStage(); catchUp();
   rollMissions();
   $('selectScreen').style.display='none'; $('titleScreen').style.display='none'; titleStop(); try{ document.body.classList.add('ingame'); }catch(e){} $('gameScreen').style.display='block';
-  petX=100; initWorld(); pickBehavior(); say(catchMsg||('Selamat datang kembali, '+s.name+' kangen kamu!')); petSay('Akhirnya kamu datang! 🥰',4000,2); update(); save(); startLoop(); tutStart(false);
+  petX=100; initWorld(); pickBehavior(); say(catchMsg||('Selamat datang kembali, '+s.name+' kangen kamu!')); petSay('Akhirnya kamu datang! 🥰',4000,2); update(); save(); startLoop(); tutStart(false); setTimeout(thumbWarm,20000);
 };
 var HEADC={BAYI:42,ANAK:30,REMAJA:23,MUDA:21,DEWASA:21,TUA:24};
 function drawAvatar(){
@@ -9191,13 +9259,15 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     if(perf.lastDraw){ var dt=now-perf.lastDraw;
       if(dt>0&&dt<500) perf.ema=perf.ema*0.92+dt*0.08; }
     perf.lastDraw=now;
-    if(perf.ema>34){ perf.slow++; perf.fast=0; }
-    else if(perf.ema<20){ perf.fast++; perf.slow=0; }
+    if(perf.ema>38){ perf.slow++; perf.fast=0; }
+    else if(perf.ema<18.5){ perf.fast++; perf.slow=0; }
     else { perf.slow=0; perf.fast=0; }
-    if(perf.slow>=45&&perf.level<2){ perf.level++; perf.slow=0; perf.ema=24;
-      pasangTajam(); sceneCache.key=''; }
-    else if(perf.fast>=900&&perf.level>0){ perf.level--; perf.fast=0; perf.ema=24;
-      pasangTajam(); sceneCache.key=''; }
+    /* hysteresis lebar: naik sesudah berat berkelanjutan,
+       turun hanya sesudah ringan lama; tidak osilasi */
+    if(perf.slow>=90&&perf.level<2){ perf.level++; perf.slow=0; perf.fast=0; perf.ema=24;
+      pasangTajam(); sceneCache.staticKey=''; }
+    else if(perf.fast>=1800&&perf.level>0){ perf.level--; perf.slow=0; perf.fast=0; perf.ema=24;
+      pasangTajam(); sceneCache.staticKey=''; }
   }
   F.perfNote=perfNote;
   function pasangTajam(){
@@ -10325,41 +10395,25 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     }
     zonesAndShadows('rgba(30,90,130,.20)');
   }
-  /* Kanvas adegan DOM di belakang kanvas utama. Kompositor browser
-     yang menempelnya ke layar; JS tidak menggambar ulang adegan
-     full tiap frame. Kanvas utama jadi foreground transparan. */
-  function ensureSceneCanvas(){
-    var sc=sceneCache.sceneCv;
-    if(!sc){
-      sc=document.createElement('canvas'); sc.id='fishScene';
-      sc.setAttribute('aria-hidden','true');
-      sc.style.cssText='position:absolute;inset:0;width:100%;height:100%;'+
-        'display:none;z-index:0;pointer-events:none';
-      cv.parentNode.insertBefore(sc,cv);
-      sceneCache.sceneCv=sc; sceneCache.dynCv=sc;
-    }
-    if(sc.width!==sharp.backing[0]||sc.height!==sharp.backing[1]){
-      sc.width=sharp.backing[0]; sc.height=sharp.backing[1];
-      sceneCache.staticKey=''; sceneCache.dynAt=0;
-    }
-    sc.style.display='block';
-    cv.style.position='relative'; cv.style.zIndex='1';
-    cv.style.background='transparent';
-    return sc;
-  }
-  function hideSceneCanvas(){
-    var sc=sceneCache.sceneCv;
-    if(sc) sc.style.display='none';
-    cv.style.position=''; cv.style.zIndex=''; cv.style.background='';
-  }
+  /* v41 SATU KANVAS OPAK (audit div-vs-canvas + laporan Zein):
+     dua kanvas DOM bertumpuk (fishScene + foreground transparan)
+     di dalam panggung ber-clip+shadow membuat kompositor HP
+     mem-blend dua layer tiap frame dan layar utama ikut drop.
+     Sekarang adegan statis+dinamis dikomposit ke kanvas OFFSCREEN
+     (bukan DOM) hanya saat overlay diperbarui ~10fps, lalu
+     ditempel SEKALI per frame ke kanvas utama yang opak.
+     Nol mutasi style per frame, nol baca transform per frame,
+     ambience hanya di render statis, overlay terbatas ~10fps,
+     tetap satu loop drawMain. */
+  function hideSceneCanvas(){ /* kompat: tidak ada lagi kanvas DOM */ }
   F.hideSceneCanvas=hideSceneCanvas;
   function drawSceneCached(){
     perfNote(performance.now());
     sceneCache.frames++;
-    var sc=ensureSceneCanvas();
     var minute=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:540;
     var key=F.place+'|'+Math.floor(minute/30)+'|'+sharp.backing[0]+'x'+sharp.backing[1]+'|q'+perf.level;
     if(!sceneCache.staticCv) sceneCache.staticCv=document.createElement('canvas');
+    if(!sceneCache.dynCv) sceneCache.dynCv=document.createElement('canvas');
     sceneCache.cv=sceneCache.staticCv;
     var now=performance.now();
     var staticBaru=false;
@@ -10371,28 +10425,29 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       sceneCache.dynAt=0; staticBaru=true;
     }
     if(staticBaru||now-sceneCache.dynAt>=perf.dynMs[perf.level]){
-      /* SATU-SATUNYA saat adegan dicat: statis ditempel, lalu overlay
-         dinamis (awan/air/hewan/zona) digambar di atasnya, ~10fps.
-         Di antara ini nol gambar adegan: ambience dan overlay tidak
-         dihitung ulang, tanaman diam tidak disentuh. */
+      /* SATU-SATUNYA saat adegan dikomposit: statis ditempel ke
+         offscreen, lalu overlay dinamis (awan/air/hewan/zona)
+         digambar di atasnya, ~10fps. Di antara ini ambience dan
+         overlay tidak dihitung ulang, tanaman diam tidak disentuh. */
       sceneCache.dynAt=now;
-      var sctx2=sc.getContext('2d');
-      sctx2.setTransform(1,0,0,1,0,0);
-      sctx2.imageSmoothingEnabled=false;
-      sctx2.drawImage(sceneCache.staticCv,0,0);
+      var dc=sceneCache.dynCv;
+      if(dc.width!==sharp.backing[0]||dc.height!==sharp.backing[1]){
+        dc.width=sharp.backing[0]; dc.height=sharp.backing[1]; }
+      var dctx=dc.getContext('2d');
+      dctx.setTransform(1,0,0,1,0,0);
+      dctx.imageSmoothingEnabled=false;
+      dctx.drawImage(sceneCache.staticCv,0,0);
       F.layer='dynamic';
-      renderKe(sc,function(){ overlayDinamis(); });
+      renderKe(dc,function(){ overlayDinamis(); });
       sceneCache.renders++; sceneCache.scenePaints++;
     }
-    /* foreground saja: bersihkan kanvas utama (transparan), pet/
-       siluet/benang/bar digambar drawMain+drawFore sesudah ini */
-    ctx.save(); ctx.setTransform(1,0,0,1,0,0);
-    ctx.clearRect(0,0,cv.width,cv.height);
-    ctx.restore();
+    /* satu-satunya gambar full per frame: tempel komposit opak.
+       Pet/siluet/benang/bar digambar drawMain+drawFore sesudah ini */
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.drawImage(sceneCache.dynCv,0,0);
     ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
   }
-  drawBG=function(){ if(F.on){ var tr=ctx.getTransform();
-      if(!sharp.on||Math.abs(tr.a-sharp.scaleX)>0.001||Math.abs(tr.d-sharp.scaleY)>0.001) pasangTajam();
+  drawBG=function(){ if(F.on){ if(!sharp.on) pasangTajam();
       drawSceneCached(); } else bgAsli(); };
   drawFore=function(){ if(F.on){ step(); if(F.on){ drawSilsFx(); drawRodAndLine(); drawBars(); drawReactionFx(); } else foreAsli(); } else foreAsli(); };
 
@@ -10429,8 +10484,29 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     return b;
   }
   function drawAlbumArt(){
-    var arts=document.querySelectorAll('#popList .fishArt');
-    arts.forEach(function(cv2){
+    var arts=Array.prototype.slice.call(
+      document.querySelectorAll('#popList .fishArt:not([data-drawn])'));
+    if(!arts.length) return;
+    /* 6 pertama (halaman terlihat) langsung, sisanya saat idle
+       supaya membuka Album tidak menggambar 36 ikan sekaligus */
+    var first=arts.slice(0,6), rest=arts.slice(6);
+    first.forEach(drawOneAlbumArt);
+    if(rest.length){
+      var step=function(){
+        rest.splice(0,6).forEach(drawOneAlbumArt);
+        if(rest.length){
+          if(typeof requestIdleCallback==='function')
+            requestIdleCallback(step,{timeout:3000});
+          else setTimeout(step,120);
+        }
+      };
+      if(typeof requestIdleCallback==='function')
+        requestIdleCallback(step,{timeout:3000});
+      else setTimeout(step,120);
+    }
+  }
+  function drawOneAlbumArt(cv2){
+      cv2.setAttribute('data-drawn','1');
       var pl=PLACES[cv2.getAttribute('data-place')], name=cv2.getAttribute('data-fish'), f=null;
       ['dekat','sedang','jauh'].forEach(function(z){ pl.fish[z].forEach(function(x){
         if(x.n===name) f=x; }); });
@@ -10453,7 +10529,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         drawFishOn(c,f.shape==='marlin'?72:88,44,
           {c:'#20384e',c2:'#20384e',pat:'plain',shape:f.shape,silhouette:true},3.55);
       }
-    });
   }
   F.fishDetail=function(place,zone,name){
     var f=null; PLACES[place].fish[zone].forEach(function(x){ if(x.n===name) f=x; });
@@ -10805,7 +10880,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       'style="width:68px;height:45px;border-radius:9px;display:block;margin:0 auto"></canvas>';
   }
   function drawSellFishIcons(){
-    document.querySelectorAll('.sellFishArt').forEach(function(cv2){
+    document.querySelectorAll('.sellFishArt:not([data-drawn])').forEach(function(cv2){
+      cv2.setAttribute('data-drawn','1');
       var name=cv2.getAttribute('data-fish'), f=null;
       allFish().forEach(function(o){ if(o.fish.n===name) f=o.fish; });
       if(!f) return;
@@ -10820,7 +10896,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       c.beginPath(); c.ellipse(72,84,42,5,0,0,Math.PI*2); c.stroke();
       drawFishOn(c,f.shape==='marlin'?58:72,46,f,3.1);
     });
-    document.querySelectorAll('.sellTrashArt').forEach(function(cv2){
+    document.querySelectorAll('.sellTrashArt:not([data-drawn])').forEach(function(cv2){
+      cv2.setAttribute('data-drawn','1');
       var kind=cv2.getAttribute('data-trash');
       var c=cv2.getContext('2d'); c.imageSmoothingEnabled=false;
       var g=c.createLinearGradient(0,0,0,96);
@@ -11040,7 +11117,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     document.getElementById('bubble').style.display='none';
     F.setPlace(place||F.place);
   };
-  F.exit=function(){ F.on=false; hideSceneCanvas(); lepasTajam(); GROUND=112; petX=100; };
+  F.exit=function(){ F.on=false; hideSceneCanvas(); lepasTajam(); GROUND=112; petX=100;
+    /* level adaptif memancing melunak satu tingkat untuk kunjungan
+       berikutnya, dan level global direset supaya layar utama
+       tidak ikut dihukum sesudah memancing */
+    if(perf.level>0) perf.level--;
+    perf.slow=0; perf.fast=0; perf.ema=16; perf.lastDraw=0;
+    sceneCache.staticKey='';
+    if(typeof window.__perfResetAfterFish==='function') window.__perfResetAfterFish(); };
 
   /* ===== PRODUKSI: progres persisten per slot + keluar adegan =====
      Album, tas ikan/sampah, sisa joran, joran/umpan terpilih, umpan
