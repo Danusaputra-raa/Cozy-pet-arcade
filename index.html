@@ -1880,11 +1880,14 @@ function thumbWarm(){
     if(!jobs.length) return;
     var busy=document.hidden||(window.__fish&&window.__fish.on)||
       (typeof worldPaused==='function'&&worldPaused())||
-      (typeof arcadeOpen==='function'&&arcadeOpen());
+      (typeof arcadeOpen==='function'&&arcadeOpen())||
+      (typeof PERF!=='undefined'&&PERF.level>0);
     if(busy){ setTimeout(step,5000); return; }
     try{ jobs.shift()(); }catch(e){}
-    if(typeof requestIdleCallback==='function') requestIdleCallback(step,{timeout:10000});
-    else setTimeout(step,500);
+    /* v42: thumbnail dipanaskan menyebar, satu per 1,2 detik,
+       supaya tidak membuat layar utama drop beruntun sesudah
+       keluar memancing di HP lemah. */
+    setTimeout(step,1200);
   })();
 }
 
@@ -8870,12 +8873,14 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   }
   F.sleepBlocked=fishSleepBlocked;
   F.sleepMessage=fishSleepMessage;
+  var _pbState='';
   function powerBarSync(){
-    /* bar warna saja di dalam layar bawah, tanpa tulisan zona */
-    var bar=document.getElementById('fishPowerBar'); if(!bar) return;
-    bar.style.display=F.state==='charge'?'block':'none';
-    var mk=document.getElementById('fishPowerMarker');
-    if(mk) mk.style.left=F.charge+'%';
+    /* v42: bar warna digambar di kanvas (drawBars). Fungsi ini
+       hanya menjaga elemen DOM lama tetap tersembunyi dan hanya
+       menyentuh DOM saat state berubah, tidak pernah per frame. */
+    if(F.state===_pbState) return; _pbState=F.state;
+    var bar=document.getElementById('fishPowerBar');
+    if(bar&&bar.style.display!=='none') bar.style.display='none';
   }
   F.powerBarSync=powerBarSync;
   function btnLabel(){
@@ -9194,9 +9199,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       else { A.type=(F.state==='bite'||F.state==='fight')?'look':'sit'; A.t=30; A.dir=1; }
     }
     if(F.speechT>0) F.speechT--; else F.expr='idle';
-    /* bubble talk tidak dipakai saat memancing */
-    var bub=document.getElementById('bubble');
-    if(bub&&bub.style.display!=='none') bub.style.display='none';
+    /* bubble talk disembunyikan sekali saat masuk/petReact;
+       step tidak lagi query DOM tiap frame (v42). */
     if(typeof bubble!=='undefined'&&bubble) bubble.t=0;
     F.t++;
     var p=P();
@@ -9245,14 +9249,16 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   F.forceBite=function(){ if(F.state==='wait'){ F.biteAt=0; } };
   F.setCharge=function(v){ if(F.state==='charge') F.charge=v; };
   F.places=PLACES; F.order=ORDER; F.detailVersion=10; F.cleanScreen=true; F.rodDurability=true; F.baitChoice=true; F.bookPrice2000=true; F.placeSign=false; F.randomMissions=true; F.skyFollowsMain=true; F.rodsInShop=true; F.stardewBar=true; F.albumInLobi=true; F.muaraBoat=false; F.tourEntry=true; F.bookItem=true;
-  /* ---------- resolusi memancing: backing 320x200, logika 200x125 ---------- */
+  /* ---------- v42 BANGUN ULANG RINGAN: backing 200x125 persis
+     layar utama yang terbukti lancar di HP Zein. Desain 4 spot
+     dipertahankan, tetapi latarnya gambar diam sekali render. */
   var sharp={on:false,scaleX:1,scaleY:1,backing:[SW,SHH],css:[0,0],dpr:1};
   F.sharp=sharp;
-  /* KUALITAS ADAPTIF: backing normal 320x200, turun ke 280x175 lalu
-     240x150 bila frame berat terus (plus lapisan dinamis melambat dan
-     kilau air berkurang), naik lagi bila sudah ringan lama. */
+  /* Tidak ada lagi backing besar/adaptif: selalu 200x125.
+     perf dipertahankan hanya sebagai penghitung kompatibilitas;
+     level tidak mengubah resolusi dan tidak merender ulang latar. */
   var perf={level:0,ema:16,slow:0,fast:0,lastDraw:0,auto:true,
-    caps:[320,280,240],dynMs:[100,110,125],particle:[1,0.65,0.4]};
+    caps:[200,200,200],dynMs:[0,0,0],particle:[1,0.65,0.4]};
   F.perf=perf;
   function perfNote(now){
     if(!perf.auto||!F.on) return;
@@ -9264,10 +9270,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     else { perf.slow=0; perf.fast=0; }
     /* hysteresis lebar: naik sesudah berat berkelanjutan,
        turun hanya sesudah ringan lama; tidak osilasi */
-    if(perf.slow>=90&&perf.level<2){ perf.level++; perf.slow=0; perf.fast=0; perf.ema=24;
-      pasangTajam(); sceneCache.staticKey=''; }
-    else if(perf.fast>=1800&&perf.level>0){ perf.level--; perf.slow=0; perf.fast=0; perf.ema=24;
-      pasangTajam(); sceneCache.staticKey=''; }
+    if(perf.slow>=90&&perf.level<2){ perf.level++; perf.slow=0; perf.fast=0; perf.ema=24; }
+    else if(perf.fast>=1800&&perf.level>0){ perf.level--; perf.slow=0; perf.fast=0; perf.ema=24; }
   }
   F.perfNote=perfNote;
   function pasangTajam(){
@@ -9280,7 +9284,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     sharp.scaleX=targetW/SW; sharp.scaleY=targetH/SHH;
     ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
     ctx.imageSmoothingEnabled=false;
-    cv.style.imageRendering='auto';
+    cv.style.imageRendering='pixelated';
   }
   function lepasTajam(){
     if(!cv||!ctx) return;
@@ -10234,7 +10238,21 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     }
   }
   function drawBars(){
-    /* bar lempar DOM di dalam layar bagian bawah (tekan-berhenti) */
+    /* v42: bar warna lempar digambar di kanvas di dalam layar
+       bagian bawah, tepat di atas strip log; tanpa tulisan zona,
+       tanpa mutasi DOM per frame. */
+    if(F.state==='charge'){
+      var bx0=9,bw=182,by0=104,bh2=7;
+      rr2(bx0-1.5,by0-1.5,bw+3,bh2+3,5,'rgba(255,246,230,.95)');
+      ctx.fillStyle='#9ac8ff'; ctx.fillRect(bx0,by0,bw*0.30,bh2);
+      ctx.fillStyle='#ffd166'; ctx.fillRect(bx0+bw*0.30,by0,bw*0.35,bh2);
+      ctx.fillStyle='#58d68a'; ctx.fillRect(bx0+bw*0.65,by0,bw*0.20,bh2);
+      ctx.fillStyle='#ff6b6b'; ctx.fillRect(bx0+bw*0.85,by0,bw*0.15,bh2);
+      var mx2=bx0+F.charge/100*bw;
+      rr2(mx2-2,by0-2.5,4,bh2+5,2,'#ffffff');
+      ctx.strokeStyle='#6b4a36'; ctx.lineWidth=1;
+      ctx.strokeRect(mx2-2,by0-2.5,4,bh2+5);
+    }
     if(F.state==='fight'&&F.fish){
       /* ===== bar tarik ala Stardew Valley =====
          panel kanan: meter tangkapan (kiri) + jalur vertikal berisi
@@ -10291,48 +10309,50 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         var tx=px-8+j*8, ty=py+((fr*0.9+j*9)%20);
         ell(ctx,tx,ty,1.8,2.8,'rgba(120,190,255,.9)'); } }
   }
-  /* LAPISAN STATIS + DINAMIS (perbaikan frame drop, audit Zein):
-     langit/bukit/pohon/bangunan/dermaga/batu/detail diam dirender
-     SEKALI per tempat + perubahan jam + ukuran backing ke kanvas
-     statis (helper dinamis digerbang F.layer='static'; tanaman
-     diam ikut statis). Lapisan dinamis transparan (awan bergerak,
-     efek air kecil, hewan, pantulan, cincin zona) diperbarui
-     ~10 fps. Pet, benang,
-     pelampung, siluet, dan bar tetap digambar tiap frame di
-     drawFore. ell() mahal (fillRect per baris) diganti ellipse
-     satu path KHUSUS selama render adegan memancing; sprite pet
-     di luar render ini tetap memakai ell asli gaya pixel. */
+  /* ===== v42 BANGUN ULANG RINGAN (perintah Zein) =====
+     Desain 4 spot dipertahankan persis, tetapi seluruh latar
+     (langit, bukit, pohon, bangunan, dermaga, tanaman diam,
+     tekstur air, pantulan, hewan, cincin zona, ambience) kini
+     GAMBAR DIAM yang dirender SEKALI per tempat + perubahan
+     setengah jam ke kanvas offscreen 200x125, lalu ditempel.
+     Tidak ada lagi lapisan dinamis yang dikomposit berkala,
+     tidak ada ambience/overlay dihitung ulang, tidak ada
+     gambar ulang full latar tiap frame.
+     Per frame hanya: tempel gambar diam 200x125, awan 3 gumpal,
+     lalu drawMain menggambar pet dan drawFore menggambar
+     siluet/benang/pelampung/bar/riak kecil. Satu loop saja. */
   var sceneCache={cv:null,key:'',at:-99,renders:0,
     staticCv:null,staticKey:'',staticRenders:0,dynCv:null,dynAt:0,
-    sceneCv:null,frames:0,scenePaints:0,ambienceCalls:0,overlayCalls:0};
-  F.renderStats=sceneCache; F.singleLoop=true;
+    sceneCv:null,frames:0,scenePaints:0,ambienceCalls:0,overlayCalls:0,
+    blits:0,cloudDraws:0};
+  F.renderStats=sceneCache; F.singleLoop=true; F.rebuiltLight=true;
   F.sceneCache=sceneCache;
   function ellCepat(c,cx0,cy0,rx,ry,col){
     c.fillStyle=col; c.beginPath();
     c.ellipse(cx0,cy0,Math.max(0.1,rx),Math.max(0.1,ry),0,0,Math.PI*2); c.fill(); }
   function renderKe(oc,fn){
-    if(oc.width!==sharp.backing[0]||oc.height!==sharp.backing[1]){
-      oc.width=sharp.backing[0]; oc.height=sharp.backing[1]; }
+    if(oc.width!==SW||oc.height!==SHH){ oc.width=SW; oc.height=SHH; }
     var mainCtx=ctx, octx=oc.getContext('2d'), ellAsli=ell;
     octx.imageSmoothingEnabled=false;
-    octx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
+    octx.setTransform(1,0,0,1,0,0);
     ctx=octx; ell=ellCepat;
     try{ fn(); } finally { ctx=mainCtx; ell=ellAsli; }
   }
-  function overlayDinamis(){
+  function overlayDinamis(beku){
     sceneCache.overlayCalls++;
-    /* hanya yang bergerak: awan langit, efek air kecil/sedikit,
-       pantulan, hewan yang dipertahankan, cincin zona. Tanaman
-       diam di lapisan statis; serbuk cahaya tidak digambar lagi. */
+    /* Dipanggil SEKALI saat membekukan latar (beku=true): tekstur
+       air, pantulan, hewan, dan cincin zona ikut jadi gambar
+       diam. Awan dilewati di sini karena awan digambar per
+       frame secara murah di awanSaja(). */
     var pl=F.place;
     if(pl==='danau'){
-      awanDinamis([[34,14,0.9,0.88,0.030],[112,10,1.15,0.72,0.020],[164,20,0.72,0.62,0.045]]);
+      if(!beku) awanDinamis([[34,14,0.9,0.88,0.030],[112,10,1.15,0.72,0.020],[164,20,0.72,0.62,0.045]]);
       waterTexture(73,122,['rgba(255,255,255,.34)','rgba(170,235,255,.30)','rgba(40,140,200,.22)'],0.22,71);
       reflect(18,72,17,34,'rgba(80,175,105,.20)',5);
       reflect(188,71,19,36,'rgba(80,175,105,.20)',11);
       reflect(173,70,15,24,'rgba(210,140,80,.18)',17);
     } else if(pl==='muara'){
-      awanDinamis([[38,13,0.95,0.82,0.028],[116,9,1.2,0.66,0.019],[158,21,0.7,0.55,0.042]]);
+      if(!beku) awanDinamis([[38,13,0.95,0.82,0.028],[116,9,1.2,0.66,0.019],[158,21,0.7,0.55,0.042]]);
       waterTexture(72,122,['rgba(255,255,240,.30)','rgba(170,235,205,.26)','rgba(70,130,105,.24)'],0.34,171);
       reflect(171,72,24,30,'rgba(190,135,80,.20)',31);
       reflect(188,72,18,34,'rgba(65,155,95,.20)',41);
@@ -10340,7 +10360,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         var oy=82+(oi%3)*8;
         ctx.strokeStyle='rgba(255,255,245,.26)'; ctx.lineWidth=0.8; ctx.beginPath();
         ctx.ellipse(ox,oy,3+(oi%2),0.9,0,Math.PI*0.05,Math.PI*0.95); ctx.stroke(); }
-      for(var spi2=0;spi2<Math.max(2,Math.round(4*perf.particle[perf.level]));spi2++){
+      for(var spi2=0;spi2<4;spi2++){
         var spx=96+hash(spi2+711)*82, spy=78+hash(spi2+731)*24;
         ctx.fillStyle='rgba(255,255,235,'+(0.28+0.4*Math.abs(Math.sin(FT()*0.07+spi2))).toFixed(2)+')';
         ctx.fillRect(spx,spy,1.1,0.8); }
@@ -10361,7 +10381,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         for(var li2=-1;li2<=1;li2+=2){ ctx.beginPath(); ctx.moveTo(crx+li2*3,122);
           ctx.lineTo(crx+li2*6,124); ctx.stroke(); } }
     } else if(pl==='sungai'){
-      awanDinamis([[36,13,0.92,0.86,0.032],[108,9,1.18,0.7,0.021],[152,20,0.7,0.58,0.046]]);
+      if(!beku) awanDinamis([[36,13,0.92,0.86,0.032],[108,9,1.18,0.7,0.021],[152,20,0.7,0.58,0.046]]);
       waterTexture(72,122,['rgba(255,255,255,.52)','rgba(190,245,255,.42)','rgba(35,135,195,.25)'],1.15,421);
       reflect(122,70,42,18,'rgba(190,150,90,.18)',51);
       reflect(188,72,18,30,'rgba(220,250,255,.28)',57);
@@ -10379,7 +10399,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       for(var fx3=184;fx3<198;fx3+=3.5){ ctx.fillStyle='rgba(225,248,255,.92)';
         ctx.fillRect(fx3,43+((FT()*2+fx3)%6),1.8,24); }
     } else {
-      awanDinamis([[42,12,1,0.9,0.034],[104,9,1.25,0.72,0.022],[150,19,0.78,0.6,0.048]]);
+      if(!beku) awanDinamis([[42,12,1,0.9,0.034],[104,9,1.25,0.72,0.022],[150,19,0.78,0.6,0.048]]);
       waterTexture(70,122,['rgba(255,255,255,.42)','rgba(175,235,255,.34)','rgba(25,110,185,.28)'],0.75,541);
       reflect(27,70,20,44,'rgba(255,222,140,.26)',81);
       reflect(186,70,13,34,'rgba(255,120,120,.20)',87);
@@ -10395,62 +10415,46 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     }
     zonesAndShadows('rgba(30,90,130,.20)');
   }
-  /* v41 SATU KANVAS OPAK (audit div-vs-canvas + laporan Zein):
-     dua kanvas DOM bertumpuk (fishScene + foreground transparan)
-     di dalam panggung ber-clip+shadow membuat kompositor HP
-     mem-blend dua layer tiap frame dan layar utama ikut drop.
-     Sekarang adegan statis+dinamis dikomposit ke kanvas OFFSCREEN
-     (bukan DOM) hanya saat overlay diperbarui ~10fps, lalu
-     ditempel SEKALI per frame ke kanvas utama yang opak.
-     Nol mutasi style per frame, nol baca transform per frame,
-     ambience hanya di render statis, overlay terbatas ~10fps,
-     tetap satu loop drawMain. */
-  function hideSceneCanvas(){ /* kompat: tidak ada lagi kanvas DOM */ }
+  function awanSaja(){
+    /* satu-satunya gerakan latar per frame: 3 awan ellipse */
+    sceneCache.cloudDraws++;
+    F.layer='dynamic';
+    var ellAsli=ell; ell=ellCepat;
+    if(F.place==='danau') awanDinamis([[34,14,0.9,0.88,0.030],[112,10,1.15,0.72,0.020],[164,20,0.72,0.62,0.045]]);
+    else if(F.place==='muara') awanDinamis([[38,13,0.95,0.82,0.028],[116,9,1.2,0.66,0.019],[158,21,0.7,0.55,0.042]]);
+    else if(F.place==='sungai') awanDinamis([[36,13,0.92,0.86,0.032],[108,9,1.18,0.7,0.021],[152,20,0.7,0.58,0.046]]);
+    else awanDinamis([[42,12,1,0.9,0.034],[104,9,1.25,0.72,0.022],[150,19,0.78,0.6,0.048]]);
+    ell=ellAsli;
+  }
+  function hideSceneCanvas(){ /* kompat: tidak ada kanvas DOM */ }
   F.hideSceneCanvas=hideSceneCanvas;
   function drawSceneCached(){
-    perfNote(performance.now());
     sceneCache.frames++;
     var minute=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:540;
-    var key=F.place+'|'+Math.floor(minute/30)+'|'+sharp.backing[0]+'x'+sharp.backing[1]+'|q'+perf.level;
+    var key=F.place+'|'+Math.floor(minute/30);
     if(!sceneCache.staticCv) sceneCache.staticCv=document.createElement('canvas');
-    if(!sceneCache.dynCv) sceneCache.dynCv=document.createElement('canvas');
     sceneCache.cv=sceneCache.staticCv;
-    var now=performance.now();
-    var staticBaru=false;
+    sceneCache.dynCv=sceneCache.staticCv; /* kompat penghitung lama */
     if(sceneCache.staticKey!==key){
-      F.layer='static';
-      renderKe(sceneCache.staticCv,function(){ DRAW[F.place](); ambience(); });
+      /* SATU-SATUNYA render latar: beku jadi gambar diam */
+      renderKe(sceneCache.staticCv,function(){
+        F.layer='static'; DRAW[F.place](); ambience();
+        F.layer='dynamic'; overlayDinamis(true);
+      });
       F.layer='dynamic';
       sceneCache.staticKey=key; sceneCache.staticRenders++;
-      sceneCache.dynAt=0; staticBaru=true;
-    }
-    if(staticBaru||now-sceneCache.dynAt>=perf.dynMs[perf.level]){
-      /* SATU-SATUNYA saat adegan dikomposit: statis ditempel ke
-         offscreen, lalu overlay dinamis (awan/air/hewan/zona)
-         digambar di atasnya, ~10fps. Di antara ini ambience dan
-         overlay tidak dihitung ulang, tanaman diam tidak disentuh. */
-      sceneCache.dynAt=now;
-      var dc=sceneCache.dynCv;
-      if(dc.width!==sharp.backing[0]||dc.height!==sharp.backing[1]){
-        dc.width=sharp.backing[0]; dc.height=sharp.backing[1]; }
-      var dctx=dc.getContext('2d');
-      dctx.setTransform(1,0,0,1,0,0);
-      dctx.imageSmoothingEnabled=false;
-      dctx.drawImage(sceneCache.staticCv,0,0);
-      F.layer='dynamic';
-      renderKe(dc,function(){ overlayDinamis(); });
       sceneCache.renders++; sceneCache.scenePaints++;
     }
-    /* satu-satunya gambar full per frame: tempel komposit opak.
-       Pet/siluet/benang/bar digambar drawMain+drawFore sesudah ini */
+    /* tempel gambar diam 200x125 + awan murah. Pet/siluet/
+       benang/bar digambar drawMain+drawFore sesudah ini. */
     ctx.setTransform(1,0,0,1,0,0);
-    ctx.drawImage(sceneCache.dynCv,0,0);
-    ctx.setTransform(sharp.scaleX,0,0,sharp.scaleY,0,0);
+    ctx.drawImage(sceneCache.staticCv,0,0);
+    sceneCache.blits++;
+    awanSaja();
   }
   drawBG=function(){ if(F.on){ if(!sharp.on) pasangTajam();
       drawSceneCached(); } else bgAsli(); };
   drawFore=function(){ if(F.on){ step(); if(F.on){ drawSilsFx(); drawRodAndLine(); drawBars(); drawReactionFx(); } else foreAsli(); } else foreAsli(); };
-
 
   /* ===== ALBUM IKAN DI DALAM LOBI (tab seperti Barang/Gaya/Latar/Teman) ===== */
   var ZONE_LABEL={dekat:'Zona Dekat',sedang:'Zona Sedang',jauh:'Zona Jauh'};
