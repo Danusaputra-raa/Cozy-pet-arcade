@@ -11045,7 +11045,28 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     'box-shadow:0 4px 10px rgba(60,30,10,.28);padding:0;touch-action:manipulation;'+
     '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'+
     '#fishBack:active{transform:scale(.94)}'+
-    '#fishBack svg{width:19px;height:19px;display:block}';
+    '#fishBack svg{width:19px;height:19px;display:block}'+
+    /* Panel pemancingan (arahan Zein 2026-12-20): spot+umpan pindah
+       ke panel Status Pet yang jadi Pemancingan, tombol Lempar ke
+       panel kebutuhan bawah. Navigasi pudar nonaktif (tengah oranye
+       tetap menyala), teks tidak bisa disalin tekan lama. */
+    '#fishPanelTop{display:none}'+
+    'body.fishingPanel #fishPanelTop{display:block}'+
+    'body.fishingPanel .spanel:not(.arcInfo) .sprow1,'+
+    'body.fishingPanel .spanel:not(.arcInfo) .sprow2{display:none}'+
+    'body.fishingPanel #fishCtl{display:none!important}'+
+    'body.fishingPanel .stats:not(.arcCtl){display:block;padding:10px}'+
+    'body.fishingPanel .stats:not(.arcCtl) .srow{display:none}'+
+    'body.fishingPanel #fishBtn{width:100%;margin:0!important;min-height:56px;border-radius:16px;font-size:19px}'+
+    '#fishPanelTop .fishPlaceBtn{min-height:48px}'+
+    '#fishPanelTop .fishBaitBtn{min-height:46px}'+
+    '#fishPanelTop #fishGearInfo{margin-top:7px!important}'+
+    '#fishPanelTop #fishBaitRow{margin-top:6px!important}'+
+    'body.fishingPanel .nav{pointer-events:none}'+
+    'body.fishingPanel .nav .nb:not(.mid){opacity:.42;filter:grayscale(.35) saturate(.7)}'+
+    'body.fishingPanel .nav .nb.mid{opacity:1;filter:none}'+
+    'body.fishingPanel,body.fishingPanel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}'+
+    'body.fishingPanel img,body.fishingPanel svg{-webkit-user-drag:none}';
   function pasangKontrol(){
     if(document.getElementById('fishCtl')) return;
     var screen=document.querySelector('.screen'); if(!screen) return;
@@ -11097,6 +11118,67 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     b.addEventListener('contextmenu',function(e){ e.preventDefault(); });
     infoLine();
   }
+  /* ===== PANEL PEMANCINGAN (arahan Zein 2026-12-20) =====
+     Masuk memancing: panel atas Status Pet jadi Pemancingan berisi
+     4 spot + info joran + 4 umpan, panel kebutuhan bawah jadi tombol
+     Lempar besar (Stop/Tarik/Simpan mengikuti alur), navigasi bawah
+     pudar nonaktif (tengah oranye tetap menyala), teks tidak bisa
+     disalin tekan lama. Keluar: semuanya kembali seperti semula.
+     Elemen yang sama dipindah, jadi handler dan keadaan utuh. */
+  var fishPanelAktif=false;
+  function fishPanelTab(txt){
+    var p=document.querySelector('#gameScreen .spanel:not(.arcInfo)');
+    var t=p?p.querySelector('.sptab'):null; if(!t) return;
+    for(var i=0;i<t.childNodes.length;i++){
+      if(t.childNodes[i].nodeType===3){ t.childNodes[i].textContent=' '+txt; return; } }
+    t.appendChild(document.createTextNode(' '+txt));
+  }
+  function fishPanelMasuk(){
+    if(fishPanelAktif) return;
+    var ctl=document.getElementById('fishCtl'); if(!ctl) return;
+    var p=document.querySelector('#gameScreen .spanel:not(.arcInfo)');
+    var st=document.querySelector('#gameScreen .stats:not(.arcCtl)');
+    if(!p||!st) return;
+    var top=document.getElementById('fishPanelTop');
+    if(!top){ top=document.createElement('div'); top.id='fishPanelTop'; p.appendChild(top); }
+    var place=ctl.querySelector('.fishPlaceRow');
+    var gear=document.getElementById('fishGearInfo');
+    var bait=document.getElementById('fishBaitRow');
+    var btn=document.getElementById('fishBtn');
+    if(place) top.appendChild(place);
+    if(gear) top.appendChild(gear);
+    if(bait) top.appendChild(bait);
+    if(btn) st.appendChild(btn);
+    fishPanelTab('Pemancingan');
+    document.body.classList.add('fishingPanel');
+    document.querySelectorAll('.nav .nb').forEach(function(b){
+      b.disabled=true; b.setAttribute('aria-disabled','true'); });
+    if(window.getSelection) window.getSelection().removeAllRanges();
+    fishPanelAktif=true;
+  }
+  function fishPanelKeluar(){
+    if(!fishPanelAktif) return;
+    var ctl=document.getElementById('fishCtl');
+    var top=document.getElementById('fishPanelTop');
+    if(ctl&&top){
+      var place=top.querySelector('.fishPlaceRow');
+      var gear=document.getElementById('fishGearInfo');
+      var bait=document.getElementById('fishBaitRow');
+      var btn=document.getElementById('fishBtn');
+      if(place) ctl.appendChild(place);
+      if(gear) ctl.appendChild(gear);
+      if(bait) ctl.appendChild(bait);
+      if(btn) ctl.appendChild(btn);
+    }
+    fishPanelTab('Status Pet');
+    document.body.classList.remove('fishingPanel');
+    document.querySelectorAll('.nav .nb').forEach(function(b){
+      b.disabled=false; b.removeAttribute('aria-disabled'); });
+    fishPanelAktif=false;
+  }
+  ['selectstart','contextmenu','dragstart'].forEach(function(ev){
+    document.addEventListener(ev,function(e){
+      if(fishPanelAktif) e.preventDefault(); },true); });
   F.enter=function(place){
     F.on=true; grantStarterBait(); pasangKontrol(); pasangTajam();
     petX=38; GROUND=97;
@@ -11227,6 +11309,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   F.exit=function(){
     var wasOn=F.on;
     fishExitAsli();
+    fishPanelKeluar();
     F.holding=false; F.state='idle'; F.t=0; F.fish=null; F.trash=null;
     F.caught=null;
     F.sils=[]; F.splash=[]; F.ripples=[]; F.speechT=0; F.expr='idle';
@@ -11250,6 +11333,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     fishEnterAsli(place||F.place);
     var ctl=document.getElementById('fishCtl');
     if(ctl) ctl.style.display='';
+    fishPanelMasuk();
     var bk=document.getElementById('fishBack');
     if(bk) bk.style.display='flex';
     infoLine(); btnLabel(); fishPersist();
