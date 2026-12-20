@@ -10302,7 +10302,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   var sceneCache={cv:null,key:'',at:-99,renders:0,
     staticCv:null,staticKey:'',staticRenders:0,dynCv:null,dynAt:0,
     sceneCv:null,frames:0,scenePaints:0,ambienceCalls:0,overlayCalls:0,
-    blits:0,cloudDraws:0};
+    blits:0,cloudDraws:0,waterDraws:0};
   F.renderStats=sceneCache; F.singleLoop=true; F.rebuiltLight=true;
   F.sceneCache=sceneCache;
   function ellCepat(c,cx0,cy0,rx,ry,col){
@@ -10382,6 +10382,32 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     else awanDinamis([[42,12,1,0.9,0.034],[104,9,1.25,0.72,0.022],[150,19,0.78,0.6,0.048]]);
     ell=ellAsli;
   }
+  function airKecil(){
+    /* v45 (arahan Zein): efek air SEDIKIT saja supaya ada
+       pergerakan kecil, tanpa kembali ke riak ramai lama.
+       Hanya 6 garis pendek dalam SATU path + satu stroke per
+       frame di atas gambar diam; ambience/overlay tetap nol.
+       Sungai mengalir sedikit lebih cepat, tempat lain pelan. */
+    sceneCache.waterDraws++;
+    var titik=F.place==='muara'
+      ? [[92,84],[128,94],[166,86],[106,108],[148,112],[184,100]]
+      : F.place==='sungai'
+      ? [[90,86],[124,98],[162,88],[104,112],[146,116],[184,104]]
+      : F.place==='laut'
+      ? [[88,82],[126,94],[166,84],[102,108],[148,114],[186,100]]
+      : [[88,84],[126,96],[164,86],[104,110],[150,114],[182,102]];
+    var cepat=F.place==='sungai'?0.055:F.place==='laut'?0.04:0.028;
+    ctx.strokeStyle='rgba(255,255,255,.30)';
+    ctx.lineWidth=1; ctx.lineCap='round';
+    ctx.beginPath();
+    for(var i=0;i<titik.length;i++){
+      var geser=Math.sin(FT()*cepat+i*1.7)*1.6;
+      var x=titik[i][0]+geser, y=titik[i][1]+Math.sin(FT()*cepat*0.7+i)*0.5;
+      var panjang=6+(i%3)*2;
+      ctx.moveTo(x,y); ctx.lineTo(x+panjang,y);
+    }
+    ctx.stroke();
+  }
   function hideSceneCanvas(){ /* kompat: tidak ada kanvas DOM */ }
   F.hideSceneCanvas=hideSceneCanvas;
   function drawSceneCached(){
@@ -10407,6 +10433,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     ctx.drawImage(sceneCache.staticCv,0,0);
     sceneCache.blits++;
     awanSaja();
+    airKecil();
   }
   drawBG=function(){ if(F.on){ if(!sharp.on) pasangTajam();
       drawSceneCached(); } else bgAsli(); };
