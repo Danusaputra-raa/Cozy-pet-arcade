@@ -9370,12 +9370,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     if(dusk>0.02){ ctx.fillStyle='rgba(255,140,80,'+(0.13*Math.min(1,dusk)).toFixed(3)+')';
       ctx.fillRect(0,0,SW,SHH); }
   }
-  function zonesAndShadows(dark){ if(F.layer==='static') return;
-    var zones=[[100,101,'rgba(255,255,255,.5)'],[136,97,'rgba(255,230,150,.65)'],[172,92,'rgba(255,209,102,.95)']];
-    for(var zi=0;zi<3;zi++){ var z=zones[zi];
-      ctx.strokeStyle=z[2]; ctx.lineWidth=1; ctx.beginPath();
-      ctx.ellipse(z[0],z[1],13+Math.sin(fr*0.08+zi)*1.5,3.4,0,0,Math.PI*2); ctx.stroke();
-      if(zi===2){ ctx.fillStyle='#fff3c4'; ctx.fillRect(z[0]-1,z[1]-9,2,2); ctx.fillRect(z[0]+7,z[1]-6,1,1); } }
+  function zonesAndShadows(dark){
+    /* Lingkaran zona tidak digambar lagi atas permintaan Zein
+       (2026-12-20). Zona dekat/sedang/jauh tetap berfungsi penuh
+       untuk jarak lemparan dan pilihan ikan; yang hilang hanya
+       tiga cincin penandanya di permukaan air. */
   }
   function bucket(x,y,col){ ctx.fillStyle=col; ctx.fillRect(x,y,11,8);
     ctx.fillStyle='rgba(255,255,255,.45)'; ctx.fillRect(x-1,y-2,13,3);
@@ -9419,7 +9418,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     detailDanau();
   }
 
-  /* ---------- MUARA: bakau, lumpur, jalur terbuka, gubuk panggung, bangau ---------- */
+  /* ---------- MUARA: bakau, lumpur, jalur terbuka, gubuk panggung ---------- */
   function drawMuara(){
     sky();
     /* garis hutan bakau jauh */
@@ -9466,16 +9465,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     ctx.strokeStyle='rgba(107,74,54,.85)'; ctx.lineWidth=1.2; ctx.beginPath();
     ctx.ellipse(67.5,88,3.2,2,0,0,Math.PI*2); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(67.5,90.5,2.6,1.6,0,0,Math.PI*2); ctx.stroke();
-    /* bangau putih di lumpur + kepiting kecil */
-    var hx=88, hy=112+Math.sin(fr*0.04)*0.6;
-    ell(ctx,hx,hy,6,3.4,'#ffffff'); tri(hx-5,hy,hx-11,hy-2,hx-5,hy+2,'#eef2f4');
-    ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.beginPath();
-    ctx.moveTo(hx+4,hy-1); ctx.quadraticCurveTo(hx+8,hy-7,hx+11,hy-6); ctx.stroke();
-    ell(ctx,hx+11,hy-6,2.2,1.8,'#ffffff'); tri(hx+13,hy-6,hx+18,hy-5,hx+13,hy-4.4,'#f2a03a');
-    ctx.strokeStyle='#d8a86a'; ctx.lineWidth=1; ctx.beginPath();
-    ctx.moveTo(hx-1,hy+3); ctx.lineTo(hx-1,hy+9); ctx.moveTo(hx+2,hy+3); ctx.lineTo(hx+3,hy+9); ctx.stroke();
-    var crabX=120+Math.sin(fr*0.06)*8;
-    ell(ctx,crabX,120,3.4,2,'#ff8a6b'); ell(ctx,crabX-4,118,1.8,1.8,'#ff7a5a'); ell(ctx,crabX+4,118,1.8,1.8,'#ff7a5a');
     bucket(8,84,'#4aa88a');
     detailMuara();
   }
@@ -9816,23 +9805,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     shadowWater(32,103,36);
     for(var px=3;px<64;px+=7){ ctx.fillStyle='rgba(122,94,52,.45)'; ctx.fillRect(px,92,1.4,5); }
     ell(ctx,14,86,4,2,'#ff9a7a'); ell(ctx,10,84,2,2,'#ff7a5a'); ell(ctx,18,84,2,2,'#ff7a5a');
-    /* bangau kedua, mudskipper, kepiting berjalan */
-    var hx=150+Math.sin(FT()*0.025)*5;
-    ell(ctx,hx,108,5.4,3,'#ffffff'); tri(hx-5,108,hx-10,106,hx-5,110,'#edf3f5');
-    ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.8; ctx.beginPath();
-    ctx.moveTo(hx+4,107); ctx.quadraticCurveTo(hx+8,101,hx+11,102); ctx.stroke();
-    tri(hx+12,102,hx+17,103,hx+12,104,'#f2a03a');
-    ctx.strokeStyle='#d8a86a'; ctx.lineWidth=1; ctx.beginPath();
-    ctx.moveTo(hx,111); ctx.lineTo(hx,117); ctx.stroke();
-    for(var mi=0;mi<3;mi++){ var mx=84+mi*25+Math.sin(FT()*0.09+mi*2)*3;
-      ell(ctx,mx,121,4,1.8,'#8a9a72'); ell(ctx,mx+3,119.4,1,1,'#2a2a3a');
-      tri(mx-3,121,mx-7,119.5,mx-7,122.5,'#74855e'); }
-    for(var cri=0;cri<3;cri++){ var crx=76+((FT()*0.22+cri*43)%112);
-      ell(ctx,crx,122,3.2,1.9,'#ff8a6b'); ell(ctx,crx-3.8,120.4,1.7,1.7,'#ff7a5a');
-      ell(ctx,crx+3.8,120.4,1.7,1.7,'#ff7a5a');
-      ctx.strokeStyle='#e8793a'; ctx.lineWidth=0.9;
-      for(var li2=-1;li2<=1;li2+=2){ ctx.beginPath(); ctx.moveTo(crx+li2*3,122);
-        ctx.lineTo(crx+li2*6,124); ctx.stroke(); } }
     /* rumah panggung digambar ulang di depan hutan; tengah air tetap terbuka */
     ctx.fillStyle='#8a5a3a'; ctx.fillRect(158,58,3,16); ctx.fillRect(178,58,3,16);
     ctx.fillStyle='#d8b88a'; ctx.fillRect(154,46,30,13);
@@ -9904,13 +9876,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     for(var fi=0;fi<6;fi++){ var fx=64+fi*4;
       ctx.strokeStyle='#3f9c5c'; ctx.lineWidth=1; ctx.beginPath();
       ctx.moveTo(fx,72); ctx.quadraticCurveTo(fx+5,64,fx+9,66+fi); ctx.stroke(); }
-    /* raja udang menyelam berkala */
-    var dive=(FT()%210)/210, kx=118+Math.sin(dive*Math.PI*2)*24;
-    var ky=58+Math.sin(dive*Math.PI)*25;
-    ell(ctx,kx,ky,4.6,2.4,'#35a8d8'); ell(ctx,kx+3,ky-1.6,2.2,2,'#ff9a5a');
-    tri(kx+5,ky-1.4,kx+10,ky-0.6,kx+5,ky+0.4,'#5a4636');
-    ell(ctx,kx-1,ky-3.4,4.4,1.7,'#57c8ec'); tri(kx-4,ky,kx-9,ky-2.6,kx-8,ky+2,'#2e8ac8');
-    if(dive>0.42&&dive<0.58) foamTrail(kx-8,86,4,0.7,491);
     /* jembatan bambu & air terjun digambar ulang supaya terbaca */
     ctx.strokeStyle='#c2a15e'; ctx.lineWidth=3; ctx.beginPath();
     ctx.moveTo(84,66); ctx.quadraticCurveTo(122,50,160,66); ctx.stroke();
@@ -10325,7 +10290,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   /* ===== v42 BANGUN ULANG RINGAN (perintah Zein) =====
      Desain 4 spot dipertahankan persis, tetapi seluruh latar
      (langit, bukit, pohon, bangunan, dermaga, tanaman diam,
-     tekstur air, pantulan, hewan, cincin zona, ambience) kini
+     tekstur air, pantulan, ambience) kini
      GAMBAR DIAM yang dirender SEKALI per tempat + perubahan
      setengah jam ke kanvas offscreen 200x125, lalu ditempel.
      Tidak ada lagi lapisan dinamis yang dikomposit berkala,
@@ -10354,7 +10319,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   function overlayDinamis(beku){
     sceneCache.overlayCalls++;
     /* Dipanggil SEKALI saat membekukan latar (beku=true): tekstur
-       air, pantulan, hewan, dan cincin zona ikut jadi gambar
+       air dan pantulan ikut jadi gambar
        diam. Awan dilewati di sini karena awan digambar per
        frame secara murah di awanSaja(). */
     var pl=F.place;
@@ -10377,22 +10342,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         var spx=96+hash(spi2+711)*82, spy=78+hash(spi2+731)*24;
         ctx.fillStyle='rgba(255,255,235,'+(0.28+0.4*Math.abs(Math.sin(FT()*0.07+spi2))).toFixed(2)+')';
         ctx.fillRect(spx,spy,1.1,0.8); }
-      var hx=150+Math.sin(FT()*0.025)*5;
-      ell(ctx,hx,108,5.4,3,'#ffffff'); tri(hx-5,108,hx-10,106,hx-5,110,'#edf3f5');
-      ctx.strokeStyle='#ffffff'; ctx.lineWidth=1.8; ctx.beginPath();
-      ctx.moveTo(hx+4,107); ctx.quadraticCurveTo(hx+8,101,hx+11,102); ctx.stroke();
-      tri(hx+12,102,hx+17,103,hx+12,104,'#f2a03a');
-      ctx.strokeStyle='#d8a86a'; ctx.lineWidth=1; ctx.beginPath();
-      ctx.moveTo(hx,111); ctx.lineTo(hx,117); ctx.stroke();
-      for(var mi=0;mi<3;mi++){ var mx=84+mi*25+Math.sin(FT()*0.09+mi*2)*3;
-        ell(ctx,mx,121,4,1.8,'#8a9a72'); ell(ctx,mx+3,119.4,1,1,'#2a2a3a');
-        tri(mx-3,121,mx-7,119.5,mx-7,122.5,'#74855e'); }
-      for(var cri=0;cri<3;cri++){ var crx=76+((FT()*0.22+cri*43)%112);
-        ell(ctx,crx,122,3.2,1.9,'#ff8a6b'); ell(ctx,crx-3.8,120.4,1.7,1.7,'#ff7a5a');
-        ell(ctx,crx+3.8,120.4,1.7,1.7,'#ff7a5a');
-        ctx.strokeStyle='#e8793a'; ctx.lineWidth=0.9;
-        for(var li2=-1;li2<=1;li2+=2){ ctx.beginPath(); ctx.moveTo(crx+li2*3,122);
-          ctx.lineTo(crx+li2*6,124); ctx.stroke(); } }
     } else if(pl==='sungai'){
       if(!beku) awanDinamis([[36,13,0.92,0.86,0.032],[108,9,1.18,0.7,0.021],[152,20,0.7,0.58,0.046]]);
       waterTexture(72,122,['rgba(255,255,255,.52)','rgba(190,245,255,.42)','rgba(35,135,195,.25)'],1.15,421);
@@ -10403,12 +10352,6 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         for(var arc=0;arc<2;arc++){ ctx.beginPath();
           ctx.ellipse(wx2,wy2,2.5+arc*2,0.9+arc*0.7,0,FT()*0.05+arc,FT()*0.05+arc+3.8); ctx.stroke(); } }
       foamTrail(108,89,6,1.7,441); foamTrail(152,109,7,1.9,451); foamTrail(86,118,5,1.5,461);
-      var dive=(FT()%210)/210, kx=118+Math.sin(dive*Math.PI*2)*24;
-      var ky=58+Math.sin(dive*Math.PI)*25;
-      ell(ctx,kx,ky,4.6,2.4,'#35a8d8'); ell(ctx,kx+3,ky-1.6,2.2,2,'#ff9a5a');
-      tri(kx+5,ky-1.4,kx+10,ky-0.6,kx+5,ky+0.4,'#5a4636');
-      ell(ctx,kx-1,ky-3.4,4.4,1.7,'#57c8ec'); tri(kx-4,ky,kx-9,ky-2.6,kx-8,ky+2,'#2e8ac8');
-      if(dive>0.42&&dive<0.58) foamTrail(kx-8,86,4,0.7,491);
       for(var fx3=184;fx3<198;fx3+=3.5){ ctx.fillStyle='rgba(225,248,255,.92)';
         ctx.fillRect(fx3,43+((FT()*2+fx3)%6),1.8,24); }
     } else {
