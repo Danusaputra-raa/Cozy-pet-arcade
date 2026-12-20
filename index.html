@@ -130,6 +130,17 @@
   .cb2{flex:1; min-width:0; font-size:12px; color:var(--ink);} .cb2 b{display:block;} .cb2 small{display:block; font-size:10px; color:#8a7a82; margin-top:1px;}
   .cbtns{display:flex; flex-direction:column; gap:4px;}
   .sb{padding:6px 8px; font-size:10px; background:var(--gold2); box-shadow:none;}
+  .expHead{margin:10px 0 4px;font-weight:800;color:#6b4a36;font-size:15px}
+  .expNote{font-size:10px;color:#9a7a5a;margin-bottom:6px;line-height:1.35}
+  .expCard{display:flex;gap:8px;align-items:center;background:#fff8ec;border:2px solid #f0dcbc;border-radius:14px;padding:7px 9px;margin:6px 0;text-align:left}
+  .expCard b{color:#5a3d2a;font-size:13px}
+  .expBtn{flex:none;border:none;border-radius:999px;padding:9px 12px;font-weight:800;font-size:11px;color:#fff;background:linear-gradient(180deg,#ffb35c,#f08a3a);box-shadow:0 3px 0 #c96a24;cursor:pointer;font-family:inherit}
+  .expBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #c96a24}
+  .expBtn:disabled{background:#d8cbb8;box-shadow:0 3px 0 #b8a88e;color:#8a7a66;cursor:default}
+  .expBtn.claim{background:linear-gradient(180deg,#7ad88a,#3a9a58);box-shadow:0 3px 0 #2a7a44}
+  .expBar{height:7px;background:#f0e2c8;border-radius:99px;overflow:hidden;margin-top:4px}
+  .expBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb35c,#f08a3a);border-radius:99px;transition:width .5s linear}
+  .expAway{opacity:.75}
   .uig{display:grid; grid-template-columns:repeat(3,1fr); gap:6px;}
   .uic{background:#fff; border:2px solid var(--line); border-radius:12px; padding:6px 4px; cursor:pointer; text-align:center;}
   .uic.on{border-color:var(--acc); box-shadow:0 0 0 2px var(--acc);}
@@ -1146,7 +1157,8 @@ function renderBadges(){
   setBadge('bdLobi',invTotal());
   var need=(s.hunger<35||s.clean<35||s.health<50||s.energy<20||(s.poops&&s.poops.length>0))?1:0;
   setBadge('bdRawat',need,'!');
-  setBadge('bdKandang',kHungryCount(),'!');
+  var _expRet=(typeof expReturnedCount==='function')?expReturnedCount():0;
+  setBadge('bdKandang',kHungryCount()+_expRet,_expRet?'🎁':'!');
 }
 function completeSet(set,weekly){
   var L=set.list, all=true, i;
@@ -1956,7 +1968,7 @@ function sellTab(){
   for(k=1;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; var bc=ownN('bg_'+id); if(bc<1) continue; any=true; rows+=sellRow('bg',id,itemIcon('_bg',40),'Latar '+THEMES[id].n+(bc>1?' '+bc+'×':''),bc>1?'dijual 1 per tap':'',(bc===1&&s.bg===id)?'aktif':null); }
   for(k=0;k<FRIEND_ORDER.length;k++){ id=FRIEND_ORDER[k]; if(!own('f_'+id)) continue; any=true; rows+=sellRow('friend',id,itemIcon('_paw',40),'Teman '+FRIENDS[id].n,'',isOut(id)?'menemani':null); }
   for(k=0;k<s.eggs.length;k++){ any=true; rows+=sellRow('egg',s.eggs[k].uid,itemIcon('egg',40),'Telur Misterius','Menetas dalam '+fmtLeft(s.eggs[k].hatchAt-Date.now()),null); }
-  for(k=0;k<s.crit.length;k++){ var cc=s.crit[k], d=CRIT[cc.sp]; any=true; rows+=sellRow('crit',cc.uid,critImg(cc.sp,44,33),cc.name,d.n+' · '+d.rl,(s.cout.indexOf(cc.uid)>=0)?'di taman':null); }
+  for(k=0;k<s.crit.length;k++){ var cc=s.crit[k], d=CRIT[cc.sp]; any=true; rows+=sellRow('crit',cc.uid,critImg(cc.sp,44,33),cc.name,d.n+' · '+d.rl,(typeof expAway==='function'&&expAway(cc.uid))?'sedang ekspedisi':(typeof expWaiting==='function'&&expWaiting(cc.uid))?'ambil hadiah dulu':(s.cout.indexOf(cc.uid)>=0)?'di taman':null); }
   return secI('_coin','JUAL BARANG DI LOBI <small>(harga jual 50%)</small>')
     +(any?'<div class="igrid">'+rows+'</div>':'<div class="emptybox">'+itemIcon('_bag',54)+'<b>Lobi masih kosong</b><small>Belum ada yang bisa dijual.</small></div>');
 }
@@ -1971,7 +1983,7 @@ function doSell(kind,id){
   else if(kind==='bg'){ var bn=ownN('bg_'+id); if(bn<1||(bn===1&&s.bg===id)) return; if(bn>1) s.own['bg_'+id]=bn-1; else delete s.own['bg_'+id]; }
   else if(kind==='friend'){ if(!own('f_'+id)||isOut(id)) return; delete s.own['f_'+id]; }
   else if(kind==='egg'){ var ei=-1; for(k=0;k<s.eggs.length;k++) if(s.eggs[k].uid===id) ei=k; if(ei<0) return; s.eggs.splice(ei,1); }
-  else if(kind==='crit'){ var ci=-1; for(k=0;k<s.crit.length;k++) if(s.crit[k].uid===id) ci=k; if(ci<0||s.cout.indexOf(id)>=0) return; s.crit.splice(ci,1); delete kcMap[id]; }
+  else if(kind==='crit'){ var ci=-1; for(k=0;k<s.crit.length;k++) if(s.crit[k].uid===id) ci=k; if(ci<0||s.cout.indexOf(id)>=0||(typeof expEntry==='function'&&expEntry(id))) return; s.crit.splice(ci,1); delete kcMap[id]; }
   s.coin+=p; sfxKoin(); update(); save(); openShop('sell','💰 Terjual: '+nm+' (+'+p+' koin)');
 }
 
@@ -3850,12 +3862,12 @@ function startLoop(){
 
 /* ===== GAME ===== */
 function initWorld(){
-  if(!s.own) s.own={}; if(!s.equip) s.equip={}; if(!s.out) s.out=[]; if(!s.crit) s.crit=[]; if(!s.cout) s.cout=[]; if(!s.eggs) s.eggs=[]; if(!s.crSeq) s.crSeq=1; if(!s.bg||!TH[s.bg]) s.bg='taman';
+  if(!s.own) s.own={}; if(!s.equip) s.equip={}; if(!s.out) s.out=[]; if(!s.crit) s.crit=[]; if(!s.cout) s.cout=[]; if(!s.eggs) s.eggs=[]; if(!s.crSeq) s.crSeq=1; if(!s.bg||!TH[s.bg]) s.bg='taman'; if(typeof expEnsure==='function') expEnsure();
   curTheme=s.bg; skyC.m=-1; getTheme(curTheme); syncFriends(); syncCrits(); ballReset();
 }
 window.startGame=function(){
   var nm=($('petName').value.trim().replace(/[<>&"']/g,'').slice(0,16))||SPECIES[chosen].name;
-  s={species:chosen,name:nm,hunger:82,happy:78,energy:85,clean:82,health:100,coin:200,level:1,xp:0,xpCurve:2,pers:{},persSeen:'normal',care:careNeutral(),crit:[],cout:[],eggs:[],crSeq:1,visit:null,day:1,minute:480,bornAt:Date.now(),stageSeen:'BAYI',inv:{nasi:3,biskuit:2,obat_dasar:1},own:{},equip:{},bg:'taman',out:[],sleeping:false,lightsOff:false,trough:{p:0},poops:[],digest:0,wantPoop:false,realtime:PREF_RT,best:{},eating:0,missions:null,weekly:null};
+  s={species:chosen,name:nm,hunger:82,happy:78,energy:85,clean:82,health:100,coin:200,level:1,xp:0,xpCurve:2,pers:{},persSeen:'normal',care:careNeutral(),crit:[],cout:[],eggs:[],exp:{},crSeq:1,visit:null,day:1,minute:480,bornAt:Date.now(),stageSeen:'BAYI',inv:{nasi:3,biskuit:2,obat_dasar:1},own:{},equip:{},bg:'taman',out:[],sleeping:false,lightsOff:false,trough:{p:0},poops:[],digest:0,wantPoop:false,realtime:PREF_RT,best:{},eating:0,missions:null,weekly:null};
   rollMissions();
   $('selectScreen').style.display='none'; $('titleScreen').style.display='none'; titleStop(); try{ document.body.classList.add('ingame'); }catch(e){} $('gameScreen').style.display='block';
   petX=100; initWorld(); pickBehavior(); say('Halo! Aku '+nm+'!'); petSay('Halo! Aku '+nm+'! Mohon bantuannya ya 💖',4500,2); update(); save(); startLoop(); tutStart(true); setTimeout(thumbWarm,20000);
@@ -4052,7 +4064,7 @@ window.openSettings=function(){
 /* ---- simpan/muat: pup lama, tidur tetap menambah energi saat game ditutup ---- */
 function migrate(){
   if(!s.poops) s.poops=[]; if(s.poop){ s.poops.push({x:128}); s.poop=false; }
-  if(s.digest==null) s.digest=0; if(!s.trough) s.trough={p:0}; if(s.lightsOff==null) s.lightsOff=!!s.sleeping; if(!s.level){ s.level=1; s.xp=0; } if(s.xpCurve!==2){ if(s.level<MAXLV) s.xp=Math.floor((s.xp||0)/xpNeedOld(s.level)*xpNeed(s.level)); s.xpCurve=2; } if(!s.pers) s.pers={}; if(!s.persSeen) s.persSeen='normal'; if(!s.crit) s.crit=[]; if(!s.cout) s.cout=[]; if(!s.eggs) s.eggs=[]; if(!s.crSeq) s.crSeq=1; s.wantPoop=!!s.wantPoop; if(s.realtime==null) s.realtime=false; if(!s.best) s.best={}; careEnsure();
+  if(s.digest==null) s.digest=0; if(!s.trough) s.trough={p:0}; if(s.lightsOff==null) s.lightsOff=!!s.sleeping; if(!s.level){ s.level=1; s.xp=0; } if(s.xpCurve!==2){ if(s.level<MAXLV) s.xp=Math.floor((s.xp||0)/xpNeedOld(s.level)*xpNeed(s.level)); s.xpCurve=2; } if(!s.pers) s.pers={}; if(!s.persSeen) s.persSeen='normal'; if(!s.crit) s.crit=[]; if(!s.cout) s.cout=[]; if(!s.eggs) s.eggs=[]; if(!s.crSeq) s.crSeq=1; if(typeof expEnsure==='function') expEnsure(); s.wantPoop=!!s.wantPoop; if(s.realtime==null) s.realtime=false; if(!s.best) s.best={}; careEnsure();
 }
 function catchUp(){
   var el=s.savedAt?Math.min(Date.now()-s.savedAt,12*3600*1000):0; if(el<60000) return;
@@ -4094,7 +4106,7 @@ setInterval(function(){
   if(s.lightsOff&&!s.sleeping){ s.lampT=(s.lampT||0)+1; if(s.lampT%12===1) petSay('Nyalakan lampunya dong 💡',3500,1); }
   var k=(s.hunger<20?1:0)+(s.clean<20?1:0)+(s.energy<15?1:0);
   if(k>=2) s.health=Math.max(0,s.health-0.5); else if(s.hunger>50&&!s.sleeping) s.health=Math.min(100,s.health+0.3);
-  if(s.hunger<20&&!s.sleeping) persAdd('pemarah',0.4); persDecay(); careTick(); weatherTick(); visitTick(); eggTick(); critTick(); checkEvolution();
+  if(s.hunger<20&&!s.sleeping) persAdd('pemarah',0.4); persDecay(); careTick(); weatherTick(); visitTick(); eggTick(); critTick(); if(typeof expTick==='function') expTick(); checkEvolution();
   update(); save();
 },5000);
 
@@ -4684,7 +4696,160 @@ function daysSince(str){ return dayNum(todayStr())-dayNum(str); }
 function critById(uid){ if(!s||!s.crit) return null; for(var i=0;i<s.crit.length;i++) if(s.crit[i].uid===uid) return s.crit[i]; return null; }
 function critFed(c){ return c.fed===todayStr(); }
 function isCritOut(uid){ return !!(s.cout&&s.cout.indexOf(uid)>=0); }
-function kHungryCount(){ var n=0; if(!s||!s.crit) return 0; for(var i=0;i<s.crit.length;i++) if(!critFed(s.crit[i])) n++; return n; }
+function kHungryCount(){ var n=0; if(!s||!s.crit) return 0; for(var i=0;i<s.crit.length;i++){ var c=s.crit[i]; if(!critFed(c)&&!(typeof expAway==='function'&&expAway(c.uid))) n++; } return n; }
+/* ---------- EKSPEDISI KANDANG ----------
+   Tiap hewan punya pekerjaan sesuai sifatnya. Syarat: sudah diberi
+   pakan hari itu dan tidak sedang di taman. Selama ekspedisi hewan
+   hilang dari kandang; pulang ia menunggu, hadiah harus diambil dulu
+   (Ambil Hadiah) baru bisa dikirim lagi. Tidak otomatis berlipat
+   walau game ditinggal: satu perjalanan = satu hadiah. Keadaan
+   tersimpan di s.exp {uid:{sp,startAt,endAt,total,notified}} jadi
+   hitung mundur nyata tetap jalan sesudah game ditutup. */
+var EXP_JOBS={
+  ayam:{dur:30*60*1000,durTxt:'30 menit',durTxtEn:'30 minutes',
+    job:'Cari cacing & pelet',jobEn:'Find worms & pellets',
+    reward:'🪱 Cacing Tanah ×2 + 🟤 Pelet ×1',rewardEn:'🪱 Earthworm ×2 + 🟤 Pellet ×1'},
+  burung:{dur:60*60*1000,durTxt:'1 jam',durTxtEn:'1 hour',
+    job:'Intai ikan langka',jobEn:'Scout for rare fish',
+    reward:'🐟 Petunjuk ikan langka + 🦐 Udang Kecil ×2',rewardEn:'🐟 Rare-fish clue + 🦐 Small Shrimp ×2'},
+  panda:{dur:2*3600*1000,durTxt:'2 jam',durTxtEn:'2 hours',
+    job:'Jaga Kandang & tenangkan pet',jobEn:'Guard the Pen & calm your pet',
+    reward:'🥜 Kacang Premium ×1 + Senang +10',rewardEn:'🥜 Premium Peanuts ×1 + Happy +10'},
+  rubah:{dur:3*3600*1000,durTxt:'3 jam',durTxtEn:'3 hours',
+    job:'Ekspedisi hutan',jobEn:'Forest expedition',
+    reward:'🦐 Udang Kecil ×2 + 🦑 Cumi ×1',rewardEn:'🦐 Small Shrimp ×2 + 🦑 Squid ×1'},
+  naga:{dur:8*3600*1000,durTxt:'8 jam',durTxtEn:'8 hours',
+    job:'Ekspedisi jauh',jobEn:'Far expedition',
+    reward:'🎟 Tiket Festival ×3 + 🪙 100 koin',rewardEn:'🎟 Festival Ticket ×3 + 🪙 100 coins'}
+};
+function expEn(){ return typeof LANG!=='undefined'&&LANG==='en'; }
+function expEnsure(){
+  if(!s) return;
+  if(!s.exp||typeof s.exp!=='object'||Array.isArray(s.exp)) s.exp={};
+  for(var uid in s.exp){
+    var e=s.exp[uid], c=critById(uid);
+    if(!c||!e||typeof e.endAt!=='number'||!isFinite(e.endAt)){ delete s.exp[uid]; continue; }
+    e.sp=c.sp;
+    if(!(e.total>0)) e.total=(EXP_JOBS[c.sp]||{}).dur||3600000;
+    if(!(e.startAt>0)) e.startAt=e.endAt-e.total;
+  }
+}
+function expEntry(uid){ return (s&&s.exp&&s.exp[uid])||null; }
+function expAway(uid){ var e=expEntry(uid); return !!(e&&Date.now()<e.endAt); }
+function expWaiting(uid){ var e=expEntry(uid); return !!(e&&Date.now()>=e.endAt); }
+function expReturnedCount(){
+  if(!s||!s.exp) return 0;
+  var n=0, now=Date.now();
+  for(var uid in s.exp) if(s.exp[uid]&&now>=s.exp[uid].endAt&&critById(uid)) n++;
+  return n;
+}
+function fmtExpLeft(ms){
+  ms=Math.max(0,ms);
+  var sec=Math.ceil(ms/1000), h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), ss=sec%60;
+  if(h>0) return expEn()?(h+'h '+(m<10?'0':'')+m+'m'):(h+' jam '+(m<10?'0':'')+m+' menit');
+  return m+':'+(ss<10?'0':'')+ss;
+}
+function expAddInv(k,n){ if(!s.inv) s.inv={}; s.inv[k]=(s.inv[k]||0)+n; }
+function expRewardApply(c){
+  var en=expEn(), extra='';
+  if(c.sp==='ayam'){ expAddInv('umpan_cacing',2); expAddInv('umpan_pelet',1); }
+  else if(c.sp==='burung'){
+    expAddInv('umpan_udang',2);
+    if(window.__fish&&window.__fish.rareClue) extra=' '+window.__fish.rareClue();
+  }
+  else if(c.sp==='panda'){ expAddInv('pakan_premium',1); s.happy=Math.min(100,(s.happy||0)+10); }
+  else if(c.sp==='rubah'){ expAddInv('umpan_udang',2); expAddInv('umpan_cumi',1); }
+  else if(c.sp==='naga'){ s.coin=(s.coin||0)+100; var f=festState(); f.tk=(f.tk||0)+3; }
+  var j=EXP_JOBS[c.sp];
+  return (en?j.rewardEn:j.reward)+extra;
+}
+window.expSend=function(uid){
+  expEnsure();
+  var c=critById(uid); if(!c||expEntry(uid)) return;
+  var j=EXP_JOBS[c.sp]; if(!j) return;
+  if(!critFed(c)){ kRender(expEn()?'Feed '+c.name+' first today, then it can go on an expedition.':'Beri pakan '+c.name+' dulu hari ini, baru bisa ekspedisi.'); return; }
+  if(isCritOut(uid)){ kRender(expEn()?c.name+' is in the garden. Bring it back to the Pen first.':c.name+' sedang di taman. Pulangkan ke Kandang dulu ya.'); return; }
+  var now=Date.now();
+  s.exp[uid]={sp:c.sp,startAt:now,endAt:now+j.dur,total:j.dur,notified:false};
+  sfxKlik(); update(); saveNow();
+  kRender(expEn()?('🧭 '+c.name+' left on an expedition ('+j.durTxtEn+'): '+j.jobEn+'.')
+                 :('🧭 '+c.name+' berangkat ekspedisi ('+j.durTxt+'): '+j.job+'.'));
+};
+window.expClaim=function(uid){
+  expEnsure();
+  var c=critById(uid), e=expEntry(uid);
+  if(!c||!e||Date.now()<e.endAt) return;
+  delete s.exp[uid]; /* hapus dulu: hadiah tidak bisa diambil dobel */
+  var txt=expRewardApply(c);
+  sfxKoin(); kBurst(uid); update(); saveNow();
+  var msg=expEn()?('🎁 Reward from '+c.name+': '+txt):('🎁 Hadiah dari '+c.name+': '+txt);
+  if(kOpen) kRender(msg); else say(msg);
+};
+function expNotify(uid){
+  var c=critById(uid), e=expEntry(uid);
+  if(!c||!e||e.notified||Date.now()<e.endAt) return false;
+  e.notified=true; saveNow();
+  var msg=expEn()?('🎁 '+c.name+' is back from its expedition! Claim the reward in the Pen.')
+                 :('🎁 '+c.name+' sudah pulang dari ekspedisi! Ambil hadiahnya di Kandang.');
+  if(kOpen) kRender(msg); else { say(msg); petSay(msg,4500,2); }
+  update();
+  return true;
+}
+function expTick(){
+  if(!s||!s.exp) return;
+  expEnsure();
+  for(var uid in s.exp) expNotify(uid);
+}
+var expTimer=0;
+function expTimerTick(){
+  if(!kOpen||!s||!s.exp) return;
+  var now=Date.now();
+  for(var uid in s.exp){
+    var e=s.exp[uid]; if(!e) continue;
+    if(now>=e.endAt){ if(expNotify(uid)) return; continue; }
+    var el=$('expLeft-'+uid), bar=$('expBar-'+uid);
+    if(el) el.innerText=fmtExpLeft(e.endAt-now);
+    if(bar) bar.style.width=Math.max(0,Math.min(100,Math.round(100*(1-(e.endAt-now)/e.total))))+'%';
+  }
+}
+function expSection(){
+  if(!s.crit.length) return '';
+  expEnsure();
+  var en=expEn(), now=Date.now();
+  var h='<div class="expHead">🧭 '+(en?'PEN EXPEDITIONS':'EKSPEDISI KANDANG')+'</div>'
+    +'<div class="expNote">'+(en
+      ?'Each animal has its own job. It must be fed today first. When it returns, claim the reward before sending it again — rewards never multiply while you are away.'
+      :'Tiap hewan punya pekerjaan sendiri. Syarat: sudah diberi pakan hari ini. Pulang = ambil hadiahnya dulu, baru bisa dikirim lagi. Tidak otomatis berlipat saat ditinggal.')+'</div>';
+  for(var i=0;i<s.crit.length;i++){
+    var c=s.crit[i], d=CRIT[c.sp], j=EXP_JOBS[c.sp]; if(!j) continue;
+    var e=expEntry(c.uid), fed=critFed(c), out=isCritOut(c.uid);
+    h+='<div class="expCard'+(e&&now<e.endAt?' expAway':'')+'">'+critImg(c.sp,54,40)
+      +'<div class="cb2"><b>'+c.name+'</b> <small style="display:inline">'+d.n+' · '+d.rl+'</small>'
+      +'<small>'+(en?j.jobEn:j.job)+' · ⏱ '+(en?j.durTxtEn:j.durTxt)+'</small>';
+    if(e&&now<e.endAt){
+      var pct=Math.max(0,Math.min(100,Math.round(100*(1-(e.endAt-now)/e.total))));
+      h+='<small>🧭 '+(en?'On expedition… back in':'Sedang ekspedisi… pulang dalam')
+        +' <b id="expLeft-'+c.uid+'">'+fmtExpLeft(e.endAt-now)+'</b></small>'
+        +'<div class="expBar"><i id="expBar-'+c.uid+'" style="width:'+pct+'%"></i></div></div>'
+        +'<button class="expBtn" disabled>'+(en?'AWAY…':'PERGI…')+'</button>';
+    }else if(e){
+      h+='<small>🎁 '+(en?'Back home! Reward: ':'Sudah pulang! Hadiah: ')+(en?j.rewardEn:j.reward)+'</small></div>'
+        +'<button class="expBtn claim" onclick="expClaim(\''+c.uid+'\')">'+(en?'CLAIM<br>REWARD':'AMBIL<br>HADIAH')+'</button>';
+    }else if(out){
+      h+='<small style="color:#d8485a">🌳 '+(en?'In the garden — bring it back first.':'Sedang di taman — pulangkan dulu.')+'</small></div>'
+        +'<button class="expBtn" disabled>'+(en?'SEND':'KIRIM')+'</button>';
+    }else if(!fed){
+      h+='<small style="color:#d8485a">🍽 '+(en?'Feed it first today, then it can go.':'Beri pakan dulu hari ini, baru bisa ekspedisi.')+'</small></div>'
+        +'<button class="expBtn" disabled>'+(en?'SEND':'KIRIM')+'</button>';
+    }else{
+      h+='<small>'+(en?'Ready to go · reward: ':'Siap berangkat · hadiah: ')+(en?j.rewardEn:j.reward)+'</small></div>'
+        +'<button class="expBtn" onclick="expSend(\''+c.uid+'\')">'+(en?'SEND<br>EXPEDITION':'KIRIM<br>EKSPEDISI')+'</button>';
+    }
+    h+='</div>';
+  }
+  return h;
+}
+
 
 /* ---------- sprite hewan (piksel) ---------- */
 function critZ(c,x,y){ c.fillStyle='#9a8ad8'; c.font='bold 8px monospace'; c.fillText('z',x,y); }
@@ -4875,11 +5040,12 @@ function critTick(){
   troughBg();
   for(var i=s.crit.length-1;i>=0;i--){
     var c=s.crit[i], dd=daysSince(c.fed);
-    if(dd>=3){ s.crit.splice(i,1); var oi=s.cout.indexOf(c.uid); if(oi>=0) s.cout.splice(oi,1); delete kcMap[c.uid]; syncCrits(); say('😢 '+c.name+' kabur karena kelaparan...'); petSay(c.name+' kabur... 😢',4000,2); update(); save(); }
+    if(dd>=3&&!expEntry(c.uid)){ s.crit.splice(i,1); var oi=s.cout.indexOf(c.uid); if(oi>=0) s.cout.splice(oi,1); delete kcMap[c.uid]; syncCrits(); say('😢 '+c.name+' kabur karena kelaparan...'); petSay(c.name+' kabur... 😢',4000,2); update(); save(); }
   }
 }
 function feedCrit(uid){
   var c=critById(uid); if(!c) return;
+  if(expAway(uid)){ kRender(expEn()?c.name+' is on an expedition and cannot be fed yet.':c.name+' sedang ekspedisi, belum bisa diberi makan.'); return; }
   if(critFed(c)){ kRender(c.name+' sudah kenyang hari ini 😊'); return; }
   if(invCount('pakan_hewan')<1){ kRender('Belum punya 🥣 Pakan Hewan. Beli di ⭐ TOKO › Hewan.'); return; }
   s.inv['pakan_hewan']--; if(s.inv['pakan_hewan']<=0) delete s.inv['pakan_hewan'];
@@ -4944,7 +5110,7 @@ function kDraw(){
   }
   drawTrough(c);
   /* hewan (urut kedalaman) */
-  var list=[]; for(i=0;i<s.crit.length;i++){ var cc=s.crit[i]; if(isCritOut(cc.uid)) continue; list.push(kRun(cc)); }
+  var list=[]; for(i=0;i<s.crit.length;i++){ var cc=s.crit[i]; if(isCritOut(cc.uid)||expAway(cc.uid)) continue; list.push(kRun(cc)); }
   list.sort(function(a,b){ return a.y-b.y; });
   for(i=0;i<list.length;i++){ var k=list[i]; drawCrit(c,k.sp,k.x,k.y,k.dir,critAn(k)); if(!critFed(k.ref)){ c.fillStyle='#ff5a7a'; c.font='bold 9px monospace'; c.fillText('!',Math.round(k.x)-1,Math.round(k.y)-20+Math.sin(fr*0.2)*1.5); } }
   /* pagar depan */
@@ -4965,7 +5131,7 @@ function kLoop(now){
   if(!kOpen) return;
   if(kLast&&now-kLast<24){ kRaf=requestAnimationFrame(kLoop); return; }
   var dt=kLast?Math.min(3,(now-kLast)/16.667):1; kLast=now;
-  for(var i=0;i<s.crit.length;i++){ var cc=s.crit[i]; if(isCritOut(cc.uid)) continue; var kk=kRun(cc); if(!kEatStep(kk,cc,dt)) critStep(kk,dt,KB,KOBS,null); }
+  for(var i=0;i<s.crit.length;i++){ var cc=s.crit[i]; if(isCritOut(cc.uid)||expAway(cc.uid)) continue; var kk=kRun(cc); if(!kEatStep(kk,cc,dt)) critStep(kk,dt,KB,KOBS,null); }
   kDraw(); kRaf=requestAnimationFrame(kLoop);
 }
 function kRender(msg){
@@ -4978,9 +5144,16 @@ function kRender(msg){
   for(i=0;i<s.eggs.length;i++) h+='<div class="crow">'+itemIcon('egg',40)+'<div class="cb2"><b>Telur Misterius</b><small>Menetas dalam '+fmtLeft(s.eggs[i].hatchAt-Date.now())+'</small></div><span class="price">⏳</span></div>';
   for(i=0;i<s.crit.length;i++){
     var c=s.crit[i], d=CRIT[c.sp], fed=critFed(c), dd=daysSince(c.fed), out=isCritOut(c.uid);
-    var st=fed?'✔ Sudah makan hari ini':(dd>=2?'⚠ Lapar berat! Beri makan sekarang atau dia kabur':'🍽 Belum makan hari ini');
-    h+='<div class="crow">'+critImg(c.sp,54,40)+'<div class="cb2"><b>'+c.name+'</b><small>'+d.n+' · '+d.rl+(out?' · 🌳 di taman':'')+'</small><small style="color:'+(fed?'#3a9a58':'#d8485a')+'">'+st+'</small></div><div class="cbtns"><button class="sb" '+(fed?'disabled':'')+' onclick="feedCrit(\''+c.uid+'\')">🥣 MAKAN</button><button class="sb" style="background:'+(out?'#ffd1de':'#d4f5dc')+'" onclick="toggleCritOut(\''+c.uid+'\')">'+(out?'🏠 PULANG':'🌳 AJAK MAIN')+'</button></div></div>';
+    var away=expAway(c.uid), wait=expWaiting(c.uid), en2=expEn();
+    var st=away?('🧭 '+(en2?'On expedition':'Sedang ekspedisi'))
+      :wait?('🎁 '+(en2?'Back home — claim the reward below':'Sudah pulang — ambil hadiahnya di bawah'))
+      :fed?(en2?'✔ Fed today':'✔ Sudah makan hari ini')
+      :(dd>=2?(en2?'⚠ Very hungry! Feed it now or it will run away':'⚠ Lapar berat! Beri makan sekarang atau dia kabur')
+             :(en2?'🍽 Not fed today':'🍽 Belum makan hari ini'));
+    var stCol=away?'#3a7ac9':wait?'#2a8a4a':(fed?'#3a9a58':'#d8485a');
+    h+='<div class="crow">'+critImg(c.sp,54,40)+'<div class="cb2"><b>'+c.name+'</b><small>'+d.n+' · '+d.rl+(out?' · 🌳 '+(en2?'in the garden':'di taman'):'')+'</small><small style="color:'+stCol+'">'+st+'</small></div><div class="cbtns"><button class="sb" '+((fed||away)?'disabled':'')+' onclick="feedCrit(\''+c.uid+'\')">🥣 '+(en2?'FEED':'MAKAN')+'</button><button class="sb" '+((away||wait)?'disabled':'')+' style="background:'+(out?'#ffd1de':'#d4f5dc')+'" onclick="toggleCritOut(\''+c.uid+'\')">'+(out?(en2?'🏠 HOME':'🏠 PULANG'):(en2?'🌳 PLAY':'🌳 AJAK MAIN'))+'</button></div></div>';
   }
+  h+=expSection();
   if(!used) h+='<div class="shopTop">Kandang masih kosong. Beli 🥚 Telur Misterius (500 koin) di ⭐ TOKO › Hewan!</div>';
   h+='<div class="shopTop" style="margin-top:6px;font-size:10px">Wajib beri 🥣 sekali sehari. Tidak makan 3 hari = hewan kabur! Menjual hewan: ⭐ TOKO › Jual.</div>';
   $('kinfo').innerHTML=h;
@@ -4989,11 +5162,14 @@ window.feedCrit=feedCrit;
 window.openKandang=function(){
   if(!s) return;
   if(!kBuilt){ kBuild(); kBuilt=true; }
-  kOpen=true; $('kandang').style.display='flex'; kLast=0; kRender(); kDraw(); kRaf=requestAnimationFrame(kLoop);
+  kOpen=true; $('kandang').style.display='flex'; kLast=0; expEnsure(); kRender(); kDraw(); kRaf=requestAnimationFrame(kLoop); clearInterval(expTimer); expTimer=setInterval(expTimerTick,1000);
 };
-window.closeKandang=function(){ for(var u in kcMap) kcMap[u].eat=null; kOpen=false; cancelAnimationFrame(kRaf); $('kandang').style.display='none'; };
+window.closeKandang=function(){ for(var u in kcMap) kcMap[u].eat=null; kOpen=false; cancelAnimationFrame(kRaf); clearInterval(expTimer); expTimer=0; $('kandang').style.display='none'; update(); };
 window.toggleCritOut=function(uid){
-  var c=critById(uid); if(!c) return; var i=s.cout.indexOf(uid);
+  var c=critById(uid); if(!c) return;
+  if(expAway(uid)){ kRender(expEn()?c.name+' is on an expedition.':c.name+' sedang ekspedisi, tunggu pulang ya.'); return; }
+  if(expWaiting(uid)){ kRender(expEn()?'Claim '+c.name+'\'s expedition reward first.':'Ambil hadiah ekspedisi '+c.name+' dulu ya.'); return; }
+  var i=s.cout.indexOf(uid);
   if(i>=0){ s.cout.splice(i,1); syncCrits(); update(); save(); kRender(c.name+' pulang ke kandang 🏠'); return; }
   if(s.cout.length>=2){ kRender('Maksimal 2 hewan di taman. Pulangkan salah satu dulu.'); return; }
   s.cout.push(uid); syncCrits(); petSay('Yay, ada '+c.name+'! Ayo main di taman 🌳',3500,2); update(); save(); kRender(c.name+' diajak bermain di taman 🌳 (tap hewan di taman untuk mengembalikannya)');
@@ -5004,7 +5180,7 @@ function returnCrit(uid){ var i=s.cout.indexOf(uid); if(i<0) return; s.cout.spli
 var outCrits=[];
 function syncCrits(){
   outCrits=[]; if(!s||!s.cout) return;
-  for(var i=0;i<s.cout.length&&i<2;i++){ var c=critById(s.cout[i]); if(c) outCrits.push(mkCrit(c.sp,petX+(i?36:-36),GROUND+(i?4:-2),{uid:c.uid,ref:c})); }
+  for(var i=0;i<s.cout.length&&i<2;i++){ var c=critById(s.cout[i]); if(c&&!(typeof expEntry==='function'&&expEntry(c.uid))) outCrits.push(mkCrit(c.sp,petX+(i?36:-36),GROUND+(i?4:-2),{uid:c.uid,ref:c})); }
 }
 function stepCrits(dt){
   var B={x0:MINX-26,x1:MAXX+30,y0:GROUND-4,y1:GROUND+6}, fol={x:petX,r:28,far:48};
@@ -5375,7 +5551,7 @@ window.setLook=function(v){
 /* ===== TEMPAT MAKAN HEWAN DI KANDANG ===== */
 var TROUGH_MAX=6, EATSLOTS=[[-17,3],[17,3],[-10,-7],[10,-7],[0,9],[-23,-3]];
 function troughP(){ return (s&&s.trough&&s.trough.p)||0; }
-function hungryInKandang(){ var n=0; for(var i=0;i<s.crit.length;i++){ var c=s.crit[i]; if(!critFed(c)&&!isCritOut(c.uid)) n++; } return n; }
+function hungryInKandang(){ var n=0; for(var i=0;i<s.crit.length;i++){ var c=s.crit[i]; if(!critFed(c)&&!isCritOut(c.uid)&&!expAway(c.uid)) n++; } return n; }
 function troughCard(){
   var p=troughP(), hg=hungryInKandang();
   return '<div class="crow">'+itemIcon('pakan_hewan',40)+'<div class="cb2"><b>Tempat Makan Hewan</b><small>Porsi terisi: '+p+'/'+TROUGH_MAX+' · hewan lapar di kandang: '+hg+'</small><small>Isi sendiri, hewan yang lapar akan berkumpul & makan sampai habis.</small></div><div class="cbtns"><button class="sb" onclick="fillTrough(1)">+ ISI 1</button><button class="sb" style="background:#d4f5dc" onclick="fillTrough(0)">ISI SESUAI</button></div></div>';
@@ -5398,7 +5574,7 @@ function critEaten(c){
 }
 function troughBg(){
   if(kOpen||troughP()<=0) return;
-  for(var i=0;i<s.crit.length;i++){ var c=s.crit[i]; if(!critFed(c)&&!isCritOut(c.uid)){ critEaten(c); break; } }
+  for(var i=0;i<s.crit.length;i++){ var c=s.crit[i]; if(!critFed(c)&&!isCritOut(c.uid)&&!expAway(c.uid)){ critEaten(c); break; } }
 }
 function drawTrough(c){
   var p=troughP();
@@ -8585,6 +8761,34 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     ORDER.forEach(function(k){ ['dekat','sedang','jauh'].forEach(function(z){
       PLACES[k].fish[z].forEach(function(f){ out.push({place:k,zone:z,fish:f}); }); }); });
     return out; }
+
+  /* petunjuk Burung Biru (Ekspedisi Kandang): ikan Langka/Sangat Langka
+     yang aktif pada jam game sekarang; kalau tidak ada, yang berikutnya */
+  F.rareClue=function(){
+    var en=(typeof LANG!=='undefined'&&LANG==='en'), h=gameHour(), cands=[];
+    ORDER.forEach(function(k){ ['dekat','sedang','jauh'].forEach(function(z){
+      PLACES[k].fish[z].forEach(function(f){
+        if(f.rar==='Langka'||f.rar==='Sangat Langka')
+          cands.push({place:k,zone:z,fish:f,active:fishActive(f,h),
+            wait:(f.hrs[0]-h+24)%24});
+      }); }); });
+    cands.sort(function(a,b){
+      if(a.active!==b.active) return a.active?-1:1;
+      if(!a.active&&a.wait!==b.wait) return a.wait-b.wait;
+      var ra=a.fish.rar==='Sangat Langka'?0:1, rb=b.fish.rar==='Sangat Langka'?0:1;
+      if(ra!==rb) return ra-rb;
+      return b.fish.v-a.fish.v;
+    });
+    var c=cands[0]; if(!c) return '';
+    var zoneTxt=en?({dekat:'near zone',sedang:'mid zone',jauh:'far zone'}[c.zone])
+                  :('zona '+c.zone);
+    if(c.active) return en
+      ?('Clue: '+c.fish.n+' ('+c.fish.rar+') is active now at '+PLACES[c.place].name+', '+zoneTxt+', '+hrsLabel(c.fish)+'.')
+      :('Petunjuk: '+c.fish.n+' ('+c.fish.rar+') aktif sekarang di '+PLACES[c.place].name+', '+zoneTxt+', jam '+hrsLabel(c.fish)+'.');
+    return en
+      ?('Clue: next is '+c.fish.n+' ('+c.fish.rar+') at '+PLACES[c.place].name+', '+zoneTxt+', from '+fmtJam(c.fish.hrs[0])+'.')
+      :('Petunjuk: berikutnya '+c.fish.n+' ('+c.fish.rar+') di '+PLACES[c.place].name+', '+zoneTxt+', mulai jam '+fmtJam(c.fish.hrs[0])+'.');
+  };
   var BEH_LABEL={tenang:'Tenang',meluncur:'Meluncur',tenggelam:'Tenggelam',
                  mengapung:'Mengapung',melesat:'Melesat'};
   function strengthLabel(f){ return f.diff<=3?'Lemah':f.diff<=5?'Sedang':
