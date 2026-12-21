@@ -562,6 +562,7 @@ body.arcmode canvas#cv{height:100%;}
 .arcCtl{display:none;} body.arcmode #arcCtl{display:block;}
 #arcNav{display:flex; gap:8px; align-items:center;} #arcNav .big{flex:1;} .arcArrow{flex:0 0 54px; padding:12px 0; font-size:16px; background:#fff; border:2px solid var(--line); border-radius:14px;}
 #arcBack{width:100%; background:#eee; margin-top:8px;} #gameHTML{margin-top:0;}
+#arcAgain{width:100%; margin-top:8px;}
 .arcCard{display:flex; flex-direction:column; align-items:center; gap:3px; flex:0 0 132px; padding:10px 6px 8px;}
 .arcCard .ic{display:flex; justify-content:center; width:100%; margin:0;}
 .arcCard small:not(.grec){display:none;}
@@ -618,9 +619,11 @@ body.kb-open #arcBack{display:none!important;}
    bawah), rapi di dalam kotaknya dan tidak mengganggu full screen.
    Tanpa strip log dan tanpa tombol X: kotak hasil memenuhi panggung. */
 #arcPlay #gameResult{position:absolute; inset:6px; z-index:4; margin:0;
-  padding:8px 14px; flex-direction:column; justify-content:flex-start;
+  padding:8px 14px; flex-direction:column; justify-content:center;
+  align-items:center; text-align:center;
   overflow-y:auto; line-height:1.4; font-size:12.5px;
   box-shadow:0 6px 18px rgba(40,20,60,.35);}
+#arcPlay #gameResult>*{max-width:100%; text-align:center;}
 #arcPlay #gameResult .rkScore{font-size:17px; margin-bottom:2px;}
 #arcPlay #gameResult .big{padding:10px 6px; font-size:14px; margin-top:7px;}
 #arcPlay #gameResult button{padding:8px 6px; font-size:13px;}
@@ -628,10 +631,11 @@ body.result-mode #gameCanvas, body.result-mode .memStage,
 body.result-mode #typeBar{visibility:hidden;}
 /* Masa tenggang sesaat setelah game berakhir: ketukan ritme pemain
    (atau klik susulan dari ketukan yang menyebabkan mati) tidak boleh
-   mengenai MAIN LAGI / LIHAT RIWAYAT / kembali / X yang baru muncul
+   mengenai MAIN LAGI / kembali yang baru muncul
    di bawah jari. Kotak hasil tetap tampil sampai pemain sengaja
    menekan tombolnya setelah tenggang lewat. */
-body.result-guard #gameResult, body.result-guard #arcBack{pointer-events:none;}
+body.result-guard #gameResult, body.result-guard #arcBack,
+body.result-guard #arcAgain{pointer-events:none;}
 
 
 /* ===== Tutorial buku harian ===== */
@@ -742,7 +746,7 @@ body.result-guard #gameResult, body.result-guard #arcBack{pointer-events:none;}
         <div class="spcol"><div class="xprow"><span>XP</span><div class="mini"><div class="fill" id="b-evo" style="background:#b08cf0"></div></div><span id="evoTime"></span></div><div class="moodline" id="moodline"></div></div></div>
       <span id="evoLabel" style="display:none"></span>
     </div>
-    <div class="stats arcCtl" id="arcCtl" style="display:none"><div id="arcNav"><button class="arcArrow" onclick="arcStep(-1)" aria-label="Sebelumnya">◀</button><button class="big" onclick="arcPlayBtn()">MAIN</button><button class="arcArrow" onclick="arcStep(1)" aria-label="Berikutnya">▶</button></div><div id="gameHTML"></div><button id="arcBack" onclick="closeGame()" style="display:none">◀ KEMBALI KE MENU</button></div>
+    <div class="stats arcCtl" id="arcCtl" style="display:none"><div id="arcNav"><button class="arcArrow" onclick="arcStep(-1)" aria-label="Sebelumnya">◀</button><button class="big" onclick="arcPlayBtn()">MAIN</button><button class="arcArrow" onclick="arcStep(1)" aria-label="Berikutnya">▶</button></div><div id="gameHTML"></div><button class="big" id="arcAgain" onclick="arcPlayAgain()" style="display:none">MAIN LAGI</button><button id="arcBack" onclick="closeGame()" style="display:none">◀ KEMBALI KE MENU</button></div>
     <div class="stats">
       <div class="srow"><span class="sl">MAKAN</span><div class="mini"><div class="fill" id="b-hunger" style="background:#ff9aa8"></div></div><b id="t-hunger">80</b></div>
       <div class="srow"><span class="sl">SENANG</span><div class="mini"><div class="fill" id="b-happy" style="background:#ffb84d"></div></div><b id="t-happy">80</b></div>
@@ -5769,6 +5773,7 @@ function stopGame(){
   document.body.classList.remove('result-mode');
   document.body.classList.remove('result-guard');
   var gr=$('gameResult'); if(gr) gr.style.display='none';
+  var ag=$('arcAgain'); if(ag) ag.style.display='none';
 }
 /* ---- riwayat permainan ---- */
 function recOf(id){ if(!s.rec) s.rec={}; var r=s.rec[id]; if(!r){ r=s.rec[id]={plays:0,best:(s.best&&s.best[id])||0,coins:0,wins:0,hist:[]}; } return r; }
@@ -5820,6 +5825,7 @@ function arcSel(i){
 window.arcCardTap=function(i){ if(ARC.mode!=='car') return; if(i===ARC.sel) startMini(GINFO[i].id); else arcCenter(i,true); };
 window.arcStep=function(d){ if(ARC.mode!=='car') return; arcCenter(Math.max(0,Math.min(GINFO.length-1,ARC.sel+d)),true); };
 window.arcPlayBtn=function(){ if(ARC.mode==='car') startMini(GINFO[ARC.sel].id); };
+window.arcPlayAgain=function(){ if(ARC.mode==='play'&&G.over&&G.id) startMini(G.id); };
 window.arcTab=function(t){
   ARC.tab=t; $('arcPaneInfo').style.display=(t==='info')?'block':'none'; $('arcPaneRec').style.display=(t==='rec')?'block':'none';
   var b=$('arcTabs').children; b[0].className=(t==='info')?'on':''; b[1].className=(t==='rec')?'on':'';
@@ -5828,7 +5834,7 @@ window.arcTab=function(t){
 window.arcToggle=function(){ if(ARC.mode==='off') openArcade(); else closeArcade(); };
 function arcShow(mode){
   var car=(mode==='car');
-  $('arcCar').style.display=car?'flex':'none'; $('arcPlay').style.display=car?'none':'flex'; $('arcNav').style.display=car?'flex':'none'; $('gameHTML').style.display=car?'none':'block'; $('arcBack').style.display=car?'none':'block';
+  $('arcCar').style.display=car?'flex':'none'; $('arcPlay').style.display=car?'none':'flex'; $('arcNav').style.display=car?'flex':'none'; $('gameHTML').style.display=car?'none':'block'; $('arcBack').style.display=car?'none':'block'; $('arcAgain').style.display='none';
   $('gameScore').style.display=car?'none':'inline-flex'; if(car) $('gameTime').style.display='none';
 }
 window.openRec=function(id){ var i, k; for(k=0;k<GINFO.length;k++) if(GINFO[k].id===id) i=k; ARC.sel=i; arcTab('rec'); };
@@ -5878,8 +5884,11 @@ function endGame(score,coins,quit,coinScore){
   setTimeout(function(){ document.body.classList.remove('result-guard'); },1200);
   var r=$('gameResult'); r.style.display='flex';
   var recTxt=rk.isBest?'<div class="rkNew">'+itemIcon('_trophy',18)+' Rekor baru!'+(rk.prev?' (sebelumnya '+rk.prev+')':'')+'</div>':'<div class="rkOld">Rekor '+(rk.prev)+' · peringkat #'+rk.rank+' dari '+rk.total+' permainan</div>';
-  r.innerHTML='<div class="rkScore">'+(quit?'Keluar lebih dulu · Skor: ':'Skor akhir: ')+score+'</div>'+recTxt+(won?'<div>'+itemIcon('_star',15)+' MENANG! +'+xpg+' XP</div>':'')+(quit?'<div class="rkWarn">Hadiah sebanding skor saat keluar (setengah dari selesai penuh)</div>':'')+(capped?'<div class="rkWarn">Batas hadiah harian tercapai (hadiah 30%)</div>':'')+'<div>Hadiah: '+itemIcon('_coin',16)+' +'+coins+' koin &nbsp; +'+happyGain+' Senang</div>'
-   +'<button class="big" onclick="startMini(\''+G.id+'\')">MAIN LAGI</button><button onclick="openRec(\''+G.id+'\')" style="width:100%;background:#fff;margin-top:6px;border:2px solid var(--line)">'+itemIcon('_trophy',16)+' LIHAT RIWAYAT</button>';
+  r.innerHTML='<div class="rkScore">'+(quit?'Keluar lebih dulu · Skor: ':'Skor akhir: ')+score+'</div>'+recTxt+(won?'<div>'+itemIcon('_star',15)+' MENANG! +'+xpg+' XP</div>':'')+(quit?'<div class="rkWarn">Hadiah sebanding skor saat keluar (setengah dari selesai penuh)</div>':'')+(capped?'<div class="rkWarn">Batas hadiah harian tercapai (hadiah 30%)</div>':'')+'<div>Hadiah: '+itemIcon('_coin',16)+' +'+coins+' koin &nbsp; +'+happyGain+' Senang</div>';
+  /* MAIN LAGI di panel bawah tepat di atas KEMBALI KE MENU (arahan
+     Zein); LIHAT RIWAYAT dihapus karena tab Riwayat sudah ada di
+     bawah samping Keterangan. */
+  $('arcAgain').style.display='block';
   refreshArcade();
 }
 window.startMini=function(id){
@@ -9173,15 +9182,105 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     F.splash.push({x:x+(Math.random()-0.5)*6,y:y,vx:(Math.random()-0.5)*1.7,
       vy:-(0.7+Math.random()*(power||1.5)),life:22+Math.random()*16}); }
   function ripple(x,y,big){ F.ripples.push({x:x,y:y,r:1.8,big:!!big,life:1}); }
+
+  /* Siluet hanya boleh terlihat di air terbuka. Latar empat spot
+     adalah gambar diam yang sudah memuat dermaga, batu, teratai,
+     lumpur, kapal, pelampung, dan tanaman sudut; tanpa masker,
+     siluet yang digambar sesudahnya tampak menembus objek-objek
+     itu. Daftar penghalang ini mengikuti koordinat gambar diam
+     tiap tempat, lalu drawSilsFx mengklip siluet ke air dikurangi
+     penghalang tersebut (ikan tampak berenang di belakang objek,
+     bukan menembusnya). */
+  function silhouetteObstacles(){
+    var o=[
+      {t:'r',x:-4,y:80,w:72,h:46},              /* dermaga/batu pet kiri */
+      {t:'e',x:6,y:118,rx:26,ry:14},            /* tanaman sudut kiri */
+      {t:'e',x:194,y:118,rx:26,ry:14}           /* tanaman sudut kanan */
+    ];
+    if(F.place==='danau'){
+      o.push(
+        {t:'e',x:112,y:113,rx:10,ry:4},{t:'e',x:146,y:118,rx:8,ry:3.5},
+        {t:'e',x:82,y:119,rx:7,ry:3.5},{t:'e',x:181,y:112,rx:7,ry:3.5},
+        {t:'e',x:128,y:105,rx:6,ry:3},{t:'e',x:118,y:112,rx:9,ry:3.5},
+        {t:'e',x:160,y:116,rx:8,ry:3.5},{t:'e',x:84,y:118,rx:7,ry:3.5},
+        {t:'r',x:164,y:56,w:20,h:14}             /* gazebo tepi kanan */
+      );
+    } else if(F.place==='muara'){
+      o.push(
+        {t:'e',x:104,y:118,rx:44,ry:8},{t:'e',x:172,y:111,rx:32,ry:7},
+        {t:'e',x:96,y:117,rx:36,ry:7},{t:'e',x:168,y:109,rx:28,ry:6},
+        {t:'r',x:64,y:82,w:7,h:26},              /* tiang tambat */
+        {t:'r',x:156,y:56,w:7,h:20},{t:'r',x:176,y:56,w:7,h:20},
+        {t:'r',x:150,y:32,w:40,h:28}             /* gubuk panggung */
+      );
+      for(var ai=0;ai<18;ai++)
+        o.push({t:'r',x:67+ai*7,y:103,w:3,h:14}); /* akar napas lumpur */
+    } else if(F.place==='sungai'){
+      o.push(
+        {t:'e',x:104,y:85,rx:11,ry:6},{t:'e',x:150,y:105,rx:13,ry:7},
+        {t:'e',x:84,y:115,rx:9,ry:5.5},{t:'e',x:184,y:90,rx:9,ry:5.5},
+        {t:'e',x:70,y:108,rx:20,ry:5.5},         /* batang tumbang */
+        {t:'e',x:122,y:119,rx:10,ry:4},{t:'e',x:142,y:121,rx:8,ry:3.5},
+        {t:'e',x:188,y:70,rx:15,ry:5}            /* buih air terjun */
+      );
+    } else if(F.place==='laut'){
+      o.push(
+        {t:'e',x:118,y:75,rx:18,ry:7},           /* lambung kapal layar */
+        {t:'e',x:190,y:93,rx:7,ry:8},            /* pelampung penanda */
+        {t:'r',x:58,y:74,w:8,h:24},              /* tiang/lentera dermaga */
+        {t:'r',x:154,y:50,w:46,h:24}             /* pulau/rumah jaga */
+      );
+      for(var gi=0;gi<7;gi++)
+        o.push({t:'r',x:64+gi*18,y:106,w:5,h:20}); /* rumput laut */
+    }
+    return o;
+  }
+  function silhouetteHit(x,y,pad){
+    pad=pad||0;
+    var obs=silhouetteObstacles();
+    for(var i=0;i<obs.length;i++){ var q=obs[i];
+      if(q.t==='r'){
+        if(x>=q.x-pad&&x<=q.x+q.w+pad&&y>=q.y-pad&&y<=q.y+q.h+pad) return true;
+      } else {
+        var dx=(x-q.x)/(q.rx+pad), dy=(y-q.y)/(q.ry+pad);
+        if(dx*dx+dy*dy<=1) return true;
+      }
+    }
+    return false;
+  }
+  function silhouetteWaterPoint(x,y){
+    return x>=70&&x<=196&&y>=82&&y<=120&&!silhouetteHit(x,y,0);
+  }
+  function clipSilhouetteWater(){
+    /* klip berurutan: air terbuka, lalu kurangi tiap penghalang
+       satu per satu supaya penghalang yang tumpang tindih tidak
+       membuka kembali lubang (seperti yang terjadi pada evenodd
+       satu path). */
+    ctx.beginPath(); ctx.rect(66,80,134,45); ctx.clip();
+    var obs=silhouetteObstacles();
+    for(var i=0;i<obs.length;i++){ var q=obs[i];
+      ctx.beginPath(); ctx.rect(-10,-10,220,145);
+      if(q.t==='r') ctx.rect(q.x,q.y,q.w,q.h);
+      else ctx.ellipse(q.x,q.y,q.rx,q.ry,0,0,Math.PI*2);
+      ctx.clip('evenodd');
+    }
+  }
+  F.silhouetteObstacles=silhouetteObstacles;
+  F.silhouetteWaterPoint=silhouetteWaterPoint;
   function spawnSils(){
     F.sils=[];
     var act=activeFish(F.place), n=act.length?1+Math.floor(Math.random()*2):0;
     for(var i=0;i<n;i++){ var f=act[Math.floor(Math.random()*act.length)];
-      var dir=Math.random()<0.5?1:-1;
-      F.sils.push({fish:f,x:74+Math.random()*112,y:88+Math.random()*28,
+      var dir=Math.random()<0.5?1:-1, sx=120, sy=96;
+      for(var coba=0;coba<16;coba++){
+        sx=78+Math.random()*104; sy=86+Math.random()*24;
+        if(silhouetteWaterPoint(sx,sy)&&!silhouetteHit(sx,sy,7)) break;
+      }
+      F.sils.push({fish:f,x:sx,y:sy,
         vx:dir*(0.14+Math.random()*0.22),dir:dir,sc:0.42+Math.random()*0.2,
         ph:Math.random()*6.28,target:false}); }
-    if(F.fish) F.sils.push({fish:F.fish,x:F.bobX+(Math.random()<0.5?-42:42),
+    if(F.fish) F.sils.push({fish:F.fish,
+      x:Math.max(78,Math.min(188,F.bobX+(Math.random()<0.5?-42:42))),
       y:F.bobY+7,vx:0,dir:1,sc:0.68,ph:0,target:true});
   }
   function updateSils(){
@@ -9198,10 +9297,13 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
         o.x=F.bobX+Math.sin(F.t*0.32)*7; o.y=F.bobY+5+Math.abs(Math.sin(F.t*0.42))*3;
         o.dir=Math.cos(F.t*0.32)>=0?1:-1;
       } else {
-        o.x+=o.vx;
-        if(o.x>194){ o.x=194; o.vx*=-1; o.dir=-1; }
-        if(o.x<66){ o.x=66; o.vx*=-1; o.dir=1; }
-        o.y+=Math.sin(o.ph*0.6)*0.14;
+        var nx=o.x+o.vx, ny=o.y+Math.sin(o.ph*0.6)*0.14;
+        ny=Math.max(84,Math.min(114,ny));
+        if(nx>190||nx<74||silhouetteHit(nx,ny,7)){
+          o.vx*=-1; o.dir=o.vx>=0?1:-1;
+          /* geser pelan ke jalur air tengah bila dekat objek */
+          o.y+=(96-o.y)*0.08;
+        } else { o.x=nx; o.y=ny; }
       }
     }
     for(var j=F.splash.length-1;j>=0;j--){ var d=F.splash[j];
@@ -10319,8 +10421,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
   }
   F.drawTrashOn=drawTrashOn;
   F.drawFishOn=drawFishOn;
+  F.drawSilsFx=drawSilsFx;
   function drawSilsFx(){
-    /* siluet ikan bergerak di air + riak + cipratan */
+    /* siluet ikan bergerak di air + riak + cipratan; siluet diklip
+       ke air terbuka supaya tidak menembus objek latar */
+    ctx.save(); clipSilhouetteWater();
     for(var i=0;i<F.sils.length;i++){ var o=F.sils[i];
       if(F.state==='done'&&o.target) continue;
       var wig=Math.sin(o.ph)*0.12;
@@ -10335,6 +10440,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
       ell(ctx,0,0,8.5,3.4,sil);
       ctx.restore();
     }
+    ctx.restore();
     for(var r=0;r<F.ripples.length;r++){ var rp=F.ripples[r];
       ctx.strokeStyle='rgba(255,255,255,'+(0.55*Math.max(0,rp.life)).toFixed(2)+')';
       ctx.lineWidth=rp.big?1:0.8; ctx.beginPath();
