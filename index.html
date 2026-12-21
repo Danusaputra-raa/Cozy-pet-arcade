@@ -4209,6 +4209,81 @@ function sfxKalah(){
 }
 
 
+/* ---------- efek suara mini game Arcade (prototipe Zein) ----------
+   Bunyi khas tiap mini game + bunyi hasil, sintesis Web Audio
+   murni tanpa aset MP3, resep sama dengan contoh dengar prototipe.
+   Mengikuti saklar Efek suara (sfxT). Bunyi bersamaan dibatasi:
+   maksimal 6 bunyi biasa hidup sekaligus, bunyi yang sama tidak
+   diulang lebih rapat dari 45 ms; bunyi penting (menang, kalah,
+   rekor, bom, nabrak, garis, level) selalu lewat dan mengecilkan
+   backsound Permen Piksel sesaat (duck). */
+var ARC_SFX={last:{},until:[]};
+var ARC_SFX_PENTING={menang:1,kalah:1,rekor:1,bom:1,nabrak:1,garis:1,level:1,hitung:1};
+function arcSfx(nama,opt){
+  opt=opt||{};
+  var t0=sfxT(); if(t0===null) return false;
+  var t=t0+(opt.delay||0), now=performance.now(), penting=!!ARC_SFX_PENTING[nama];
+  ARC_SFX.until=ARC_SFX.until.filter(function(u){ return u>now; });
+  if(!penting&&ARC_SFX.until.length>=6) return false;
+  if(!penting&&ARC_SFX.last[nama]&&now-ARC_SFX.last[nama]<45) return false;
+  ARC_SFX.last[nama]=now;
+  ARC_SFX.until.push(now+450);
+  if(penting&&typeof arcBgmDuck==='function') arcBgmDuck();
+  function T(f,dt,dur,type,vol,f2){ tone(f,t+dt,dur,type||'sine',(vol||0.16)*0.8,f2); }
+  function N(dt,dur,vol,type,f0,f1){ noise(t+dt,dur,vol*0.8,type||'bandpass',f0,f1,1); }
+  function arp(notes,step,vol,type){ for(var i=0;i<notes.length;i++) T(notes[i],i*(step+0.005),step*1.8,type||'triangle',vol||0.2); }
+  switch(nama){
+    /* umum */
+    case 'tombol': T(660,0,0.07,'triangle',0.16,520); break;
+    case 'hitung': T(440,0,0.12,'triangle',0.18); T(440,0.26,0.12,'triangle',0.18); T(440,0.52,0.12,'triangle',0.18); T(880,0.78,0.25,'triangle',0.22); break;
+    case 'menang': arp([523,659,784,1047],0.11,0.22); break;
+    case 'kalah': arp([392,330,262],0.16,0.18,'sine'); break;
+    case 'rekor': arp([784,988,1175,1568],0.09,0.22); T(1568,0.42,0.35,'sine',0.14); break;
+    case 'keluar': arp([659,523],0.12,0.16,'sine'); break;
+    case 'benar': T(opt.f||784,0,0.1,'triangle',0.18,(opt.f||784)*1.26); break;
+    case 'salah': T(196,0,0.18,'sawtooth',0.14,165); break;
+    /* Pet Terbang */
+    case 'kepak': N(0,0.12,0.14,'lowpass',900,500); T(300,0,0.12,'sine',0.11,520); break;
+    case 'pipa': T(988,0,0.18,'sine',0.18); break;
+    case 'bintang': arp([1319,1760],0.07,0.16,'sine'); break;
+    case 'perisai': T(392,0,0.3,'sine',0.13); T(587,0,0.3,'sine',0.09); break;
+    case 'nabrak': N(0,0.2,0.22,'lowpass',700,200); T(120,0,0.25,'sine',0.22,60); break;
+    /* Pukul Tikus */
+    case 'pukul': N(0,0.06,0.22,'bandpass',1400,700); T(220,0,0.08,'sine',0.2,110); break;
+    case 'emas': arp([1319,1760],0.06,0.18,'square'); break;
+    case 'helm': N(0,0.08,0.18,'highpass',3200,5200); T(1568,0,0.12,'square',0.11,1175); break;
+    case 'bom': N(0,0.35,0.26,'lowpass',600,120); T(90,0,0.4,'sine',0.26,45); break;
+    case 'es': arp([1568,2093,2637],0.08,0.13,'sine'); break;
+    case 'hati': arp([523,784],0.1,0.16,'sine'); break;
+    /* Tap Warna / Beda Warna */
+    case 'berbalik': T(523,0,0.3,'triangle',0.16,1047); break;
+    case 'petunjuk': arp([1568,2093],0.06,0.13,'sine'); break;
+    /* Tangkap Buah */
+    case 'tangkap': T(440,0,0.1,'sine',0.18,330); N(0,0.05,0.09,'bandpass',1200,700); break;
+    case 'magnet': T(262,0,0.35,'sine',0.11,523); T(393,0,0.35,'sine',0.07,784); break;
+    /* Simon Says: empat nada warna */
+    case 'simon': T(opt.f||392,0,0.28,'sine',0.2); break;
+    /* Memory */
+    case 'flip': N(0,0.09,0.12,'highpass',2600,4200); break;
+    case 'cocok': arp([880,1175],0.09,0.18,'sine'); break;
+    /* Pecah Balon */
+    case 'pecah': N(0,0.07,0.26,'highpass',2400,4200); T(700,0,0.06,'sine',0.13,200); break;
+    /* Tic-Tac-Toe */
+    case 'taruhO': T(659,0,0.12,'triangle',0.18); break;
+    case 'taruhX': T(440,0,0.12,'triangle',0.16); break;
+    case 'ronde': arp([523,659,784],0.1,0.2); break;
+    case 'seri': T(440,0,0.25,'sine',0.15); break;
+    /* Balok Susun */
+    case 'geser': N(0,0.04,0.1,'highpass',3000,4600); break;
+    case 'putar': T(587,0,0.08,'triangle',0.14,880); break;
+    case 'jatuh': N(0,0.1,0.19,'lowpass',800,300); T(140,0,0.14,'sine',0.21,80); break;
+    case 'garis': T(523,0,0.35,'triangle',0.16,1568); break;
+    case 'level': arp([659,880,1175],0.08,0.18); break;
+    default: return false;
+  }
+  return true;
+}
+
 /* ---------- efek suara memancing (prototipe pertama, arahan Zein) ----------
    Sintesis Web Audio murni tanpa aset MP3; sfxT() mengikuti
    pengaturan Efek suara. Suara tegang versi bass/instrumen/
@@ -4371,17 +4446,14 @@ var SONGS={};
   B=['G5 _ E5 _ C5 _','A5 _ F5 _ C5 _','E5 _ C5 _ G4 _','D5 _ G5 _ B4 _','C6 _ A5 _ E5 _','A5 _ F5 _ A4 _','B4 _ D5 _ G5 _','E5 _ C5 _ _ _'];
   SONGS.night=buildSong('Malam Lullaby',60/56/2,A.concat(B).join(' '),['C','G','Am','F','C','G','F','C','C','F','C','G','Am','F','G','C'],6,'w',
     trk({type:'sine',vol:0.12,atk:0.01,bell:true,decay:1.5}),trk({type:'sine',vol:0.09,atk:0.1,rel:0.5}),trk({type:'sine',vol:0.035,atk:0.4,rel:0.8}),null);
-  /* 5. ARCADE (saat bermain game): ceria, semangat, seru */
-  A=['G5 E5 G5 C6 G5 E5 G5 C6','D6 B5 D6 G5 B5 D6 B5 G5','E6 C6 E6 A5 C6 E6 C6 A5','C6 A5 C6 F5 A5 C6 A5 F5','E6 G6 E6 C6 G5 C6 E6 G6','D6 G6 D6 B5 G5 B5 D6 G6','F6 C6 A5 C6 F6 C6 A5 F5','G5 B5 D6 G6 F6 D6 B5 D6'];
-  B=['A5 C6 E6 A6 E6 C6 E6 A5','F5 A5 C6 F6 C6 A5 C6 F6','E6 C6 G5 C6 E6 G6 E6 C6','D6 B5 G5 B5 D6 G6 D6 B5','C6 E6 A6 E6 C6 E6 A6 C7','A6 F6 C6 F6 A6 C7 A6 F6','B5 D6 G6 B6 G6 D6 B5 D6','C6 E6 G6 C7 G6 E6 C6 R'];
-  SONGS.game=buildSong('Arcade Seru',60/152/2,A.concat(B).join(' '),['C','G','Am','F','C','G','F','G','Am','F','C','G','Am','F','G','C'],8,'q',
-    trk({type:'square',vol:0.045,atk:0.005,rel:0.05,lp:2600}),trk({type:'triangle',vol:0.13,atk:0.005,rel:0.08}),null,{pat:'k h s h k k s h',vol:0.06});
+  /* 5. ARCADE: backsound A. Permen Piksel (ARC_BGM_SONG di bawah),
+     bukan lagi lagu SONGS biasa. */
 })();
 var BGM={on:true,seg:'',song:null,step:0,next:0,master:null};
 try{ BGM.on=localStorage.getItem('cpa_bgm')!=='0'; }catch(e){}
 function bgmSegOf(min){ var h=min/60; if(h>=5&&h<11) return 'morning'; if(h>=11&&h<15) return 'noon'; if(h>=15&&h<18) return 'afternoon'; return 'night'; }
 function bgmMinute(){ if(typeof s!=='undefined'&&s&&s.minute!=null) return s.minute; var d=new Date(); return d.getHours()*60+d.getMinutes(); }
-function bgmName(){ return BGM.song?BGM.song.name:SONGS[bgmSegOf(bgmMinute())].name; }
+function bgmName(){ if(typeof ARC_BGM!=='undefined'&&ARC_BGM.on) return ARC_BGM_SONG.nama; return BGM.song?BGM.song.name:SONGS[bgmSegOf(bgmMinute())].name; }
 function bgmNote(tr,ev,t,stepSec,dest){
   var c=AC, dur=ev.l*stepSec, i;
   for(i=0;i<ev.n.length;i++){
@@ -4618,6 +4690,106 @@ function lofiBerhenti(segera) {
   LOFI.amb = []; LOFI.id = null; LOFI.master = null;
 }
 
+/* ---------- backsound Arcade: A. Permen Piksel (pilihan Zein) ----------
+   Chiptune lembut 112 BPM, loop 17,1 detik mulus, menggantikan
+   "Arcade Seru" 152 BPM yang rapat. Sintesis Web Audio murni
+   memakai AC/noiseBuf game, tanpa aset MP3; data nada sama persis
+   dengan contoh dengar A. Scheduler lookahead timer 250 ms
+   menjadwalkan 0,6 detik ke depan, tanpa loop frame, jadi ringan
+   di HP lemah. Volume master 0,30 mengikuti saklar Musik (BGM.on);
+   arcBgmDuck() mengecilkan sesaat saat efek penting. Musik acara
+   Ramadhan/Lebaran dan lofi memancing tetap prioritas (bgmWatch). */
+var ARC_BGM_SONG = {"nama":"Permen Piksel","bpm":112,"bars":8,"events":[[0,"chip",72,1,0.5,0.05],[0.0,"arp",72,0.4,0.16,-0.25],[0,"tbass",48,0.45,0.55,0],[0,"kick",null,0.2,0.5,0],[0.0,"hat",null,0.05,0.08,0.2],[0.5,"arp",76,0.4,0.16,0.0],[0.5,"hat",null,0.05,0.16,0.2],[1,"chip",76,0.5,0.5,0.05],[1.0,"arp",79,0.4,0.16,0.25],[1,"tbass",55,0.45,0.55,0],[1,"clap",null,0.18,0.28,0.1],[1.0,"hat",null,0.05,0.08,0.2],[1.5,"chip",79,0.5,0.5,0.05],[1.5,"arp",72,0.4,0.16,-0.25],[1.5,"hat",null,0.05,0.16,0.2],[2,"chip",76,1,0.5,0.05],[2.0,"arp",76,0.4,0.16,0.0],[2,"tbass",48,0.45,0.55,0],[2,"kick",null,0.2,0.5,0],[2.0,"hat",null,0.05,0.08,0.2],[2.5,"arp",79,0.4,0.16,0.25],[2.5,"hat",null,0.05,0.16,0.2],[3,"chip",74,1,0.5,0.05],[3.0,"arp",72,0.4,0.16,-0.25],[3,"tbass",55,0.45,0.55,0],[3,"clap",null,0.18,0.28,0.1],[3.0,"hat",null,0.05,0.08,0.2],[3.5,"arp",76,0.4,0.16,0.0],[3.5,"tbass",60,0.45,0.55,0],[3.5,"hat",null,0.05,0.16,0.2],[4,"chip",71,1,0.5,0.05],[4.0,"arp",67,0.4,0.16,-0.25],[4,"tbass",43,0.45,0.55,0],[4,"kick",null,0.2,0.5,0],[4.0,"hat",null,0.05,0.08,0.2],[4.5,"arp",71,0.4,0.16,0.0],[4.5,"hat",null,0.05,0.16,0.2],[5,"chip",74,0.5,0.5,0.05],[5.0,"arp",74,0.4,0.16,0.25],[5,"tbass",50,0.45,0.55,0],[5,"clap",null,0.18,0.28,0.1],[5.0,"hat",null,0.05,0.08,0.2],[5.5,"chip",79,0.5,0.5,0.05],[5.5,"arp",67,0.4,0.16,-0.25],[5.5,"hat",null,0.05,0.16,0.2],[6,"chip",74,1.5,0.5,0.05],[6.0,"arp",71,0.4,0.16,0.0],[6,"tbass",43,0.45,0.55,0],[6,"kick",null,0.2,0.5,0],[6.0,"hat",null,0.05,0.08,0.2],[6.5,"arp",74,0.4,0.16,0.25],[6.5,"hat",null,0.05,0.16,0.2],[7.0,"arp",67,0.4,0.16,-0.25],[7,"tbass",50,0.45,0.55,0],[7,"clap",null,0.18,0.28,0.1],[7.0,"hat",null,0.05,0.08,0.2],[7.5,"arp",71,0.4,0.16,0.0],[7.5,"tbass",55,0.45,0.55,0],[7.5,"hat",null,0.05,0.16,0.2],[8,"chip",76,1,0.5,0.05],[8.0,"arp",69,0.4,0.16,-0.25],[8,"tbass",45,0.45,0.55,0],[8,"kick",null,0.2,0.5,0],[8.0,"hat",null,0.05,0.08,0.2],[8.5,"arp",72,0.4,0.16,0.0],[8.5,"hat",null,0.05,0.16,0.2],[9,"chip",72,0.5,0.5,0.05],[9.0,"arp",76,0.4,0.16,0.25],[9,"tbass",52,0.45,0.55,0],[9,"clap",null,0.18,0.28,0.1],[9.0,"hat",null,0.05,0.08,0.2],[9.5,"chip",69,0.5,0.5,0.05],[9.5,"arp",69,0.4,0.16,-0.25],[9.5,"hat",null,0.05,0.16,0.2],[10,"chip",72,1,0.5,0.05],[10.0,"arp",72,0.4,0.16,0.0],[10,"tbass",45,0.45,0.55,0],[10,"kick",null,0.2,0.5,0],[10.0,"hat",null,0.05,0.08,0.2],[10.5,"arp",76,0.4,0.16,0.25],[10.5,"hat",null,0.05,0.16,0.2],[11,"chip",76,1,0.5,0.05],[11.0,"arp",69,0.4,0.16,-0.25],[11,"tbass",52,0.45,0.55,0],[11,"clap",null,0.18,0.28,0.1],[11.0,"hat",null,0.05,0.08,0.2],[11.5,"arp",72,0.4,0.16,0.0],[11.5,"tbass",57,0.45,0.55,0],[11.5,"hat",null,0.05,0.16,0.2],[12,"chip",77,1.5,0.5,0.05],[12.0,"arp",65,0.4,0.16,-0.25],[12,"tbass",41,0.45,0.55,0],[12,"kick",null,0.2,0.5,0],[12.0,"hat",null,0.05,0.08,0.2],[12.5,"arp",69,0.4,0.16,0.0],[12.5,"hat",null,0.05,0.16,0.2],[13.0,"arp",72,0.4,0.16,0.25],[13,"tbass",48,0.45,0.55,0],[13,"clap",null,0.18,0.28,0.1],[13.0,"hat",null,0.05,0.08,0.2],[13.5,"arp",65,0.4,0.16,-0.25],[13.5,"hat",null,0.05,0.16,0.2],[14,"chip",76,0.5,0.5,0.05],[14.0,"arp",69,0.4,0.16,0.0],[14,"tbass",41,0.45,0.55,0],[14,"kick",null,0.2,0.5,0],[14.0,"hat",null,0.05,0.08,0.2],[14.5,"chip",72,0.5,0.5,0.05],[14.5,"arp",72,0.4,0.16,0.25],[14.5,"hat",null,0.05,0.16,0.2],[15,"chip",74,1,0.5,0.05],[15.0,"arp",65,0.4,0.16,-0.25],[15,"tbass",48,0.45,0.55,0],[15,"clap",null,0.18,0.28,0.1],[15.0,"hat",null,0.05,0.08,0.2],[15.5,"arp",69,0.4,0.16,0.0],[15.5,"tbass",53,0.45,0.55,0],[15.5,"hat",null,0.05,0.16,0.2],[16,"chip",72,1,0.5,0.05],[16.0,"arp",72,0.4,0.16,-0.25],[16,"tbass",48,0.45,0.55,0],[16,"kick",null,0.2,0.5,0],[16.0,"hat",null,0.05,0.08,0.2],[16.5,"arp",76,0.4,0.16,0.0],[16.5,"hat",null,0.05,0.16,0.2],[17,"chip",76,0.5,0.5,0.05],[17.0,"arp",79,0.4,0.16,0.25],[17,"tbass",55,0.45,0.55,0],[17,"clap",null,0.18,0.28,0.1],[17.0,"hat",null,0.05,0.08,0.2],[17.5,"chip",79,0.5,0.5,0.05],[17.5,"arp",72,0.4,0.16,-0.25],[17.5,"hat",null,0.05,0.16,0.2],[18,"chip",84,1,0.5,0.05],[18.0,"arp",76,0.4,0.16,0.0],[18,"tbass",48,0.45,0.55,0],[18,"kick",null,0.2,0.5,0],[18.0,"hat",null,0.05,0.08,0.2],[18.5,"arp",79,0.4,0.16,0.25],[18.5,"hat",null,0.05,0.16,0.2],[19,"chip",79,1,0.5,0.05],[19.0,"arp",72,0.4,0.16,-0.25],[19,"tbass",55,0.45,0.55,0],[19,"clap",null,0.18,0.28,0.1],[19.0,"hat",null,0.05,0.08,0.2],[19.5,"arp",76,0.4,0.16,0.0],[19.5,"tbass",60,0.45,0.55,0],[19.5,"hat",null,0.05,0.16,0.2],[20,"chip",79,1,0.5,0.05],[20.0,"arp",67,0.4,0.16,-0.25],[20,"tbass",43,0.45,0.55,0],[20,"kick",null,0.2,0.5,0],[20.0,"hat",null,0.05,0.08,0.2],[20.5,"arp",71,0.4,0.16,0.0],[20.5,"hat",null,0.05,0.16,0.2],[21,"chip",74,0.5,0.5,0.05],[21.0,"arp",74,0.4,0.16,0.25],[21,"tbass",50,0.45,0.55,0],[21,"clap",null,0.18,0.28,0.1],[21.0,"hat",null,0.05,0.08,0.2],[21.5,"chip",71,0.5,0.5,0.05],[21.5,"arp",67,0.4,0.16,-0.25],[21.5,"hat",null,0.05,0.16,0.2],[22,"chip",74,1.5,0.5,0.05],[22.0,"arp",71,0.4,0.16,0.0],[22,"tbass",43,0.45,0.55,0],[22,"kick",null,0.2,0.5,0],[22.0,"hat",null,0.05,0.08,0.2],[22.5,"arp",74,0.4,0.16,0.25],[22.5,"hat",null,0.05,0.16,0.2],[23.0,"arp",67,0.4,0.16,-0.25],[23,"tbass",50,0.45,0.55,0],[23,"clap",null,0.18,0.28,0.1],[23.0,"hat",null,0.05,0.08,0.2],[23.5,"arp",71,0.4,0.16,0.0],[23.5,"tbass",55,0.45,0.55,0],[23.5,"hat",null,0.05,0.16,0.2],[24,"chip",77,1,0.5,0.05],[24.0,"arp",65,0.4,0.16,-0.25],[24,"tbass",41,0.45,0.55,0],[24,"kick",null,0.2,0.5,0],[24.0,"hat",null,0.05,0.08,0.2],[24.5,"arp",69,0.4,0.16,0.0],[24.5,"hat",null,0.05,0.16,0.2],[25,"chip",81,0.5,0.5,0.05],[25.0,"arp",72,0.4,0.16,0.25],[25,"tbass",48,0.45,0.55,0],[25,"clap",null,0.18,0.28,0.1],[25.0,"hat",null,0.05,0.08,0.2],[25.5,"chip",77,0.5,0.5,0.05],[25.5,"arp",65,0.4,0.16,-0.25],[25.5,"hat",null,0.05,0.16,0.2],[26,"chip",76,1,0.5,0.05],[26.0,"arp",69,0.4,0.16,0.0],[26,"tbass",41,0.45,0.55,0],[26,"kick",null,0.2,0.5,0],[26.0,"hat",null,0.05,0.08,0.2],[26.5,"arp",72,0.4,0.16,0.25],[26.5,"hat",null,0.05,0.16,0.2],[27,"chip",72,1,0.5,0.05],[27.0,"arp",65,0.4,0.16,-0.25],[27,"tbass",48,0.45,0.55,0],[27,"clap",null,0.18,0.28,0.1],[27.0,"hat",null,0.05,0.08,0.2],[27.5,"arp",69,0.4,0.16,0.0],[27.5,"tbass",53,0.45,0.55,0],[27.5,"hat",null,0.05,0.16,0.2],[28,"chip",74,1,0.5,0.05],[28.0,"arp",67,0.4,0.16,-0.25],[28,"tbass",43,0.45,0.55,0],[28,"kick",null,0.2,0.5,0],[28.0,"hat",null,0.05,0.08,0.2],[28.5,"arp",71,0.4,0.16,0.0],[28.5,"hat",null,0.05,0.16,0.2],[29,"chip",71,0.5,0.5,0.05],[29.0,"arp",74,0.4,0.16,0.25],[29,"tbass",50,0.45,0.55,0],[29,"clap",null,0.18,0.28,0.1],[29.0,"hat",null,0.05,0.08,0.2],[29.5,"chip",74,0.5,0.5,0.05],[29.5,"arp",67,0.4,0.16,-0.25],[29.5,"hat",null,0.05,0.16,0.2],[30,"chip",79,2,0.5,0.05],[30.0,"arp",71,0.4,0.16,0.0],[30,"tbass",43,0.45,0.55,0],[30,"kick",null,0.2,0.5,0],[30.0,"hat",null,0.05,0.08,0.2],[30.5,"arp",74,0.4,0.16,0.25],[30.5,"hat",null,0.05,0.16,0.2],[31.0,"arp",67,0.4,0.16,-0.25],[31,"tbass",50,0.45,0.55,0],[31,"clap",null,0.18,0.28,0.1],[31.0,"hat",null,0.05,0.08,0.2],[31.5,"arp",71,0.4,0.16,0.0],[31.5,"tbass",55,0.45,0.55,0],[31.5,"hat",null,0.05,0.16,0.2]]};
+var ARC_BGM = {on:false, timer:0, next:0, idx:0, master:null};
+function arcBgmNote(inst,midi,t,dur,vel,pan){
+  var c=AC, out=c.createGain(); out.gain.value=vel;
+  if(c.createStereoPanner){ var p=c.createStereoPanner(); p.pan.value=pan; out.connect(p); p.connect(ARC_BGM.master); }
+  else out.connect(ARC_BGM.master);
+  function env(g,atk,end){
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(1,t+atk);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(end,atk+0.02));
+  }
+  if(midi===null){ /* kick / clap / hat */
+    if(inst==='kick'){
+      var o=c.createOscillator(), g=c.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(130,t);
+      o.frequency.exponentialRampToValueAtTime(55,t+0.12);
+      o.connect(g); g.connect(out); env(g,0.003,0.22);
+      o.start(t); o.stop(t+0.3); return;
+    }
+    var src=c.createBufferSource(); src.buffer=noiseBuf(c);
+    var fl=c.createBiquadFilter(); fl.type='highpass';
+    fl.frequency.value=(inst==='clap')?1400:6500;
+    var g2=c.createGain(); src.connect(fl); fl.connect(g2); g2.connect(out);
+    env(g2,0.004,(inst==='clap')?0.14:0.06);
+    src.start(t); src.stop(t+0.35); return;
+  }
+  var fr=mtof(midi), g3=c.createGain(); g3.connect(out);
+  var conf={chip:['square',0.005,2.2],arp:['triangle',0.003,7],tbass:['triangle',0.005,4]}[inst]||['sine',0.01,1.6];
+  var end=Math.min(dur+0.9,conf[1]+4.5/conf[2]);
+  env(g3,conf[1],end);
+  var o1=c.createOscillator(); o1.type=conf[0]; o1.frequency.value=fr;
+  o1.connect(g3); o1.start(t); o1.stop(t+end+0.1);
+  var harm={arp:0.3,tbass:0.25}[inst]||0;
+  if(harm){
+    var hg=c.createGain(); hg.gain.value=harm; hg.connect(g3);
+    var o2=c.createOscillator(); o2.type='sine'; o2.frequency.value=fr*2;
+    o2.connect(hg); o2.start(t); o2.stop(t+end+0.1);
+  }
+}
+function arcBgmTick(){
+  if(!ARC_BGM.on||!AC||!ARC_BGM.master) return;
+  if(typeof document!=='undefined'&&document.hidden) return;
+  var song=ARC_BGM_SONG, spb=60/song.bpm, loop=song.bars*4*spb, guard=0;
+  if(ARC_BGM.next+loop<AC.currentTime-0.05){ ARC_BGM.next=AC.currentTime+0.05; ARC_BGM.idx=0; }
+  while(guard++<512){
+    var ev=song.events[ARC_BGM.idx], t=ARC_BGM.next+ev[0]*spb;
+    if(t>=AC.currentTime+0.6) break;
+    if(t>=AC.currentTime-0.05) arcBgmNote(ev[1],ev[2],Math.max(t,AC.currentTime),ev[3]*spb,ev[4],ev[5]);
+    ARC_BGM.idx++;
+    if(ARC_BGM.idx>=song.events.length){ ARC_BGM.idx=0; ARC_BGM.next+=loop; }
+  }
+}
+function arcBgmMulai(){
+  if(!BGM.on) return;
+  var c=audioReady(); if(!c) return;
+  if(ARC_BGM.on&&ARC_BGM.master) return;
+  arcBgmBerhenti(true);
+  var m=c.createGain();
+  m.gain.setValueAtTime(0.0001,c.currentTime);
+  m.gain.linearRampToValueAtTime(0.30,c.currentTime+0.8);
+  m.connect(c.destination);
+  ARC_BGM.on=true; ARC_BGM.master=m; ARC_BGM.idx=0;
+  ARC_BGM.next=c.currentTime+0.08;
+  arcBgmTick();
+  ARC_BGM.timer=setInterval(arcBgmTick,250);
+}
+function arcBgmBerhenti(segera){
+  if(!ARC_BGM.on&&!ARC_BGM.master&&!ARC_BGM.timer) return;
+  if(ARC_BGM.timer) clearInterval(ARC_BGM.timer);
+  ARC_BGM.timer=0; ARC_BGM.on=false;
+  if(AC&&ARC_BGM.master){
+    var m=ARC_BGM.master, t=AC.currentTime;
+    try{
+      m.gain.cancelScheduledValues(t);
+      m.gain.setValueAtTime(Math.max(0.0001,m.gain.value),t);
+      m.gain.linearRampToValueAtTime(0.0001,t+(segera?0.12:0.4));
+      setTimeout(function(){ try{ m.disconnect(); }catch(e){} },segera?200:550);
+    }catch(e){}
+  }
+  ARC_BGM.master=null;
+}
+function arcBgmDuck(){
+  if(!ARC_BGM.on||!ARC_BGM.master||!AC) return;
+  var t=AC.currentTime, g=ARC_BGM.master.gain;
+  try{
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0.13,t,0.04);
+    g.setTargetAtTime(0.30,t+0.65,0.3);
+  }catch(e){}
+}
+
 function bgmTick(){
   if(!BGM.on||!AC||!BGM.song||!BGM.master) return;
   if(typeof document!=='undefined'&&document.hidden) return;
@@ -4637,10 +4809,11 @@ function bgmStart(seg){
   BGM.master=m; BGM.seg=seg; BGM.song=SONGS[seg]; BGM.step=0; BGM.next=c.currentTime+0.15;
 }
 function bgmWatch(){
-  if(!BGM.on){ if(typeof evMusicStop==='function') evMusicStop(); lofiBerhenti(); return; }
+  if(!BGM.on){ if(typeof evMusicStop==='function') evMusicStop(); lofiBerhenti(); arcBgmBerhenti(); return; }
   if(!AC){ /* AC dibuat saat ketukan pertama; masuk memancing lewat
               ketukan berarti AC sudah ada dari pointerdown. */
     if(lofiFishingActive()&&!(typeof evMusicActive==='function'&&evMusicActive())) lofiMulai('walsa');
+    else if(arcadeOpen()&&!(typeof evMusicActive==='function'&&evMusicActive())) arcBgmMulai();
     return;
   }
   if(AC.state==='suspended'&&!(typeof document!=='undefined'&&document.hidden)){ try{ AC.resume(); }catch(e){} }
@@ -4650,6 +4823,7 @@ function bgmWatch(){
   if(typeof evMusicActive==='function'&&evMusicActive()){
     if(BGM.master) bgmStop();
     lofiBerhenti();
+    arcBgmBerhenti();
     evMusicWatch();
     return;
   }
@@ -4658,12 +4832,21 @@ function bgmWatch(){
      BGM biasa; keluar area, BGM biasa lanjut lagi. */
   if(lofiFishingActive()){
     if(BGM.master) bgmStop();
+    arcBgmBerhenti();
     lofiMulai('walsa');
     return;
   }
   lofiBerhenti();
+  /* Di Arcade backsoundnya Permen Piksel; keluar Arcade, BGM biasa
+     sesuai jam lanjut lagi. */
+  if(arcadeOpen()){
+    if(BGM.master) bgmStop();
+    arcBgmMulai();
+    return;
+  }
+  arcBgmBerhenti();
   if(BGM.master){ try{ BGM.master.gain.setTargetAtTime(bgmVol(),AC.currentTime,1.0); }catch(e){} }
-  var seg=arcadeOpen()?'game':bgmSegOf(bgmMinute()); if(seg!==BGM.seg||!BGM.master) bgmStart(seg);
+  var seg=bgmSegOf(bgmMinute()); if(seg!==BGM.seg||!BGM.master) bgmStart(seg);
 }
 function bgmStop(){
   if(AC&&BGM.master){ try{ var o=BGM.master; o.gain.cancelScheduledValues(AC.currentTime); o.gain.setValueAtTime(Math.max(0.0001,o.gain.value),AC.currentTime); o.gain.linearRampToValueAtTime(0.0001,AC.currentTime+0.5); }catch(e){} }
@@ -4671,7 +4854,7 @@ function bgmStop(){
 }
 window.toggleBgm=function(){
   BGM.on=!BGM.on; try{ localStorage.setItem('cpa_bgm',BGM.on?'1':'0'); }catch(e){}
-  if(BGM.on){ audioReady(); bgmWatch(); } else { bgmStop(); lofiBerhenti(); if(typeof evMusicStop==='function') evMusicStop(); }
+  if(BGM.on){ audioReady(); bgmWatch(); } else { bgmStop(); lofiBerhenti(); arcBgmBerhenti(); if(typeof evMusicStop==='function') evMusicStop(); }
   reopenSettings();
 };
 window.toggleSnd=function(){ SND=!SND; try{ localStorage.setItem('cpa_snd',SND?'1':'0'); }catch(e){} var b=$('sndBtn'); if(b) b.innerHTML=sndIcon(); };
@@ -5822,11 +6005,12 @@ function arcSel(i){
   $('gameTitle').innerHTML=gameIcon(g.id,28)+' '+g.name; $('gameHow').innerText=g.how;
   if(ARC.tab==='rec') $('arcPaneRec').innerHTML=arcRecHTML(g.id);
 }
-window.arcCardTap=function(i){ if(ARC.mode!=='car') return; if(i===ARC.sel) startMini(GINFO[i].id); else arcCenter(i,true); };
+window.arcCardTap=function(i){ if(ARC.mode!=='car') return; arcSfx('tombol'); if(i===ARC.sel) startMini(GINFO[i].id); else arcCenter(i,true); };
 window.arcStep=function(d){ if(ARC.mode!=='car') return; arcCenter(Math.max(0,Math.min(GINFO.length-1,ARC.sel+d)),true); };
 window.arcPlayBtn=function(){ if(ARC.mode==='car') startMini(GINFO[ARC.sel].id); };
 window.arcPlayAgain=function(){ if(ARC.mode==='play'&&G.over&&G.id) startMini(G.id); };
 window.arcTab=function(t){
+  arcSfx('tombol');
   ARC.tab=t; $('arcPaneInfo').style.display=(t==='info')?'block':'none'; $('arcPaneRec').style.display=(t==='rec')?'block':'none';
   var b=$('arcTabs').children; b[0].className=(t==='info')?'on':''; b[1].className=(t==='rec')?'on':'';
   if(t==='rec') $('arcPaneRec').innerHTML=arcRecHTML(GINFO[ARC.sel].id);
@@ -5875,7 +6059,9 @@ function endGame(score,coins,quit,coinScore){
   arc.c+=coins;
   var won=(typeof score==='number'&&score>=(WINAT[G.id]||1)), xpg=0; persAdd('aktif',3); careBump('main',quit?8:16); if(won){ xpg=(arc.w<10)?20:5; if(quit) xpg=Math.floor(xpg/2); arc.w++; addXp(xpg); }
   var rk=recAdd(G.id,score,coins,won);
-  sfxKalah(); if(coins>0) setTimeout(sfxKoin,900);
+  if(quit) arcSfx('keluar'); else arcSfx(won?'menang':'kalah');
+  if(rk.isBest&&score>0) setTimeout(function(){ arcSfx('rekor'); },480);
+  if(coins>0) setTimeout(sfxKoin,900);
   var happyGain=quit?6:12; s.coin+=coins; s.happy=Math.min(100,s.happy+happyGain); s.energy=Math.max(0,s.energy-2);
   say(quit?'Keluar lebih dulu. Hadiah sebanding skor: +'+coins+' Koin':'Main selesai! +'+coins+' Koin'); checkQuest('play'); missionAdd('coins',coins); update(); save();
   var hh=$('gameHTML'); if(hh){ hh.onpointerdown=null; hh.onpointerup=null; hh.innerHTML=''; }
@@ -5898,6 +6084,7 @@ window.startMini=function(id){
   for(k=0;k<GINFO.length;k++) if(GINFO[k].id===id) idx=k;
   ARC.sel=idx; ARC.mode='play'; document.body.classList.add('arcplay'); ARC.tab='info'; arcTab('info'); arcShow('play'); H=$('gameHTML');
   $('gameTitle').innerHTML=gameIcon(id,28)+' '+info.name; $('gameHow').innerText=info.how;
+  bgmWatch();
   setScore(0); $('gameTime').style.display='none'; $('gameCanvas').style.display='none'; setMsg(''); H.innerHTML=''; $('gameResult').style.display='none';
   GFN[id](function(){ return G.token===tk&&!G.over; });
 };
@@ -5935,13 +6122,13 @@ GFN.balok=function(ok){
     }
     return false;
   }
-  function move(dx){ if(!over&&cur&&!hit(cur.m,cur.x+dx,cur.y)){ cur.x+=dx; draw(); } }
+  function move(dx){ if(!over&&cur&&!hit(cur.m,cur.x+dx,cur.y)){ cur.x+=dx; arcSfx('geser'); draw(); } }
   function rot(){
     if(over||!cur) return;
     var m=cur.m, n=m.length, r=[], j, i2;
     for(j=0;j<n;j++){ r.push([]); for(i2=0;i2<n;i2++) r[j].push(m[n-1-i2][j]); }
     var kicks=[0,-1,1,-2,2];
-    for(i2=0;i2<kicks.length;i2++) if(!hit(r,cur.x+kicks[i2],cur.y)){ cur.m=r; cur.x+=kicks[i2]; break; }
+    for(i2=0;i2<kicks.length;i2++) if(!hit(r,cur.x+kicks[i2],cur.y)){ cur.m=r; cur.x+=kicks[i2]; arcSfx('putar'); break; }
     draw();
   }
   function lock(){
@@ -5949,13 +6136,14 @@ GFN.balok=function(ok){
       var by=cur.y+j; if(by<0){ over=true; draw(); endGame(score,lines*3); return; }
       board[by][cur.x+i2]=cur.k;
     }
-    var full=[];
+    var full=[], oldLevel=level;
     for(j=0;j<ROWS;j++) if(board[j].every(function(v){ return !!v; })) full.push(j);
     if(full.length){
       full.forEach(function(r){ board.splice(r,1); board.unshift(new Array(COLS).fill(null)); });
       lines+=full.length; score+=[0,100,300,500,800][full.length]*level;
-      level=1+Math.floor(lines/10); setScore(score); beep(880,120,'triangle',0.04);
-    }
+      level=1+Math.floor(lines/10); setScore(score);
+      arcSfx(level>oldLevel?'level':'garis');
+    } else arcSfx('jatuh');
     var k=nxt; nxt=bag(); spawn(k); draw();
   }
   function step(){ if(over||!cur) return; if(!hit(cur.m,cur.x,cur.y+1)){ cur.y++; draw(); } else lock(); }
@@ -6060,7 +6248,7 @@ GFN.flappy=function(ok){
   function headOf(spr){ var sx=Math.max(0,Math.floor(hX-hRx-6)), sy=Math.max(0,Math.floor(hY-hRy-17)), sw=Math.min(48-sx,Math.ceil(hRx*2+12)), sh=Math.min(56-sy,Math.ceil(hRy*2+20)); var cv2=document.createElement('canvas'); cv2.width=sw; cv2.height=sh; var x2=cv2.getContext('2d'); x2.imageSmoothingEnabled=false; x2.drawImage(spr,sx,sy,sw,sh,0,0,sw,sh); return {cv:cv2,ox:hX-sx,oy:hY-sy}; }
   var P0=headOf(getSprite(s.species,stg,{eyes:'open',mouth:'smile',arms:0,look:1,acc:eqArt(),tf:0,stage:stg,form:careFormNow(stg)})), P1=headOf(getSprite(s.species,stg,{eyes:'happy',mouth:'smile',arms:1,look:1,acc:eqArt(),tf:0,stage:stg,form:careFormNow(stg)})), HK=1.35;
   H.innerHTML='<button class="big" id="jumpBtn">LOMPAT</button>';
-  function jump(){ if(!ok()) return; started=true; vy=-4.3; beep(520,60,'square',0.03); }
+  function jump(){ if(!ok()) return; started=true; vy=-4.3; arcSfx('kepak'); }
   $('jumpBtn').onpointerdown=function(e){ e.preventDefault(); jump(); };
   cv.onpointerdown=function(e){ e.preventDefault(); jump(); };
   document.onkeydown=function(e){ if(e.code==='Space'){ e.preventDefault(); jump(); } };
@@ -6090,15 +6278,15 @@ GFN.flappy=function(ok){
       c.drawImage(L.cap,Math.round(p.x)-3,Math.round(p.top)-9); c.drawImage(L.cap,Math.round(p.x)-3,Math.round(bt));
       if(p.item&&!p.got){ var sy2=p.top+p.gap/2+Math.sin(gx*0.1)*3, px2=p.x+14;
         c.drawImage(sp(p.item==='star'?'star':'shield'),Math.round(px2)-11,Math.round(sy2)-11,22,22);
-        if(Math.abs(px2-56)<15&&Math.abs(sy2-y)<15){ p.got=true; beep(1000,90,'triangle'); puff(pts,px2,sy2,'#ffd166',8);
+        if(Math.abs(px2-56)<15&&Math.abs(sy2-y)<15){ p.got=true; arcSfx(p.item==='star'?'bintang':'perisai'); puff(pts,px2,sy2,'#ffd166',8);
           if(p.item==='star'){ sc+=2; setScore(sc); addPop(pops,px2,sy2,'+2','#ffb300'); } else if(p.item==='shield'){ shield=1; addPop(pops,px2,sy2,'PERISAI','#5aa8ff'); } } }
-      if(!p.safe&&p.x-3<66&&p.x+31>46&&(y-7<p.top||y+7>bt)){ if(shield){ shield=0; p.safe=true; flash=14; beep(300,120,'square',0.05); puff(pts,56,y,'#7ec8ff',12); } else dead=true; }
-      if(!p.pass&&p.x+31<46){ p.pass=true; sc++; setScore(sc); beep(660,50,'sine'); puff(pts,50,y,'#ffffff',4); }
+      if(!p.safe&&p.x-3<66&&p.x+31>46&&(y-7<p.top||y+7>bt)){ if(shield){ shield=0; p.safe=true; flash=14; arcSfx('perisai'); puff(pts,56,y,'#7ec8ff',12); } else dead=true; }
+      if(!p.pass&&p.x+31<46){ p.pass=true; sc++; setScore(sc); arcSfx('pipa'); puff(pts,50,y,'#ffffff',4); }
     }
     c.drawImage(L.ground,-(gx%20),150);
-    if(y+8>150){ if(shield){ shield=0; flash=14; vy=-4.6; y=140; puff(pts,56,150,'#7ec8ff',12); } else dead=true; }
+    if(y+8>150){ if(shield){ shield=0; flash=14; vy=-4.6; y=140; arcSfx('perisai'); puff(pts,56,150,'#7ec8ff',12); } else dead=true; }
     puffDraw(c,pts,dt); popDraw(c,pops,dt);
-    if(dead){ beep(160,250,'sawtooth'); puff(pts,56,y,'#ff6b6b',14); endGame(sc,sc*2); return false; }
+    if(dead){ arcSfx('nabrak'); puff(pts,56,y,'#ff6b6b',14); endGame(sc,sc*2); return false; }
     c.save(); c.translate(56,y); c.rotate(Math.max(-0.5,Math.min(0.9,vy*0.08))); var HP=(vy<-1?P1:P0); c.drawImage(HP.cv,Math.round(-HP.ox*HK),Math.round(-HP.oy*HK),Math.round(HP.cv.width*HK),Math.round(HP.cv.height*HK)); c.restore();
     if(shield){ c.strokeStyle='rgba(120,200,255,'+(0.55+0.25*Math.sin(tt*0.2))+')'; c.lineWidth=2; c.beginPath(); c.arc(56,y,15,0,6.283); c.stroke(); }
     if(flash>0){ c.fillStyle='rgba(255,255,255,'+(flash/28)+')'; c.fillRect(0,0,300,170); }
@@ -6116,17 +6304,17 @@ GFN.whack=function(ok){
   b.fillStyle='#7fcb6e'; for(i=0;i<46;i++){ var gx0=(i*53)%300, gy0=(i*37)%170; b.fillRect(gx0,gy0,2,3); b.fillRect(gx0+3,gy0+1,2,2); }
   for(var r=0;r<3;r++) for(var k=0;k<3;k++){ b.drawImage(sp('hole'),CX[k]-28,CY[r]-10); st.push({type:null,life:0,up:0,hp:1,out:false,hit:0,x:CX[k],y:CY[r]}); }
   setLives(lives,3); setMsg('');
-  function lose(msg){ lives--; combo=0; shake=12; setLives(lives,3); setMsg(msg); beep(150,200,'sawtooth'); if(lives<=0){ G.dying=true; setTimeout(function(){ if(ok()) endGame(sc,sc*0.9); },450); } }
+  function lose(msg,snd){ lives--; combo=0; shake=12; setLives(lives,3); setMsg(msg); arcSfx(snd||'salah'); if(lives<=0){ G.dying=true; setTimeout(function(){ if(ok()) endGame(sc,sc*0.9); },450); } }
   function mult(){ return Math.min(3,1+Math.floor(combo/6)); }
   cv.onpointerdown=function(e){
     if(!ok()||lives<=0) return; var p=aPt(e,cv), col=p.x<100?0:p.x<200?1:2, row=p.y<79?0:p.y<125?1:2, h=st[row*3+col];
     if(!h.type||h.up<0.35||h.hit>0||h.hp<=0) return; var ty=h.type;
-    if(ty==='helm'&&h.hp>1){ h.hp--; h.hit=6; beep(300,70,'square',0.06); puff(pts,h.x,h.y-20,'#c8ccdc',6); return; }
+    if(ty==='helm'&&h.hp>1){ h.hp--; h.hit=6; arcSfx('helm'); puff(pts,h.x,h.y-20,'#c8ccdc',6); return; }
     h.hit=10; if(ty==='helm') h.hp=0; puff(pts,h.x,h.y-18,ty==='bomb'?'#ff6b6b':'#ffd166',9);
-    if(ty==='bomb'){ lose('Kena bom! -1 nyawa'); h.type='bomb'; addPop(pops,h.x,h.y-30,'-1','#ff4d4d'); return; }
-    if(ty==='snow'){ frz=180; setMsg('Waktu membeku!'); beep(1200,120,'triangle'); addPop(pops,h.x,h.y-30,'BEKU','#3a88e0'); return; }
-    if(ty==='heart'){ if(lives<3){ lives++; setLives(lives,3); } sc++; setScore(sc); setMsg('Nyawa pulih!'); beep(900,140,'triangle'); addPop(pops,h.x,h.y-30,'+1 NYAWA','#ff5a7a'); return; }
-    combo++; var add=(ty==='gold'?3:ty==='helm'?2:1)*mult(); sc+=add; setScore(sc); beep(ty==='gold'?990:700,80,'triangle');
+    if(ty==='bomb'){ lose('Kena bom! -1 nyawa','bom'); h.type='bomb'; addPop(pops,h.x,h.y-30,'-1','#ff4d4d'); return; }
+    if(ty==='snow'){ frz=180; setMsg('Waktu membeku!'); arcSfx('es'); addPop(pops,h.x,h.y-30,'BEKU','#3a88e0'); return; }
+    if(ty==='heart'){ if(lives<3){ lives++; setLives(lives,3); } sc++; setScore(sc); setMsg('Nyawa pulih!'); arcSfx('hati'); addPop(pops,h.x,h.y-30,'+1 NYAWA','#ff5a7a'); return; }
+    combo++; var add=(ty==='gold'?3:ty==='helm'?2:1)*mult(); sc+=add; setScore(sc); arcSfx(ty==='gold'?'emas':ty==='helm'?'helm':'pukul');
     addPop(pops,h.x,h.y-30,'+'+add,ty==='gold'?'#ffb300':'#ffffff'); setMsg(combo>=6?'Kombo '+combo+' (x'+mult()+')':ty==='gold'?'Tikus emas!':'Kena!');
   };
   loopRun(ok,function(dt){
@@ -6159,13 +6347,13 @@ GFN.color=function(ok){
   var o=aCanvas(), cv=o.cv, c=o.c, C=[['MERAH','#ff6b6b'],['BIRU','#5aa8ff'],['KUNING','#ffcf3a'],['HIJAU','#5fcf6a']], sc=0, streak=0, ans=0, lives=3, qn=0, T=0, T0=200, mean=false, w=0, ink=0, flash=0, fcol='', accepting=true, pops=[];
   var BX=[[8,88],[154,88],[8,128],[154,128]], BW=138, BH=36, bg=skyLayer(['#fff0f6','#fff4f0','#fff8ea','#fffbe8','#f8fff0','#f0fff8'],170);
   setLives(lives,3);
-  function round(){ mean=(qn%6===5); w=rnd(4); ink=rnd(4); if(mean||Math.random()<0.55) ink=(w===ink)?(ink+1)%4:ink; ans=mean?w:ink; T0=Math.max(95,210-qn*4); T=T0; accepting=true; qn++; }
+  function round(){ mean=(qn%6===5); w=rnd(4); ink=rnd(4); if(mean||Math.random()<0.55) ink=(w===ink)?(ink+1)%4:ink; ans=mean?w:ink; T0=Math.max(95,210-qn*4); T=T0; accepting=true; qn++; if(mean) arcSfx('berbalik',{delay:0.14}); }
   function pick(k){
     if(!ok()||!accepting) return; accepting=false;
-    if(k===ans){ streak++; var fast=T>T0*0.6, add=1+(fast?1:0)+(streak>=5?1:0); sc+=add; setScore(sc); flash=10; fcol='rgba(120,220,140,0.35)'; beep(560+Math.min(streak,12)*35,60,'triangle'); addPop(pops,150,64,'+'+add,'#2a9a50'); setMsg(streak>=3?'Beruntun '+streak+(fast?' · cepat!':''):'Benar!'); round(); }
+    if(k===ans){ streak++; var fast=T>T0*0.6, add=1+(fast?1:0)+(streak>=5?1:0); sc+=add; setScore(sc); flash=10; fcol='rgba(120,220,140,0.35)'; arcSfx('benar',{f:700+Math.min(streak,8)*40}); addPop(pops,150,64,'+'+add,'#2a9a50'); setMsg(streak>=3?'Beruntun '+streak+(fast?' · cepat!':''):'Benar!'); round(); }
     else wrong(k===-1?'Waktu habis!':'Salah! -1 nyawa');
   }
-  function wrong(msg){ streak=0; lives--; setLives(lives,3); setMsg(msg); flash=14; fcol='rgba(255,110,110,0.4)'; beep(150,180,'sawtooth'); if(lives<=0){ accepting=false; setTimeout(function(){ if(ok()) endGame(sc,sc*0.55); },350); } else round(); }
+  function wrong(msg){ streak=0; lives--; setLives(lives,3); setMsg(msg); flash=14; fcol='rgba(255,110,110,0.4)'; arcSfx('salah'); if(lives<=0){ accepting=false; setTimeout(function(){ if(ok()) endGame(sc,sc*0.55); },350); } else round(); }
   cv.onpointerdown=function(e){ var p=aPt(e,cv); for(var i=0;i<4;i++) if(p.x>=BX[i][0]&&p.x<=BX[i][0]+BW&&p.y>=BX[i][1]&&p.y<=BX[i][1]+BH){ pick(i); return; } };
   document.onkeydown=function(e){ if(e.key>='1'&&e.key<='4') pick(+e.key-1); };
   round(); setMsg('Tap tombol sesuai WARNA TULISAN, bukan artinya!');
@@ -6198,7 +6386,7 @@ GFN.catch=function(ok){
   $('lBtn').onpointerdown=function(){ setLane(lane-1); }; $('rBtn').onpointerdown=function(){ setLane(lane+1); };
   document.onkeydown=function(e){ if(e.key==='ArrowLeft') setLane(lane-1); else if(e.key==='ArrowRight') setLane(lane+1); else if(e.key>='1'&&e.key<='4') setLane(+e.key-1); };
   function mult(){ return Math.min(3,1+Math.floor(combo/5)); }
-  function hurt(msg,x,y){ if(shield){ shield=0; setMsg('Perisai menahan!'); puff(pts,x,y,'#7ec8ff',10); beep(300,100,'square',0.05); return false; } lives--; combo=0; shake=12; setLives(lives,3); setMsg(msg); beep(120,220,'sawtooth'); return lives<=0; }
+  function hurt(msg,x,y,snd){ if(shield){ shield=0; setMsg('Perisai menahan!'); puff(pts,x,y,'#7ec8ff',10); arcSfx('perisai'); return false; } lives--; combo=0; shake=12; setLives(lives,3); setMsg(msg); arcSfx(snd||'salah'); return lives<=0; }
   loopRun(ok,function(dt){
     var i, over=false; el+=dt/60; if(mag>0) mag-=dt; if(slow>0) slow-=dt;
     var vbase=(1.0+Math.min(1.2,el*0.01))*(slow>0?0.6:1), every=Math.max(36,66-el*0.25);
@@ -6211,12 +6399,12 @@ GFN.catch=function(ok){
     for(i=items.length-1;i>=0;i--){
       var it=items[i]; it.y+=it.v*dt*(1); if(mag>0&&(it.type==='fruit'||it.type==='gold')&&it.y>10) it.x+=(bx-it.x)*0.05*dt;
       if(it.y>128&&it.y<160&&Math.abs(it.x-bx)<32){
-        if(it.type==='bomb'){ addPop(pops,it.x,it.y,'BOM','#ff4d4d'); if(hurt('Kena bom! -1 nyawa',it.x,it.y)) over=true; }
-        else if(it.type==='rotten'){ combo=0; sc=Math.max(0,sc-1); setScore(sc); addPop(pops,it.x,it.y,'-1','#8a9a4a'); setMsg('Buah busuk!'); beep(200,120,'sawtooth'); }
-        else if(it.type==='magnet'){ mag=480; setMsg('Magnet aktif!'); beep(900,120,'triangle'); addPop(pops,it.x,it.y,'MAGNET','#ff5a5a'); }
-        else if(it.type==='shield'){ shield=1; setMsg('Perisai aktif!'); beep(900,120,'triangle'); addPop(pops,it.x,it.y,'PERISAI','#5aa8ff'); }
-        else if(it.type==='clock'){ slow=300; setMsg('Waktu melambat!'); beep(900,120,'triangle'); addPop(pops,it.x,it.y,'LAMBAT','#3a88e0'); }
-        else { var g=it.type==='gold'; combo+=g?2:1; var add=(g?3:1)*mult(); sc+=add; beep(g?1050:600+Math.min(combo,15)*25,g?120:60,'triangle'); addPop(pops,it.x,it.y,'+'+add,g?'#ffb300':'#ff6b8a'); setScore(sc); setMsg(combo>=5?'Kombo '+combo+' (x'+mult()+')':''); puff(pts,it.x,it.y,g?'#ffd166':'#ff8aa0',6); }
+        if(it.type==='bomb'){ addPop(pops,it.x,it.y,'BOM','#ff4d4d'); if(hurt('Kena bom! -1 nyawa',it.x,it.y,'bom')) over=true; }
+        else if(it.type==='rotten'){ combo=0; sc=Math.max(0,sc-1); setScore(sc); addPop(pops,it.x,it.y,'-1','#8a9a4a'); setMsg('Buah busuk!'); arcSfx('salah'); }
+        else if(it.type==='magnet'){ mag=480; setMsg('Magnet aktif!'); arcSfx('magnet'); addPop(pops,it.x,it.y,'MAGNET','#ff5a5a'); }
+        else if(it.type==='shield'){ shield=1; setMsg('Perisai aktif!'); arcSfx('perisai'); addPop(pops,it.x,it.y,'PERISAI','#5aa8ff'); }
+        else if(it.type==='clock'){ slow=300; setMsg('Waktu melambat!'); arcSfx('es'); addPop(pops,it.x,it.y,'LAMBAT','#3a88e0'); }
+        else { var g=it.type==='gold'; combo+=g?2:1; var add=(g?3:1)*mult(); sc+=add; arcSfx(g?'bintang':'tangkap'); addPop(pops,it.x,it.y,'+'+add,g?'#ffb300':'#ff6b8a'); setScore(sc); setMsg(combo>=5?'Kombo '+combo+' (x'+mult()+')':''); puff(pts,it.x,it.y,g?'#ffd166':'#ff8aa0',6); }
         items.splice(i,1); continue; }
       if(it.y>170){ if(it.type==='fruit'||it.type==='gold'){ addPop(pops,it.x,150,'lolos!','#ff4d4d'); if(hurt('Buah jatuh! -1 nyawa',it.x,150)) over=true; } items.splice(i,1); continue; }
       if(it.fr) c.drawImage(it.fr,Math.round(it.x)-15,Math.round(it.y)-27); else c.drawImage(sp(it.img),Math.round(it.x)-14,Math.round(it.y)-24,28,28);
@@ -6235,10 +6423,10 @@ GFN.catch=function(ok){
 
 /* ---------- 5. Simon Says ---------- */
 GFN.simon=function(ok){
-  var o=aCanvas(), cv=o.cv, c=o.c, cols=['#ff6b8a','#7ec8ff','#ffd166','#7ec85a'], fq=[330,392,262,523], seq=[], pos=0, lock=true, sc=0, lives=3, lit=[0,0,0,0], banner='', rev=false, fast=false, T=0, T0=260, wait=false, quick=0, pops=[];
+  var o=aCanvas(), cv=o.cv, c=o.c, cols=['#ff6b8a','#7ec8ff','#ffd166','#7ec85a'], fq=[392,523,659,784], seq=[], pos=0, lock=true, sc=0, lives=3, lit=[0,0,0,0], banner='', rev=false, fast=false, T=0, T0=260, wait=false, quick=0, pops=[];
   var PX=[18,157], PY=[10,88], PW=125, PHt=70, bg=skyLayer(['#f4efff','#f0f0ff','#ecf2ff','#e8f4ff','#e4f6ff','#e0f8ff'],170);
   setLives(lives,3);
-  function flash(i,ms){ lit[i]=performance.now()+ms; beep(fq[i],Math.max(120,ms),'sine',0.07); }
+  function flash(i,ms){ lit[i]=performance.now()+ms; arcSfx('simon',{f:fq[i]}); }
   function show(){
     lock=true; wait=false; var L=seq.length; rev=(L%4===0); fast=(L%7===0); banner=rev?'BALIK URUTAN!':fast?'CEPAT!':''; setMsg('Perhatikan... (Level '+L+')'); var i=0, gap=Math.max(fast?260:380,(fast?420:650)-L*18);
     function step(){ if(!ok()) return; if(i<seq.length){ flash(seq[i],fast?260:380); i++; setTimeout(step,gap); } else { lock=false; wait=true; pos=0; quick=0; T0=Math.max(120,260-L*6); T=T0; setMsg(rev?'Giliranmu! Ketuk urutan DIBALIK':'Giliranmu!'); } }
@@ -6247,7 +6435,7 @@ GFN.simon=function(ok){
   function next(){ seq.push(rnd(4)); show(); }
   function expected(){ return rev?seq[seq.length-1-pos]:seq[pos]; }
   function miss(msg){
-    lives--; setLives(lives,3); beep(140,300,'sawtooth'); wait=false;
+    lives--; setLives(lives,3); arcSfx('salah'); wait=false;
     if(lives<=0){ lock=true; setMsg('Salah!'); setTimeout(function(){ if(ok()) endGame(sc,sc*3); },400); return; }
     lock=true; setMsg(msg+' -1 nyawa. Lihat lagi urutannya...'); setTimeout(function(){ if(ok()) show(); },1000);
   }
@@ -6321,11 +6509,11 @@ GFN.memory=function(ok){
     setMsg('Level '+(level+1)+' · '+cards+' kartu · '+cf[1]+' detik');
   }
   G.flip=function(i){
-    if(!ok()||over||lock||done[i]||i===first) return; cls(i,'up'); beep(500,50,'sine',0.05);
+    if(!ok()||over||lock||done[i]||i===first) return; cls(i,'up'); arcSfx('flip');
     var cf=LV[Math.min(level,LV.length-1)];
     if(first<0){ first=i; return; }
     if(deck[first]===deck[i]){
-      done[first]=done[i]=true; cls(first,'up done'); cls(i,'up done'); matchedL++; total++; streak++; first=-1; setScore(total); beep(880,130,'triangle');
+      done[first]=done[i]=true; cls(first,'up done'); cls(i,'up done'); matchedL++; total++; streak++; first=-1; setScore(total); arcSfx(deck[i]==='⭐'?'bintang':'cocok');
       if(deck[i]==='⭐'){ addTime(4,cf[1]); setMsg('Kartu bintang! +4 detik'); }
       else if(streak>=2){ addTime(1,cf[1]); setMsg('Kombo! +1 detik'); }
       if(matchedL===need){
@@ -6333,7 +6521,7 @@ GFN.memory=function(ok){
         setTimeout(function(){ if(!ok()||over) return; level++; build(); },1100);
       }
     } else {
-      lock=true; streak=0; var a=first; first=-1; addTime(-1,cf[1]); setMsg('Tidak cocok! -1 detik'); beep(150,150,'sawtooth');
+      lock=true; streak=0; var a=first; first=-1; addTime(-1,cf[1]); setMsg('Tidak cocok! -1 detik'); arcSfx('salah');
       setTimeout(function(){ if(!ok()) return; cls(a,'up shake'); cls(i,'up shake'); },380);
       setTimeout(function(){
         if(!ok()||over) return;
@@ -6356,7 +6544,7 @@ GFN.odd=function(ok){
   var bg=skyLayer(['#fff4fa','#fff0f6','#ffecf2','#ffe8f0','#ffe4ee','#ffe0ec'],170);
   H.innerHTML='<button class="big" id="hintBtn" style="background:#8f7af0;color:#fff">PETUNJUK (0)</button>';
   function hintLabel(){ var b=$('hintBtn'); if(b) b.innerText='PETUNJUK ('+hints+')'; }
-  $('hintBtn').onpointerdown=function(e){ e.preventDefault(); if(!ok()||hints<=0||!accept) return; hints--; hintT=70; hintLabel(); setMsg('Petunjuk dipakai'); };
+  $('hintBtn').onpointerdown=function(e){ e.preventDefault(); if(!ok()||hints<=0||!accept) return; hints--; hintT=70; hintLabel(); arcSfx('petunjuk'); setMsg('Petunjuk dipakai'); };
   function build(){
     n=Math.min(6,2+Math.floor(lv/3)); hue=rnd(360); mode=(lv%3===2)?'shape':'color'; var diff=Math.max(5,22-lv*1.3); oddIdx=rnd(n*n); cols=[];
     var base='hsl('+hue+',70%,62%)', odd='hsl('+hue+',70%,'+(62+diff)+'%)'; baseShape=rnd(3); shapeKind=(baseShape+1+rnd(2))%4;
@@ -6366,11 +6554,11 @@ GFN.odd=function(ok){
   }
   function pick(i){
     if(!ok()||!accept) return; accept=false;
-    if(i===oddIdx){ var fast=T>T0*0.5; sc+=1+(fast?1:0); streak++; lv++; setScore(sc); flash=8; fcol='rgba(120,220,140,0.3)'; beep(520+lv*25,60,'triangle'); addPop(pops,150,20,'+'+(fast?2:1),'#2a9a50');
+    if(i===oddIdx){ var fast=T>T0*0.5; sc+=1+(fast?1:0); streak++; lv++; setScore(sc); flash=8; fcol='rgba(120,220,140,0.3)'; arcSfx('benar',{f:880+Math.min(lv,8)*30}); addPop(pops,150,20,'+'+(fast?2:1),'#2a9a50');
       if(streak%5===0){ hints++; hintLabel(); setMsg('Beruntun '+streak+'! +1 petunjuk'); } build(); }
     else bad('Salah! -1 nyawa');
   }
-  function bad(msg){ lives--; streak=0; setLives(lives,3); setMsg(msg); flash=12; fcol='rgba(255,110,110,0.4)'; beep(150,150,'sawtooth'); if(lives<=0){ accept=false; setTimeout(function(){ if(ok()) endGame(sc,sc*1.0); },350); } else build(); }
+  function bad(msg){ lives--; streak=0; setLives(lives,3); setMsg(msg); flash=12; fcol='rgba(255,110,110,0.4)'; arcSfx('salah'); if(lives<=0){ accept=false; setTimeout(function(){ if(ok()) endGame(sc,sc*1.0); },350); } else build(); }
   cv.onpointerdown=function(e){ var p=aPt(e,cv), cx=Math.floor((p.x-ox)/(tile+4)), cy=Math.floor((p.y-oy)/(tile+4)); if(cx>=0&&cy>=0&&cx<n&&cy<n&&(p.x-ox)%(tile+4)<=tile&&(p.y-oy)%(tile+4)<=tile) pick(cy*n+cx); };
   setLives(lives,3); build();
   function shapeAt(i,kind,x,y,s){
@@ -6477,10 +6665,11 @@ GFN.typing=function(ok){
   function mult(){ return Math.min(3,1+Math.floor(combo/6)); }
   function burst(b){ puff(pts,b.x,b.y,b.col,10,3.6); }
   function popB(i){
-    var b=bl[i]; bl.splice(i,1); burst(b); combo++; var m=mult(), add=1; beep(500+Math.min(combo,12)*40,70,'triangle');
-    if(b.type==='gold'){ add=3; } else if(b.type==='ice'){ frz=180; setMsg('Balon membeku!'); beep(1200,120,'triangle'); add=1; }
+    var b=bl[i]; bl.splice(i,1); burst(b); combo++; var m=mult(), add=1;
+    arcSfx(b.type==='gold'?'emas':b.type==='ice'?'es':b.type==='heart'?'hati':b.type==='bomb'?'bom':'pecah');
+    if(b.type==='gold'){ add=3; } else if(b.type==='ice'){ frz=180; setMsg('Balon membeku!'); add=1; }
     else if(b.type==='heart'){ if(lives<3){ lives++; setLives(lives,3); } setMsg('Nyawa pulih!'); add=1; }
-    else if(b.type==='bomb'){ var n=bl.length; for(var k=0;k<bl.length;k++){ burst(bl[k]); } bl=[]; add=1+n; flash=10; fcol='rgba(255,200,120,0.5)'; setMsg('BOOM! Semua balon meledak'); beep(120,260,'sawtooth',0.08); }
+    else if(b.type==='bomb'){ var n=bl.length; for(var k=0;k<bl.length;k++){ burst(bl[k]); } bl=[]; add=1+n; flash=10; fcol='rgba(255,200,120,0.5)'; setMsg('BOOM! Semua balon meledak'); }
     sc+=add*(b.type==='bomb'?1:m); setScore(sc); addPop(pops,b.x,b.y,'+'+(add*(b.type==='bomb'?1:m)),'#ffffff'); if(combo>=6&&b.type==='normal') setMsg('Kombo '+combo+' (x'+m+')');
   }
   inp.oninput=function(){
@@ -6502,7 +6691,7 @@ GFN.typing=function(ok){
       var it=bl[i]; if(frz<=0) it.y-=it.v*dt; var bxp=it.x+Math.sin(gt*0.04+it.ph)*3, match=typed&&it.w.indexOf(typed)===0;
       if(match){ c.strokeStyle='#ffffff'; c.lineWidth=2; c.beginPath(); c.ellipse(Math.round(bxp),Math.round(it.y),it.img.wd/2+4,24,0,0,6.283); c.stroke(); }
       c.drawImage(it.img.cv,Math.round(bxp-it.img.cv.width/2),Math.round(it.y-it.img.h/2-2));
-      if(it.y<-26){ bl.splice(i,1); if(it.type==='normal'){ lives--; combo=0; beep(160,200,'sawtooth'); setLives(lives,3); if(lives<=0){ endGame(sc,sc*1.0); return false; } } else combo=combo; }
+      if(it.y<-26){ bl.splice(i,1); if(it.type==='normal'){ lives--; combo=0; arcSfx('salah'); setLives(lives,3); if(lives<=0){ endGame(sc,sc*1.0); return false; } } else combo=combo; }
     }
     puffDraw(c,pts,dt); popDraw(c,pops,dt);
     if(frz>0){ c.fillStyle='rgba(150,210,255,0.22)'; c.fillRect(0,0,300,170); c.drawImage(sp('snow'),8,6,18,18); }
@@ -6524,17 +6713,17 @@ GFN.ttt=function(ok){
   function reset(){ b=['','','','','','','','','']; born=[]; busy=false; hl=null; btn.style.visibility='hidden'; setMsg('Ronde '+round+' · kamu jalan duluan'); }
   function endRound(r){
     busy=true; hl=winLine(b);
-    if(r==='O'){ wins++; setScore(wins); beep(880,150,'triangle'); setMsg('Kamu menang ronde ini!'); if(wins%3===0&&lives<3){ lives++; setLives(lives,3); setMsg('Menang 3x! Nyawa bertambah'); } }
-    else if(r==='X'){ lives--; setLives(lives,3); beep(160,250,'sawtooth'); setMsg('AI menang ronde ini... -1 nyawa'); }
-    else { G.draws=(G.draws||0)+1; setMsg('Seri! Ronde berikutnya...'); }
+    if(r==='O'){ wins++; setScore(wins); arcSfx('ronde'); setMsg('Kamu menang ronde ini!'); if(wins%3===0&&lives<3){ lives++; setLives(lives,3); setMsg('Menang 3x! Nyawa bertambah'); } }
+    else if(r==='X'){ lives--; setLives(lives,3); arcSfx('salah'); setMsg('AI menang ronde ini... -1 nyawa'); }
+    else { G.draws=(G.draws||0)+1; arcSfx('seri'); setMsg('Seri! Ronde berikutnya...'); }
     setTimeout(function(){ if(!ok()) return; if(lives<=0){ endGame(wins,wins*4); return; } round++; reset(); },1200);
   }
   function play(i){
-    if(!ok()||!started||busy||b[i]) return; place(i,'O'); beep(520,50,'sine'); var r=res(b); if(r){ endRound(r); return; }
+    if(!ok()||!started||busy||b[i]) return; place(i,'O'); arcSfx('taruhO'); var r=res(b); if(r){ endRound(r); return; }
     busy=true; setMsg('AI berpikir...');
-    setTimeout(function(){ if(!ok()) return; var m=aiMove(); place(m,'X'); busy=false; setMsg(''); var r2=res(b); if(r2) endRound(r2); },450);
+    setTimeout(function(){ if(!ok()) return; var m=aiMove(); place(m,'X'); arcSfx('taruhX'); busy=false; setMsg(''); var r2=res(b); if(r2) endRound(r2); },450);
   }
-  btn.onclick=function(e){ e.preventDefault(); if(!ok()) return; started=true; reset(); };
+  btn.onclick=function(e){ e.preventDefault(); if(!ok()) return; arcSfx('hitung'); started=true; reset(); };
   cv.onpointerdown=function(e){ var p=aPt(e,cv), cx=Math.floor((p.x-BX)/CS), cy=Math.floor((p.y-BY)/CS); if(cx>=0&&cy>=0&&cx<3&&cy<3) play(cy*3+cx); };
   setLives(lives,3); setScore(0); setMsg('Tekan MULAI untuk bermain!');
   function mark(i,who,scale){
