@@ -5616,7 +5616,7 @@ window.navMark=function(el){ var all=document.querySelectorAll('.nb'), i; for(i=
    Semua game digambar di satu kanvas 300x170 (tanpa emoji, tanpa DOM yang berat) memakai sprite piksel yang di-cache,
    loop berbasis dt, dan teks yang di-cache. Setiap game mencatat riwayat permainan (rekor, daftar, grafik). */
 var GINFO=[
-  {id:'flappy',name:'Pet Terbang',desc:'Perisai, jam & pipa bergerak',how:'Tap LOMPAT agar hewanmu lolos celah pipa. Ambil bintang (+2), perisai (kebal 1x) dan jam (waktu melambat). Setelah skor 10, pipa mulai bergerak.'},
+  {id:'flappy',name:'Pet Terbang',desc:'Perisai & pipa bergerak',how:'Tap LOMPAT agar hewanmu lolos celah pipa. Awalnya pelan dan celahnya lebar. Ambil bintang (+2) dan perisai (kebal 1x). Setelah skor 25, pipa mulai bergerak pelan.'},
   {id:'whack',name:'Pukul Tikus',desc:'Helm, es, hati & kombo',how:'Tap tikus (+1), tikus emas (+3), tikus berhelm perlu 2 pukulan. Jangan tap bom! Es membekukan waktu, hati memulihkan nyawa. Kombo menaikkan pengali.'},
   {id:'color',name:'Tap Warna',desc:'Berpacu dengan waktu',how:'Tap tombol sesuai WARNA TULISAN. Tiap 6 soal aturan berbalik: tap ARTI katanya! Jawab cepat untuk bonus, jangan sampai waktu habis.'},
   {id:'catch',name:'Tangkap Buah',desc:'Magnet, perisai & kombo',how:'Pilih 1 dari 4 jalur (tap layar / tombol panah / 1-4). Buah +1, bintang +3, hindari bom dan buah busuk. Magnet menarik buah, perisai menahan 1 bahaya, jam memperlambat.'},
@@ -5630,7 +5630,18 @@ var GINFO=[
 var AW=300, AH=170, G={id:null,token:0,over:true,timers:[],raf:0,score:0}, H=null, GFN={};
 var ARC_SOFT=400;   /* hadiah koin arcade penuh sampai 400/hari, selebihnya 30% */
 var WINAT={flappy:5,whack:8,color:8,catch:15,simon:4,memory:5,odd:6,typing:6,ttt:1,balok:500};
-var COINRATE={flappy:2,whack:0.9,color:0.55,catch:0.5,simon:3,memory:0.9,odd:1,typing:1,ttt:4,balok:0.03};   /* koin penuh per skor bila game selesai, sama seperti endGame tiap game */
+/* Koin Arcade melandai per game sesuai tier kesulitan: [koin/poin awal, ambang melandai].
+   Poin sampai ambang dibayar penuh; rentang berikutnya (2x ambang) 60%, lalu (4x ambang) 35%,
+   selebihnya 20% — tetap bertambah tanpa mentok 30, jadi main lama dihargai sepadan.
+   Pukul Tikus ambangnya sendiri lebih lebar (30) karena skornya cepat melambung oleh kombo.
+   Tic-Tac-Toe dihitung per kemenangan ronde; seri +1 koin (lihat arcadeCoins). */
+var COINCFG={flappy:[2.5,10],whack:[1,30],color:[0.6,20],catch:[0.6,25],simon:[4,6],memory:[1.2,15],odd:[1.1,15],typing:[1.2,15],ttt:[8,3],balok:[0.04,500]};
+function arcadeCoins(id,score){
+  var cfg=COINCFG[id]||[1,20], rate=cfg[0], th=cfg[1], sc=Math.max(0,score||0), coins=0, bands=[[th,1],[th*2,0.6],[th*4,0.35],[Infinity,0.2]], prev=0, i;
+  for(i=0;i<bands.length&&sc>prev;i++){ var take=Math.min(sc,bands[i][0])-prev; if(take>0) coins+=take*rate*bands[i][1]; prev=bands[i][0]; }
+  if(id==='ttt') coins+=(G.draws||0)*1;   /* seri 1 koin, tidak bisa difarming */
+  return Math.floor(coins);
+}
 function rnd(n){ return Math.floor(Math.random()*n); }
 function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=rnd(i+1), t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
 function ginfo(id){ for(var i=0;i<GINFO.length;i++) if(GINFO[i].id===id) return GINFO[i]; return null; }
@@ -5834,15 +5845,19 @@ window.closeGame=function(){ if(quitGame()) return; stopGame(); ARC.mode='car'; 
 function quitGame(){
   if(ARC.mode!=='play'||G.over||!G.id) return false;
   var sc=Math.max(0,G.score||0);
-  endGame(sc,G.id==='balok'?Math.floor((G.lines||0)*3/2):Math.floor(sc*(COINRATE[G.id]||1)*0.5),true);
+  endGame(sc,Math.floor(arcadeCoins(G.id,sc)*0.5),true);
   return true;
 }
-function endGame(score,coins,quit){
+function endGame(score,coins,quit,coinScore){
   if(G.over) return; G.over=true; G.token++;
   if(window.__kbCleanup){ window.__kbCleanup(); var ti=$('typeIn'); if(ti&&ti.blur) ti.blur(); }
   for(var i=0;i<G.timers.length;i++) clearInterval(G.timers[i]); G.timers=[];
   cancelAnimationFrame(G.raf); document.onkeydown=null;
-  coins=Math.max(0,Math.min(30,Math.round(coins))); if(persOf()==='aktif') coins=Math.min(30,Math.round(coins*1.1));
+  /* Koin selalu dari skema melandai arcadeCoins (coinScore bila skor koin beda dari skor tampil,
+     mis. Memory + bonus); parameter coins lama hanya dipakai untuk keluar lebih dulu (setengah).
+     Tidak ada lagi mentok 30; batas harian lunak ARC_SOFT di bawah tetap menjaga ekonomi. */
+  if(!quit) coins=arcadeCoins(G.id,(coinScore!=null?coinScore:score));
+  coins=Math.max(0,Math.round(coins)); if(persOf()==='aktif') coins=Math.round(coins*1.1);
   var arc=(s.arc&&s.arc.d===todayStr())?s.arc:(s.arc={d:todayStr(),c:0,w:0}), capped=false;
   if(coins>0){ if(arc.c>=ARC_SOFT){ coins=Math.max(1,Math.round(coins*0.3)); capped=true; } else if(arc.c+coins>ARC_SOFT){ var fp=ARC_SOFT-arc.c; coins=fp+Math.max(1,Math.round((coins-fp)*0.3)); capped=true; } }
   arc.c+=coins;
@@ -5864,7 +5879,7 @@ function endGame(score,coins,quit){
 window.startMini=function(id){
   if(!s) return;
   if(s.energy<4){ var _em=s.name+' terlalu capek untuk main. Biarkan tidur dulu.'; $('arcadeMsg').innerText=_em; var _gr=$('gameResult'); if(_gr&&_gr.style.display!=='none') _gr.innerHTML='<div class="rkScore">Energi kurang</div><div>'+_em+'</div>'; return; }
-  $('arcadeMsg').innerText=''; stopGame(); G.over=false; G.score=0; G.lines=0; G.id=id; var tk=G.token, info=ginfo(id), k, idx=0;
+  $('arcadeMsg').innerText=''; stopGame(); G.over=false; G.score=0; G.lines=0; G.draws=0; G.id=id; var tk=G.token, info=ginfo(id), k, idx=0;
   for(k=0;k<GINFO.length;k++) if(GINFO[k].id===id) idx=k;
   ARC.sel=idx; ARC.mode='play'; document.body.classList.add('arcplay'); ARC.tab='info'; arcTab('info'); arcShow('play'); H=$('gameHTML');
   $('gameTitle').innerHTML=gameIcon(id,28)+' '+info.name; $('gameHow').innerText=info.how;
@@ -6025,7 +6040,7 @@ function flapLayers(){
   return FLAP;
 }
 GFN.flappy=function(ok){
-  var o=aCanvas(), cv=o.cv, c=o.c, L=flapLayers(), prevPh=0, y=85, vy=0, pipes=[], sc=0, t=70, started=false, gx=0, pts=[], pops=[], shield=0, slow=0, ph=0, phShow=0, flash=0, tt=0, lastSc=-1;
+  var o=aCanvas(), cv=o.cv, c=o.c, L=flapLayers(), prevPh=0, y=85, vy=0, pipes=[], sc=0, t=70, started=false, gx=0, pts=[], pops=[], shield=0, ph=0, phShow=0, flash=0, tt=0, lastSc=-1;
   var stg=getStage(), HD=STG[stg].head, hX=HD[0], hY=HD[1]+8, hRx=HD[2], hRy=HD[3];
   function headOf(spr){ var sx=Math.max(0,Math.floor(hX-hRx-6)), sy=Math.max(0,Math.floor(hY-hRy-17)), sw=Math.min(48-sx,Math.ceil(hRx*2+12)), sh=Math.min(56-sy,Math.ceil(hRy*2+20)); var cv2=document.createElement('canvas'); cv2.width=sw; cv2.height=sh; var x2=cv2.getContext('2d'); x2.imageSmoothingEnabled=false; x2.drawImage(spr,sx,sy,sw,sh,0,0,sw,sh); return {cv:cv2,ox:hX-sx,oy:hY-sy}; }
   var P0=headOf(getSprite(s.species,stg,{eyes:'open',mouth:'smile',arms:0,look:1,acc:eqArt(),tf:0,stage:stg,form:careFormNow(stg)})), P1=headOf(getSprite(s.species,stg,{eyes:'happy',mouth:'smile',arms:1,look:1,acc:eqArt(),tf:0,stage:stg,form:careFormNow(stg)})), HK=1.35;
@@ -6035,13 +6050,15 @@ GFN.flappy=function(ok){
   cv.onpointerdown=function(e){ e.preventDefault(); jump(); };
   document.onkeydown=function(e){ if(e.code==='Space'){ e.preventDefault(); jump(); } };
   loopRun(ok,function(dt,now){
-    var spd=(1.7+Math.min(1,sc*0.03))*(slow>0?0.62:1), dead=false, i;
-    tt+=dt; if(flash>0) flash-=dt; if(slow>0) slow-=dt;
+    /* Ramp landai: awal pelan, celah lebar, pipa diam. Skor 0-10 belajar, 11-25 naik pelan,
+       pipa bergerak mulai skor 25, benar-benar sulit sesudah 50. */
+    var spd=1.35+Math.min(1.35,sc*0.022), dead=false, i;
+    tt+=dt; if(flash>0) flash-=dt;
     if(started){
-      vy+=0.27*dt*(slow>0?0.8:1); y+=vy*dt*(slow>0?0.85:1); t+=dt; gx+=spd*dt;
-      if(t>=Math.max(64,84-sc)){ t=0; var gap=Math.max(54,68-sc*0.5), top0=20+Math.random()*(150-gap-40), it=null, r=Math.random();
-        if(r<0.45) it='star'; else if(r<0.55&&!shield) it='shield'; else if(r<0.65&&slow<=0) it='clock';
-        pipes.push({x:300,base:top0,top:top0,gap:gap,pass:false,item:it,got:false,osc:sc>=10?Math.min(18,6+(sc-10)*0.4)*(Math.random()<0.7?1:0):0,ph:Math.random()*6,safe:false}); }
+      vy+=0.27*dt; y+=vy*dt; t+=dt; gx+=spd*dt;
+      if(t>=96-Math.min(28,sc*0.55)){ t=0; var gap=76-Math.min(22,sc*0.42), top0=20+Math.random()*(150-gap-40), it=null, r=Math.random();
+        if(r<0.45) it='star'; else if(r<0.57&&!shield) it='shield';
+        pipes.push({x:300,base:top0,top:top0,gap:gap,pass:false,item:it,got:false,osc:sc>=25?Math.min(14,3+(sc-25)*0.35)*(Math.random()<0.65?1:0):0,ph:Math.random()*6,safe:false}); }
       for(i=0;i<pipes.length;i++){ var pp=pipes[i]; pp.x-=spd*dt; if(pp.osc){ pp.ph+=0.045*dt; pp.top=Math.max(14,Math.min(150-pp.gap-14,pp.base+Math.sin(pp.ph)*pp.osc)); } }
       if(pipes.length&&pipes[0].x<-34) pipes.shift();
     } else y=85+Math.sin(now/200)*5;
@@ -6057,9 +6074,9 @@ GFN.flappy=function(ok){
       c.drawImage(L.body,0,0,28,p.top,Math.round(p.x),0,28,p.top); c.drawImage(L.body,0,0,28,bh,Math.round(p.x),bt,28,bh);
       c.drawImage(L.cap,Math.round(p.x)-3,Math.round(p.top)-9); c.drawImage(L.cap,Math.round(p.x)-3,Math.round(bt));
       if(p.item&&!p.got){ var sy2=p.top+p.gap/2+Math.sin(gx*0.1)*3, px2=p.x+14;
-        c.drawImage(sp(p.item==='star'?'star':p.item==='shield'?'shield':'clock'),Math.round(px2)-11,Math.round(sy2)-11,22,22);
+        c.drawImage(sp(p.item==='star'?'star':'shield'),Math.round(px2)-11,Math.round(sy2)-11,22,22);
         if(Math.abs(px2-56)<15&&Math.abs(sy2-y)<15){ p.got=true; beep(1000,90,'triangle'); puff(pts,px2,sy2,'#ffd166',8);
-          if(p.item==='star'){ sc+=2; setScore(sc); addPop(pops,px2,sy2,'+2','#ffb300'); } else if(p.item==='shield'){ shield=1; addPop(pops,px2,sy2,'PERISAI','#5aa8ff'); } else { slow=300; addPop(pops,px2,sy2,'LAMBAT','#3a88e0'); } } }
+          if(p.item==='star'){ sc+=2; setScore(sc); addPop(pops,px2,sy2,'+2','#ffb300'); } else if(p.item==='shield'){ shield=1; addPop(pops,px2,sy2,'PERISAI','#5aa8ff'); } } }
       if(!p.safe&&p.x-3<66&&p.x+31>46&&(y-7<p.top||y+7>bt)){ if(shield){ shield=0; p.safe=true; flash=14; beep(300,120,'square',0.05); puff(pts,56,y,'#7ec8ff',12); } else dead=true; }
       if(!p.pass&&p.x+31<46){ p.pass=true; sc++; setScore(sc); beep(660,50,'sine'); puff(pts,50,y,'#ffffff',4); }
     }
@@ -6071,8 +6088,7 @@ GFN.flappy=function(ok){
     if(shield){ c.strokeStyle='rgba(120,200,255,'+(0.55+0.25*Math.sin(tt*0.2))+')'; c.lineWidth=2; c.beginPath(); c.arc(56,y,15,0,6.283); c.stroke(); }
     if(flash>0){ c.fillStyle='rgba(255,255,255,'+(flash/28)+')'; c.fillRect(0,0,300,170); }
     drawTxt(c,String(sc),26,'#ffffff',150,22);
-    if(slow>0){ c.drawImage(sp('clock'),6,6,16,16); rect(c,'rgba(0,0,0,0.25)',6,24,16,3); rect(c,'#7ec8ff',6,24,16*slow/300,3); }
-    if(shield) c.drawImage(sp('shield'),slow>0?26:6,6,16,16);
+    if(shield) c.drawImage(sp('shield'),6,6,16,16);
     if(!started) drawTxt(c,'Tap untuk mulai!',14,'#4a3a4a',150,85);
   });
 };
@@ -6089,9 +6105,9 @@ GFN.whack=function(ok){
   function mult(){ return Math.min(3,1+Math.floor(combo/6)); }
   cv.onpointerdown=function(e){
     if(!ok()||lives<=0) return; var p=aPt(e,cv), col=p.x<100?0:p.x<200?1:2, row=p.y<79?0:p.y<125?1:2, h=st[row*3+col];
-    if(!h.type||h.up<0.35||h.hit>0) return; var ty=h.type;
+    if(!h.type||h.up<0.35||h.hit>0||h.hp<=0) return; var ty=h.type;
     if(ty==='helm'&&h.hp>1){ h.hp--; h.hit=6; beep(300,70,'square',0.06); puff(pts,h.x,h.y-20,'#c8ccdc',6); return; }
-    h.hit=10; puff(pts,h.x,h.y-18,ty==='bomb'?'#ff6b6b':'#ffd166',9);
+    h.hit=10; if(ty==='helm') h.hp=0; puff(pts,h.x,h.y-18,ty==='bomb'?'#ff6b6b':'#ffd166',9);
     if(ty==='bomb'){ lose('Kena bom! -1 nyawa'); h.type='bomb'; addPop(pops,h.x,h.y-30,'-1','#ff4d4d'); return; }
     if(ty==='snow'){ frz=180; setMsg('Waktu membeku!'); beep(1200,120,'triangle'); addPop(pops,h.x,h.y-30,'BEKU','#3a88e0'); return; }
     if(ty==='heart'){ if(lives<3){ lives++; setLives(lives,3); } sc++; setScore(sc); setMsg('Nyawa pulih!'); beep(900,140,'triangle'); addPop(pops,h.x,h.y-30,'+1 NYAWA','#ff5a7a'); return; }
@@ -6101,7 +6117,7 @@ GFN.whack=function(ok){
   loopRun(ok,function(dt){
     el+=dt/60; var lvl=Math.floor(sc/6), i, active=0;
     if(frz>0) frz-=dt; if(shake>0) shake-=dt;
-    for(i=0;i<9;i++){ var h=st[i]; if(h.hit>0){ h.hit-=dt; if(h.hit<=0&&h.type!=='helm'){ h.type=null; h.life=0; } else if(h.hit<=0){ h.hit=0; } }
+    for(i=0;i<9;i++){ var h=st[i]; if(h.hit>0){ h.hit-=dt; if(h.hit<=0&&(h.type!=='helm'||h.hp<=0)){ h.type=null; h.life=0; h.hp=1; } else if(h.hit<=0){ h.hit=0; } }
       if(h.type&&h.hit<=0){ active++;
         if(h.out){ h.up=Math.max(0,h.up-0.2*dt); if(h.up<=0){ var miss=(h.type==='mole'||h.type==='gold'||h.type==='helm'); h.type=null; h.out=false; if(miss&&lives>0) lose('Tikus kabur! -1 nyawa'); } }
         else { h.up=Math.min(1,h.up+0.2*dt); if(frz<=0) h.life-=dt; if(h.life<=0) h.out=true; } }
@@ -6114,7 +6130,7 @@ GFN.whack=function(ok){
     c.drawImage(bg,0,0);
     for(i=0;i<9;i++){ var q=st[i]; if(!q.type&&q.up<=0.02) continue;
       var u=1-(1-q.up)*(1-q.up); c.save(); c.beginPath(); c.rect(q.x-30,q.y-52,60,52+4); c.clip();
-      var img=sp(q.type==='bomb'?'bomb':q.type==='snow'?'snow':q.type==='heart'?'heart':(q.hit>0&&q.type!=='helm'?'molehit':q.type||'mole')), sz=(q.type==='bomb'||q.type==='snow'||q.type==='heart')?30:46;
+      var img=sp(q.type==='bomb'?'bomb':q.type==='snow'?'snow':q.type==='heart'?'heart':((q.hit>0&&(q.type!=='helm'||q.hp<=0))?'molehit':q.type||'mole')), sz=(q.type==='bomb'||q.type==='snow'||q.type==='heart')?30:46;
       c.drawImage(img,Math.round(q.x-sz/2),Math.round(q.y-sz*0.35-(sz*0.95)*u+sz*0.3),sz,sz); c.restore(); }
     for(i=0;i<9;i++){ var q2=st[i]; if(q2.type==='helm'&&q2.hp===1&&q2.up>0.5){ /* helm retak ditandai redup */ } }
     puffDraw(c,pts,dt); popDraw(c,pops,dt);
@@ -6275,7 +6291,7 @@ GFN.memory=function(ok){
   }
   function finish(){
     if(over) return; over=true; lock=true; if(tm) tm.paused=true;
-    setMsg('Waktu habis!'); endGame(total,(total+bonus)*0.9);
+    setMsg('Waktu habis!'); endGame(total,0,false,total+bonus);
   }
   function build(){
     var cf=LV[Math.min(level,LV.length-1)], cards=cf[0], cols=cf[2], rows=cards/cols;
@@ -6457,10 +6473,14 @@ GFN.typing=function(ok){
     for(var i=0;i<bl.length;i++) if(bl[i].w===typed){ popB(i); inp.value=''; typed=''; return; }
   };
   loopRun(ok,function(dt){
-    gt+=dt; if(frz>0) frz-=dt; if(flash>0) flash-=dt; var lvl=Math.floor(sc/8), i;
-    if(frz<=0){ spawn+=dt; if(spawn>=Math.max(46,100-sc*2.5)){ spawn=0;
-      var list=lvl>=4?W1.concat(W2,W3):lvl>=2?W1.concat(W2):W1, w=list[rnd(list.length)], r=Math.random(), ty=r<0.06?'gold':r<0.11?'ice':r<0.16?'bomb':(r<0.20&&lives<3)?'heart':'normal', col=ty==='gold'?'#ffd166':ty==='ice'?'#9fe0ff':ty==='bomb'?'#4a4a5a':ty==='heart'?'#ff7a9a':cols[rnd(6)];
-      var im=balloonImg(w,col,ty); bl.push({w:w,x:im.wd/2+8+Math.random()*(284-im.wd),y:190,img:im,type:ty,col:col,ph:Math.random()*6,v:(0.5+Math.min(0.55,sc*0.014))*(ty==='gold'?1.35:1)}); } }
+    /* Ramp landai: awal balon pelan, kata pendek, tanpa balon khusus. Kata sedang mulai
+       skor 18, kata panjang 42; emas 6, es 12, bom 20 — sulit datang bertahap. */
+    gt+=dt; if(frz>0) frz-=dt; if(flash>0) flash-=dt; var i;
+    if(frz<=0){ spawn+=dt; if(spawn>=Math.max(58,118-sc*1.6)){ spawn=0;
+      var list=sc>=42?W1.concat(W2,W3):sc>=18?W1.concat(W2):W1, w=list[rnd(list.length)], r=Math.random(),
+        ty=(sc>=6&&r<0.06)?'gold':(sc>=12&&r<0.11)?'ice':(sc>=20&&r<0.16)?'bomb':(r<0.20&&lives<3)?'heart':'normal',
+        col=ty==='gold'?'#ffd166':ty==='ice'?'#9fe0ff':ty==='bomb'?'#4a4a5a':ty==='heart'?'#ff7a9a':cols[rnd(6)];
+      var im=balloonImg(w,col,ty); bl.push({w:w,x:im.wd/2+8+Math.random()*(284-im.wd),y:190,img:im,type:ty,col:col,ph:Math.random()*6,v:(0.38+Math.min(0.5,sc*0.008))*(ty==='gold'?1.3:1)}); } }
     c.drawImage(bg,0,0);
     c.fillStyle='rgba(255,255,255,0.8)'; for(i=0;i<3;i++){ var cx0=((i*130-gt*0.2)%360+360)%360-40; c.fillRect(Math.round(cx0)+4,20+i*40,34,8); c.fillRect(Math.round(cx0),26+i*40,44,6); }
     for(i=bl.length-1;i>=0;i--){
@@ -6491,7 +6511,7 @@ GFN.ttt=function(ok){
     busy=true; hl=winLine(b);
     if(r==='O'){ wins++; setScore(wins); beep(880,150,'triangle'); setMsg('Kamu menang ronde ini!'); if(wins%3===0&&lives<3){ lives++; setLives(lives,3); setMsg('Menang 3x! Nyawa bertambah'); } }
     else if(r==='X'){ lives--; setLives(lives,3); beep(160,250,'sawtooth'); setMsg('AI menang ronde ini... -1 nyawa'); }
-    else setMsg('Seri! Ronde berikutnya...');
+    else { G.draws=(G.draws||0)+1; setMsg('Seri! Ronde berikutnya...'); }
     setTimeout(function(){ if(!ok()) return; if(lives<=0){ endGame(wins,wins*4); return; } round++; reset(); },1200);
   }
   function play(i){
