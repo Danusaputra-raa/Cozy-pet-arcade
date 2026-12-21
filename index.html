@@ -539,14 +539,21 @@ body.arcmode .nav .nb:not(.mid){opacity:.38; pointer-events:none;}
 .arcStage{display:none; position:absolute; inset:0; z-index:8; line-height:normal; background:linear-gradient(180deg,#2a1a4a,#52307a);}
 body.arcmode .arcStage{display:block;}
 body.arcplay .hdr .hbtn{pointer-events:none; opacity:.55;}
-.arcX{position:absolute; top:6px; right:6px; z-index:5; width:28px; height:28px; padding:0; margin:0; border-radius:50%; background:#ff6b8a; border:2px solid #fff; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,.3);}
+/* Layar mini game full (arahan Zein): strip tulisan/log cokelat di bawah
+   layar hilang selama Arcade dan ruangnya (34px) diberikan ke panggung,
+   jadi kotak permainan memenuhi seluruh kotak layar. Tombol X dihapus;
+   keluar lewat tombol Game tengah / KEMBALI KE MENU. */
+.screen{container-type:inline-size;}
+body.arcmode .screen .log{display:none;}
+body.arcmode .scene{height:calc(62.5cqw + 34px);}
+body.arcmode canvas#cv{height:100%;}
 .arcCar{display:flex; gap:10px; height:100%; align-items:center; overflow-x:auto; scroll-snap-type:x mandatory; padding:0 calc(50% - 68px); scrollbar-width:none; -webkit-overflow-scrolling:touch;}
 .arcCar::-webkit-scrollbar{display:none;}
 .arcCard{flex:0 0 136px; scroll-snap-align:center; text-align:center; background:#fff8ee; border-radius:18px; padding:8px 6px 7px; border:3px solid #fff; transform:scale(.8); opacity:.65; transition:transform .18s,opacity .18s; cursor:pointer;}
 .arcCard.sel{transform:scale(1); opacity:1; border-color:#ffd166; box-shadow:0 0 0 2px rgba(255,209,102,.5),0 6px 12px rgba(0,0,0,.3);}
 .arcCard .ic{display:flex; justify-content:center; margin-bottom:2px;} .arcCard b{display:block; font-size:13px; color:var(--ink);} .arcCard small{display:block; font-size:9.5px; color:var(--ink3); line-height:1.25;} .arcCard .grec{color:#8f7af0; margin-top:2px;}
 .arcPlay{display:none; position:absolute; inset:0; align-items:center; justify-content:center;}
-.arcPlay #gameCanvas{width:100%; height:auto; display:block; image-rendering:pixelated; image-rendering:crisp-edges;}
+.arcPlay #gameCanvas{width:100%; height:100%; display:block; image-rendering:pixelated; image-rendering:crisp-edges; margin-bottom:0; border-radius:0;}
 .arcInfo{display:none;} .arcHead{display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:6px;}
 .arcTabs{display:flex; gap:6px; margin:2px 0 8px;} .arcTabs button{flex:1; padding:6px 0; font-size:12px; border-radius:12px; background:#fff; border:2px solid var(--line);} .arcTabs button.on{background:#f6d675; border-color:#e8b840;}
 #arcPaneInfo #gameTitle{display:flex; align-items:center; gap:8px; font-weight:bold; font-size:15px; color:#6a4a5a; margin-bottom:4px;}
@@ -599,7 +606,7 @@ body.kb-open #arcBack{display:none!important;}
    kontrol bawah (#gameHTML). Ukuran panggung sama persis seperti
    mini game biasanya, tidak dipertinggi khusus; kisi kartu
    menyesuaikan diri di dalam panggung itu. ===== */
-.memStage{position:absolute; inset:0; display:flex; padding:8px 42px 8px 12px;}
+.memStage{position:absolute; inset:0; display:flex; padding:8px 12px;}
 .memStage .memGrid{flex:1; height:100%; grid-auto-rows:1fr;
   width:min(100%,calc(var(--cols,4)*88px)); margin:auto;}
 .memStage .fc{height:100%; aspect-ratio:auto; min-height:0; touch-action:manipulation;
@@ -609,7 +616,7 @@ body.kb-open #arcBack{display:none!important;}
    Saat game berakhir, #gameResult tampil menutup/mengganti layar
    permainan di dalam panggung .arcPlay (bukan lagi di panel info
    bawah), rapi di dalam kotaknya dan tidak mengganggu full screen.
-   Tombol X panggung tetap terlihat di pojok kanan atas. */
+   Tanpa strip log dan tanpa tombol X: kotak hasil memenuhi panggung. */
 #arcPlay #gameResult{position:absolute; inset:6px; z-index:4; margin:0;
   padding:8px 14px; flex-direction:column; justify-content:flex-start;
   overflow-y:auto; line-height:1.4; font-size:12.5px;
@@ -624,8 +631,7 @@ body.result-mode #typeBar{visibility:hidden;}
    mengenai MAIN LAGI / LIHAT RIWAYAT / kembali / X yang baru muncul
    di bawah jari. Kotak hasil tetap tampil sampai pemain sengaja
    menekan tombolnya setelah tenggang lewat. */
-body.result-guard #gameResult, body.result-guard #arcBack,
-body.result-guard .arcX{pointer-events:none;}
+body.result-guard #gameResult, body.result-guard #arcBack{pointer-events:none;}
 
 
 /* ===== Tutorial buku harian ===== */
@@ -723,7 +729,7 @@ body.result-guard .arcX{pointer-events:none;}
 <g fill="#ffd166" stroke="#e0a030" stroke-width=".6"><path d="M22 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M238 16 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M88 8 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z"/><path d="M174 10 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z"/></g></svg></div>
       <button class="hbtn" onclick="openSettings()" title="Pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#6b4a36" stroke-width="3.4" stroke-dasharray="3.6 3.6"/><circle cx="12" cy="12" r="6.4" fill="#6b4a36"/><circle cx="12" cy="12" r="2.6" fill="#fff4e0"/></svg></button>
     </div>
-    <div class="screen"><div class="scene"><canvas id="cv" width="200" height="125"></canvas><div class="bubble" id="bubble"></div><div class="clockcap"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="#fff"/><rect x="1.5" y="2.5" width="13" height="4" rx="2" fill="#ff7a6a"/><rect x="4.2" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><rect x="10" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><g fill="#8a6a5a"><rect x="3.6" y="8" width="2" height="2"/><rect x="7" y="8" width="2" height="2"/><rect x="10.4" y="8" width="2" height="2"/><rect x="3.6" y="11" width="2" height="2"/><rect x="7" y="11" width="2" height="2"/></g></svg><span id="clkDay">Hari 1</span><i class="csep"></i><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#fff"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="#8a6a5a" stroke-width="1.4"/><path d="M8 4.2 V8 L10.6 9.6" stroke="#8a6a5a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="clkTime">08:00</span><span id="clkIc">☀️</span></div><div class="arcStage" id="arcStage"><button class="arcX" onclick="closeArcade()" aria-label="Tutup"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M6 6 L18 18 M18 6 L6 18" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" fill="none"/></svg></button><div class="arcCar" id="arcCar"></div><div class="arcPlay" id="arcPlay"><canvas id="gameCanvas" width="300" height="170"></canvas><div id="gameResult" class="result" style="display:none"></div></div></div></div><div class="log" id="log">Halo!</div></div>
+    <div class="screen"><div class="scene"><canvas id="cv" width="200" height="125"></canvas><div class="bubble" id="bubble"></div><div class="clockcap"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="#fff"/><rect x="1.5" y="2.5" width="13" height="4" rx="2" fill="#ff7a6a"/><rect x="4.2" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><rect x="10" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><g fill="#8a6a5a"><rect x="3.6" y="8" width="2" height="2"/><rect x="7" y="8" width="2" height="2"/><rect x="10.4" y="8" width="2" height="2"/><rect x="3.6" y="11" width="2" height="2"/><rect x="7" y="11" width="2" height="2"/></g></svg><span id="clkDay">Hari 1</span><i class="csep"></i><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#fff"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="#8a6a5a" stroke-width="1.4"/><path d="M8 4.2 V8 L10.6 9.6" stroke="#8a6a5a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="clkTime">08:00</span><span id="clkIc">☀️</span></div><div class="arcStage" id="arcStage"><div class="arcCar" id="arcCar"></div><div class="arcPlay" id="arcPlay"><canvas id="gameCanvas" width="300" height="170"></canvas><div id="gameResult" class="result" style="display:none"></div></div></div></div><div class="log" id="log">Halo!</div></div>
     <div class="spanel arcInfo" id="arcInfo" style="display:none"><div class="sptab">ARCADE</div>
       <div class="arcHead"><span class="pill"><i id="icCoin"></i><b id="arcadeCoin">0</b></span><span class="pill"><i id="icBolt"></i><b id="arcadeEnergy">0</b></span><span class="pill" id="sndBtn" onclick="toggleSnd()" style="cursor:pointer"></span><span class="pill" id="gameScore" style="display:none">Skor: 0</span><span class="pill" id="gameTime" style="display:none"></span></div>
       <div class="arcTabs" id="arcTabs"><button class="on" onclick="arcTab('info')">Keterangan</button><button onclick="arcTab('rec')">Riwayat</button></div>
@@ -5841,7 +5847,7 @@ window.closeGame=function(){ if(quitGame()) return; stopGame(); ARC.mode='car'; 
    setengah XP bila target menang tercapai, +6 Senang, energi tetap -2.
    Menyelesaikan game selalu lebih menguntungkan, jadi tidak bisa difarming;
    skor 0 berarti tidak dapat apa-apa. Kotak hasil tampil dulu di layar
-   utama atas, pemain menekan kembali/X sekali lagi untuk benar-benar keluar. */
+   utama atas, pemain menekan kembali/Game sekali lagi untuk benar-benar keluar. */
 function quitGame(){
   if(ARC.mode!=='play'||G.over||!G.id) return false;
   var sc=Math.max(0,G.score||0);
