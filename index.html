@@ -3915,7 +3915,7 @@ function drawMain(now){
      layar, menggantikan cap 24ms lama yang judder tidak rata */
   if(PERF.level>0){ PERF.skip^=1; if(PERF.skip){ perfNote(now,0); return; } }
   var dt=lastT?Math.min(3,(now-lastT)/16.667):1; lastT=now; fr+=dt; if(s.realtime&&now-lastClock>2000){ lastClock=now; syncClock(); }
-  if(arcadeOpen()||kOpen){ stepWeather(dt); PERF.draws++; perfNote(now,performance.now()-_work0); return; }
+  if(arcadeOpen()||kOpen){ if(arcadeOpen()&&typeof arcBgmTick==='function') arcBgmTick(); stepWeather(dt); PERF.draws++; perfNote(now,performance.now()-_work0); return; }
   /* v41: panel/Festival terbuka -> dunia utama di belakangnya
      tidak digambar dan tidak disimulasikan. Panel menutupi layar
      (overlay gelap/lorong/kios), jadi gambar di belakangnya
@@ -4807,21 +4807,29 @@ function lofiBerhenti(segera) {
    Chiptune lembut 112 BPM, loop 17,1 detik mulus, menggantikan
    "Arcade Seru" 152 BPM yang rapat. Sintesis Web Audio murni
    memakai AC/noiseBuf game, tanpa aset MP3; data nada sama persis
-   dengan contoh dengar A. Scheduler lookahead timer 100 ms
-   menjadwalkan 1,25 detik ke depan, tanpa loop frame, jadi ringan
-   di HP lemah. Volume master 0,30 mengikuti saklar Musik (BGM.on);
+   dengan contoh dengar A. Scheduler lookahead timer 100 ms +
+   dorongan rAF menjadwalkan 4 detik ke depan supaya macet/throttle
+   timer di HP tidak membuat jeda senyap. Volume master 0,36
+   mengikuti saklar Musik (BGM.on);
    arcBgmDuck() mengecilkan sesaat saat efek penting. Musik acara
    Ramadhan/Lebaran dan lofi memancing tetap prioritas (bgmWatch). */
 var ARC_BGM_SONG = {"nama":"Permen Piksel","bpm":112,"bars":8,"events":[[0,"chip",72,1,0.5,0.05],[0.0,"arp",72,0.4,0.16,-0.25],[0,"tbass",48,0.45,0.55,0],[0,"kick",null,0.2,0.5,0],[0.0,"hat",null,0.05,0.08,0.2],[0.5,"arp",76,0.4,0.16,0.0],[0.5,"hat",null,0.05,0.16,0.2],[1,"chip",76,0.5,0.5,0.05],[1.0,"arp",79,0.4,0.16,0.25],[1,"tbass",55,0.45,0.55,0],[1,"clap",null,0.18,0.28,0.1],[1.0,"hat",null,0.05,0.08,0.2],[1.5,"chip",79,0.5,0.5,0.05],[1.5,"arp",72,0.4,0.16,-0.25],[1.5,"hat",null,0.05,0.16,0.2],[2,"chip",76,1,0.5,0.05],[2.0,"arp",76,0.4,0.16,0.0],[2,"tbass",48,0.45,0.55,0],[2,"kick",null,0.2,0.5,0],[2.0,"hat",null,0.05,0.08,0.2],[2.5,"arp",79,0.4,0.16,0.25],[2.5,"hat",null,0.05,0.16,0.2],[3,"chip",74,1,0.5,0.05],[3.0,"arp",72,0.4,0.16,-0.25],[3,"tbass",55,0.45,0.55,0],[3,"clap",null,0.18,0.28,0.1],[3.0,"hat",null,0.05,0.08,0.2],[3.5,"arp",76,0.4,0.16,0.0],[3.5,"tbass",60,0.45,0.55,0],[3.5,"hat",null,0.05,0.16,0.2],[4,"chip",71,1,0.5,0.05],[4.0,"arp",67,0.4,0.16,-0.25],[4,"tbass",43,0.45,0.55,0],[4,"kick",null,0.2,0.5,0],[4.0,"hat",null,0.05,0.08,0.2],[4.5,"arp",71,0.4,0.16,0.0],[4.5,"hat",null,0.05,0.16,0.2],[5,"chip",74,0.5,0.5,0.05],[5.0,"arp",74,0.4,0.16,0.25],[5,"tbass",50,0.45,0.55,0],[5,"clap",null,0.18,0.28,0.1],[5.0,"hat",null,0.05,0.08,0.2],[5.5,"chip",79,0.5,0.5,0.05],[5.5,"arp",67,0.4,0.16,-0.25],[5.5,"hat",null,0.05,0.16,0.2],[6,"chip",74,1.5,0.5,0.05],[6.0,"arp",71,0.4,0.16,0.0],[6,"tbass",43,0.45,0.55,0],[6,"kick",null,0.2,0.5,0],[6.0,"hat",null,0.05,0.08,0.2],[6.5,"arp",74,0.4,0.16,0.25],[6.5,"hat",null,0.05,0.16,0.2],[7.0,"arp",67,0.4,0.16,-0.25],[7,"tbass",50,0.45,0.55,0],[7,"clap",null,0.18,0.28,0.1],[7.0,"hat",null,0.05,0.08,0.2],[7.5,"arp",71,0.4,0.16,0.0],[7.5,"tbass",55,0.45,0.55,0],[7.5,"hat",null,0.05,0.16,0.2],[8,"chip",76,1,0.5,0.05],[8.0,"arp",69,0.4,0.16,-0.25],[8,"tbass",45,0.45,0.55,0],[8,"kick",null,0.2,0.5,0],[8.0,"hat",null,0.05,0.08,0.2],[8.5,"arp",72,0.4,0.16,0.0],[8.5,"hat",null,0.05,0.16,0.2],[9,"chip",72,0.5,0.5,0.05],[9.0,"arp",76,0.4,0.16,0.25],[9,"tbass",52,0.45,0.55,0],[9,"clap",null,0.18,0.28,0.1],[9.0,"hat",null,0.05,0.08,0.2],[9.5,"chip",69,0.5,0.5,0.05],[9.5,"arp",69,0.4,0.16,-0.25],[9.5,"hat",null,0.05,0.16,0.2],[10,"chip",72,1,0.5,0.05],[10.0,"arp",72,0.4,0.16,0.0],[10,"tbass",45,0.45,0.55,0],[10,"kick",null,0.2,0.5,0],[10.0,"hat",null,0.05,0.08,0.2],[10.5,"arp",76,0.4,0.16,0.25],[10.5,"hat",null,0.05,0.16,0.2],[11,"chip",76,1,0.5,0.05],[11.0,"arp",69,0.4,0.16,-0.25],[11,"tbass",52,0.45,0.55,0],[11,"clap",null,0.18,0.28,0.1],[11.0,"hat",null,0.05,0.08,0.2],[11.5,"arp",72,0.4,0.16,0.0],[11.5,"tbass",57,0.45,0.55,0],[11.5,"hat",null,0.05,0.16,0.2],[12,"chip",77,1.5,0.5,0.05],[12.0,"arp",65,0.4,0.16,-0.25],[12,"tbass",41,0.45,0.55,0],[12,"kick",null,0.2,0.5,0],[12.0,"hat",null,0.05,0.08,0.2],[12.5,"arp",69,0.4,0.16,0.0],[12.5,"hat",null,0.05,0.16,0.2],[13.0,"arp",72,0.4,0.16,0.25],[13,"tbass",48,0.45,0.55,0],[13,"clap",null,0.18,0.28,0.1],[13.0,"hat",null,0.05,0.08,0.2],[13.5,"arp",65,0.4,0.16,-0.25],[13.5,"hat",null,0.05,0.16,0.2],[14,"chip",76,0.5,0.5,0.05],[14.0,"arp",69,0.4,0.16,0.0],[14,"tbass",41,0.45,0.55,0],[14,"kick",null,0.2,0.5,0],[14.0,"hat",null,0.05,0.08,0.2],[14.5,"chip",72,0.5,0.5,0.05],[14.5,"arp",72,0.4,0.16,0.25],[14.5,"hat",null,0.05,0.16,0.2],[15,"chip",74,1,0.5,0.05],[15.0,"arp",65,0.4,0.16,-0.25],[15,"tbass",48,0.45,0.55,0],[15,"clap",null,0.18,0.28,0.1],[15.0,"hat",null,0.05,0.08,0.2],[15.5,"arp",69,0.4,0.16,0.0],[15.5,"tbass",53,0.45,0.55,0],[15.5,"hat",null,0.05,0.16,0.2],[16,"chip",72,1,0.5,0.05],[16.0,"arp",72,0.4,0.16,-0.25],[16,"tbass",48,0.45,0.55,0],[16,"kick",null,0.2,0.5,0],[16.0,"hat",null,0.05,0.08,0.2],[16.5,"arp",76,0.4,0.16,0.0],[16.5,"hat",null,0.05,0.16,0.2],[17,"chip",76,0.5,0.5,0.05],[17.0,"arp",79,0.4,0.16,0.25],[17,"tbass",55,0.45,0.55,0],[17,"clap",null,0.18,0.28,0.1],[17.0,"hat",null,0.05,0.08,0.2],[17.5,"chip",79,0.5,0.5,0.05],[17.5,"arp",72,0.4,0.16,-0.25],[17.5,"hat",null,0.05,0.16,0.2],[18,"chip",84,1,0.5,0.05],[18.0,"arp",76,0.4,0.16,0.0],[18,"tbass",48,0.45,0.55,0],[18,"kick",null,0.2,0.5,0],[18.0,"hat",null,0.05,0.08,0.2],[18.5,"arp",79,0.4,0.16,0.25],[18.5,"hat",null,0.05,0.16,0.2],[19,"chip",79,1,0.5,0.05],[19.0,"arp",72,0.4,0.16,-0.25],[19,"tbass",55,0.45,0.55,0],[19,"clap",null,0.18,0.28,0.1],[19.0,"hat",null,0.05,0.08,0.2],[19.5,"arp",76,0.4,0.16,0.0],[19.5,"tbass",60,0.45,0.55,0],[19.5,"hat",null,0.05,0.16,0.2],[20,"chip",79,1,0.5,0.05],[20.0,"arp",67,0.4,0.16,-0.25],[20,"tbass",43,0.45,0.55,0],[20,"kick",null,0.2,0.5,0],[20.0,"hat",null,0.05,0.08,0.2],[20.5,"arp",71,0.4,0.16,0.0],[20.5,"hat",null,0.05,0.16,0.2],[21,"chip",74,0.5,0.5,0.05],[21.0,"arp",74,0.4,0.16,0.25],[21,"tbass",50,0.45,0.55,0],[21,"clap",null,0.18,0.28,0.1],[21.0,"hat",null,0.05,0.08,0.2],[21.5,"chip",71,0.5,0.5,0.05],[21.5,"arp",67,0.4,0.16,-0.25],[21.5,"hat",null,0.05,0.16,0.2],[22,"chip",74,1.5,0.5,0.05],[22.0,"arp",71,0.4,0.16,0.0],[22,"tbass",43,0.45,0.55,0],[22,"kick",null,0.2,0.5,0],[22.0,"hat",null,0.05,0.08,0.2],[22.5,"arp",74,0.4,0.16,0.25],[22.5,"hat",null,0.05,0.16,0.2],[23.0,"arp",67,0.4,0.16,-0.25],[23,"tbass",50,0.45,0.55,0],[23,"clap",null,0.18,0.28,0.1],[23.0,"hat",null,0.05,0.08,0.2],[23.5,"arp",71,0.4,0.16,0.0],[23.5,"tbass",55,0.45,0.55,0],[23.5,"hat",null,0.05,0.16,0.2],[24,"chip",77,1,0.5,0.05],[24.0,"arp",65,0.4,0.16,-0.25],[24,"tbass",41,0.45,0.55,0],[24,"kick",null,0.2,0.5,0],[24.0,"hat",null,0.05,0.08,0.2],[24.5,"arp",69,0.4,0.16,0.0],[24.5,"hat",null,0.05,0.16,0.2],[25,"chip",81,0.5,0.5,0.05],[25.0,"arp",72,0.4,0.16,0.25],[25,"tbass",48,0.45,0.55,0],[25,"clap",null,0.18,0.28,0.1],[25.0,"hat",null,0.05,0.08,0.2],[25.5,"chip",77,0.5,0.5,0.05],[25.5,"arp",65,0.4,0.16,-0.25],[25.5,"hat",null,0.05,0.16,0.2],[26,"chip",76,1,0.5,0.05],[26.0,"arp",69,0.4,0.16,0.0],[26,"tbass",41,0.45,0.55,0],[26,"kick",null,0.2,0.5,0],[26.0,"hat",null,0.05,0.08,0.2],[26.5,"arp",72,0.4,0.16,0.25],[26.5,"hat",null,0.05,0.16,0.2],[27,"chip",72,1,0.5,0.05],[27.0,"arp",65,0.4,0.16,-0.25],[27,"tbass",48,0.45,0.55,0],[27,"clap",null,0.18,0.28,0.1],[27.0,"hat",null,0.05,0.08,0.2],[27.5,"arp",69,0.4,0.16,0.0],[27.5,"tbass",53,0.45,0.55,0],[27.5,"hat",null,0.05,0.16,0.2],[28,"chip",74,1,0.5,0.05],[28.0,"arp",67,0.4,0.16,-0.25],[28,"tbass",43,0.45,0.55,0],[28,"kick",null,0.2,0.5,0],[28.0,"hat",null,0.05,0.08,0.2],[28.5,"arp",71,0.4,0.16,0.0],[28.5,"hat",null,0.05,0.16,0.2],[29,"chip",71,0.5,0.5,0.05],[29.0,"arp",74,0.4,0.16,0.25],[29,"tbass",50,0.45,0.55,0],[29,"clap",null,0.18,0.28,0.1],[29.0,"hat",null,0.05,0.08,0.2],[29.5,"chip",74,0.5,0.5,0.05],[29.5,"arp",67,0.4,0.16,-0.25],[29.5,"hat",null,0.05,0.16,0.2],[30,"chip",79,2,0.5,0.05],[30.0,"arp",71,0.4,0.16,0.0],[30,"tbass",43,0.45,0.55,0],[30,"kick",null,0.2,0.5,0],[30.0,"hat",null,0.05,0.08,0.2],[30.5,"arp",74,0.4,0.16,0.25],[30.5,"hat",null,0.05,0.16,0.2],[31.0,"arp",67,0.4,0.16,-0.25],[31,"tbass",50,0.45,0.55,0],[31,"clap",null,0.18,0.28,0.1],[31.0,"hat",null,0.05,0.08,0.2],[31.5,"arp",71,0.4,0.16,0.0],[31.5,"tbass",55,0.45,0.55,0],[31.5,"hat",null,0.05,0.16,0.2]]};
-var ARC_BGM = {on:false, timer:0, next:0, idx:0, master:null, lastTick:0, duckUntil:0, notes:0, restarts:0, startedAt:0};
+var ARC_BGM_VOL=0.36; /* master sedikit di atas 0,30 lama: di speaker HP
+   backsound kalah keras dari SFX (gain 0,9) dan terasa hilang */
+var ARC_BGM = {on:false, timer:0, next:0, idx:0, master:null, lastTick:0, duckUntil:0, notes:0, restarts:0, startedAt:0, resumeAt:0};
 function arcBgmNote(inst,midi,t,dur,vel,pan){
   var c=AC, out=c.createGain(); out.gain.value=vel;
   if(c.createStereoPanner){ var p=c.createStereoPanner(); p.pan.value=pan; out.connect(p); p.connect(ARC_BGM.master); }
   else out.connect(ARC_BGM.master);
   function env(g,atk,end){
+    /* badan nada ditahan sampai durasi nada, baru dilepas: envelope
+       lama meluruh eksponensial ke 0,0001 sepanjang ekor sehingga
+       sebagian besar nada nyaris tak terdengar di speaker HP */
+    var sus=Math.max(atk+0.02,Math.min(dur,end*0.7));
     g.gain.setValueAtTime(0.0001,t);
     g.gain.exponentialRampToValueAtTime(1,t+atk);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(end,atk+0.02));
+    g.gain.exponentialRampToValueAtTime(0.22,t+sus);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(end,sus+0.02));
   }
   if(midi===null){ /* kick / clap / hat */
     if(inst==='kick'){
@@ -4855,50 +4863,62 @@ function arcBgmTick(){
   if(!ARC_BGM.on||!AC||!ARC_BGM.master) return;
   if(typeof document!=='undefined'&&document.hidden) return;
   ARC_BGM.lastTick=performance.now();
-  /* context bisa 'suspended'/'interrupted' di tengah mini game
-     (notifikasi, keyboard, ganti aplikasi): pulihkan di sini juga,
-     jangan menunggu bgmWatch. */
-  if(AC.state!=='running'&&AC.state!=='closed'){ try{ AC.resume(); }catch(e){} }
+  /* Context bisa 'suspended'/'interrupted' di tengah mini game
+     (notifikasi/fokus audio sistem, keyboard, ganti aplikasi).
+     resume() dari timer bisa tertahan kebijakan autoplay sampai
+     gestur berikutnya, jadi coba berkala (maks 1x/detik, jangan
+     menumpuk promise) dan gestur apa pun juga memulihkan (listener
+     pointerdown/touchend/keydown di bawah). */
+  if(AC.state!=='running'&&AC.state!=='closed'&&performance.now()-ARC_BGM.resumeAt>1000){
+    ARC_BGM.resumeAt=performance.now();
+    try{ var rp=AC.resume(); if(rp&&rp.catch) rp.catch(function(){}); }catch(e){}
+  }
   /* duck yang pemulihannya tertimpa duck berikutnya tidak boleh
      meninggalkan gain kecil selamanya: sesudah masa duck lewat,
-     kembalikan gain ke 0,30 dari tick ini. */
+     kembalikan gain ke volume master dari tick ini. */
   if(ARC_BGM.duckUntil&&AC.currentTime>ARC_BGM.duckUntil){
     ARC_BGM.duckUntil=0;
-    try{ ARC_BGM.master.gain.setTargetAtTime(0.30,AC.currentTime,0.25); }catch(e){}
+    try{ ARC_BGM.master.gain.setTargetAtTime(ARC_BGM_VOL,AC.currentTime,0.25); }catch(e){}
   }
   var song=ARC_BGM_SONG, spb=60/song.bpm, loop=song.bars*4*spb, guard=0;
   if(ARC_BGM.next+loop<AC.currentTime-0.05){ ARC_BGM.next=AC.currentTime+0.05; ARC_BGM.idx=0; }
-  /* lookahead 1,25 detik + tick 100 ms: timer yang telat karena
-     mini game sibuk/GC di HP lemah tidak lagi membuat jeda senyap
-     (sebelumnya tick 250 ms, lookahead hanya 0,6 detik). */
+  /* Lookahead 4 detik: nada yang sudah terantre di jam audio tetap
+     bunyi walau main thread macet (GC/render HP lemah) atau timer
+     di-throttle sistem sampai beberapa detik. Berhenti/duck tetap
+     seketika lewat gain master, jadi antrean panjang tidak membuat
+     musik telat mati. Tick juga didorong rAF drawMain selama Arcade
+     terbuka, bukan hanya setInterval. */
   while(guard++<512){
     var ev=song.events[ARC_BGM.idx], t=ARC_BGM.next+ev[0]*spb;
-    if(t>=AC.currentTime+1.25) break;
+    if(t>=AC.currentTime+4) break;
     if(t>=AC.currentTime-0.05){ arcBgmNote(ev[1],ev[2],Math.max(t,AC.currentTime),ev[3]*spb,ev[4],ev[5]); ARC_BGM.notes++; }
     ARC_BGM.idx++;
     if(ARC_BGM.idx>=song.events.length){ ARC_BGM.idx=0; ARC_BGM.next+=loop; }
   }
 }
 function arcBgmSehat(){
-  /* sehat = timer hidup, tick baru saja jalan, dan gain tidak
-     tertahan kecil sesudah duck selesai */
-  if(!ARC_BGM.on||!ARC_BGM.master||!ARC_BGM.timer) return false;
-  if(performance.now()-ARC_BGM.lastTick>1500) return false;
-  if(AC&&!ARC_BGM.duckUntil&&performance.now()-ARC_BGM.startedAt>900&&ARC_BGM.master.gain.value<0.05) return false;
-  return true;
+  /* sehat = master + timer ada. Tick basi/gain kecil BUKAN alasan
+     restart: restart membuang nada terantre dan fade-in ulang,
+     justru terdengar seperti musik hilang sesaat. Itu diperbaiki
+     di tempat oleh arcBgmMulai (tick + pulihkan gain). */
+  return !!(ARC_BGM.on&&ARC_BGM.master&&ARC_BGM.timer);
 }
 function arcBgmMulai(){
   if(!BGM.on) return;
+  if(typeof document!=='undefined'&&document.hidden) return;
   var c=audioReady(); if(!c) return;
-  /* jangan percaya flag on/master saja: bila timer mati, tick
-     basi, atau gain tertahan, mulai ulang supaya backsound tidak
-     mute sendiri selamanya di tengah mini game. */
-  if(arcBgmSehat()) return;
+  if(arcBgmSehat()){
+    arcBgmTick();
+    if(!ARC_BGM.duckUntil&&performance.now()-ARC_BGM.startedAt>900&&ARC_BGM.master.gain.value<0.05){
+      try{ ARC_BGM.master.gain.setTargetAtTime(ARC_BGM_VOL,c.currentTime,0.25); }catch(e){}
+    }
+    return;
+  }
   if(ARC_BGM.on||ARC_BGM.master) ARC_BGM.restarts++;
   arcBgmBerhenti(true);
   var m=c.createGain();
   m.gain.setValueAtTime(0.0001,c.currentTime);
-  m.gain.linearRampToValueAtTime(0.30,c.currentTime+0.8);
+  m.gain.linearRampToValueAtTime(ARC_BGM_VOL,c.currentTime+0.8);
   m.connect(c.destination);
   ARC_BGM.on=true; ARC_BGM.master=m; ARC_BGM.idx=0; ARC_BGM.duckUntil=0;
   ARC_BGM.next=c.currentTime+0.08; ARC_BGM.lastTick=performance.now(); ARC_BGM.startedAt=performance.now();
@@ -4926,8 +4946,8 @@ function arcBgmDuck(){
   ARC_BGM.duckUntil=t+0.65;
   try{
     g.cancelScheduledValues(t);
-    g.setTargetAtTime(0.13,t,0.04);
-    g.setTargetAtTime(0.30,t+0.65,0.3);
+    g.setTargetAtTime(0.20,t,0.04);
+    g.setTargetAtTime(ARC_BGM_VOL,t+0.65,0.3);
   }catch(e){}
 }
 
@@ -4950,6 +4970,7 @@ function bgmStart(seg){
   BGM.master=m; BGM.seg=seg; BGM.song=SONGS[seg]; BGM.step=0; BGM.next=c.currentTime+0.15;
 }
 function bgmWatch(){
+  if(typeof document!=='undefined'&&document.hidden) return;
   if(!BGM.on){ if(typeof evMusicStop==='function') evMusicStop(); lofiBerhenti(); arcBgmBerhenti(); return; }
   if(!AC){ /* AC dibuat saat ketukan pertama; masuk memancing lewat
               ketukan berarti AC sudah ada dari pointerdown. */
@@ -5006,9 +5027,32 @@ if(typeof document!=='undefined'&&document.addEventListener){
     audioReady();
     var t=e.target; if(SND&&t&&t.closest&&t.closest('button,.opt,.tile,.dk,.tab,.sw,.gcard,.card')&&!t.closest('#arcStage,#arcCtl')) sfxKlik();
   },true);
+  /* Gestur apa pun memulihkan context yang diinterupsi sistem
+     (resume dari timer bisa tertahan kebijakan autoplay). keydown
+     penting untuk Pecah Balon: mengetik di keyboard HP tidak
+     menghasilkan pointerdown di halaman. */
+  ['touchend','click','keydown'].forEach(function(evName){
+    document.addEventListener(evName,function(){
+      if(!AC||AC.state==='running'||AC.state==='closed') return;
+      audioReady();
+      if(typeof arcBgmTick==='function') arcBgmTick();
+    },true);
+  });
   document.addEventListener('visibilitychange',function(){
     if(!AC) return;
-    try{ if(document.hidden) AC.suspend(); else if(BGM.on||SND){ AC.resume(); bgmWatch(); if(typeof arcBgmTick==='function') arcBgmTick(); } }catch(err){}
+    try{
+      if(document.hidden){
+        /* Jangan AC.suspend() sendiri: resume sesudahnya bisa
+           tertahan kebijakan autoplay sampai gestur, musik terasa
+           hilang. Hentikan musiknya saja; context dibiarkan,
+           sistem yang mengatur fokus audio. */
+        bgmStop(); lofiBerhenti(); arcBgmBerhenti();
+        if(typeof evMusicStop==='function') evMusicStop();
+      } else if(BGM.on||SND){
+        var rp=AC.resume(); if(rp&&rp.catch) rp.catch(function(){});
+        bgmWatch(); if(typeof arcBgmTick==='function') arcBgmTick();
+      }
+    }catch(err){}
   });
 }
 
