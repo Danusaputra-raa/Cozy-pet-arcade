@@ -536,7 +536,7 @@ body,.pop,.gb{font-weight:600;}
 /* ===== ARCADE SATU LAYAR ===== */
 body.arcmode .spanel:not(#arcInfo), body.arcmode .stats:not(#arcCtl){display:none;}
 body.arcmode .nav .nb:not(.mid){opacity:.38; pointer-events:none;}
-.arcStage{display:none; position:absolute; inset:0; z-index:8; line-height:normal; background:linear-gradient(180deg,#2a1a4a,#52307a);}
+.arcStage{display:none; position:absolute; inset:0; z-index:8; line-height:normal; background:radial-gradient(circle at 12px 12px,rgba(255,255,255,.13) 2px,transparent 2.5px) 0 0/28px 28px,linear-gradient(180deg,#3a2560,#52307a 50%,#3a2560);}
 body.arcmode .arcStage{display:block;}
 body.arcplay .hdr .hbtn{pointer-events:none; opacity:.55;}
 /* Layar mini game full (arahan Zein): strip tulisan/log cokelat di bawah
@@ -553,7 +553,7 @@ body.arcmode canvas#cv{height:100%;}
 .arcCard.sel{transform:scale(1); opacity:1; border-color:#ffd166; box-shadow:0 0 0 2px rgba(255,209,102,.5),0 6px 12px rgba(0,0,0,.3);}
 .arcCard .ic{display:flex; justify-content:center; margin-bottom:2px;} .arcCard b{display:block; font-size:13px; color:var(--ink);} .arcCard small{display:block; font-size:9.5px; color:var(--ink3); line-height:1.25;} .arcCard .grec{color:#8f7af0; margin-top:2px;}
 .arcPlay{display:none; position:absolute; inset:0; align-items:center; justify-content:center;}
-.arcPlay #gameCanvas{width:100%; height:100%; display:block; image-rendering:pixelated; image-rendering:crisp-edges; margin-bottom:0; border-radius:0;}
+.arcPlay #gameCanvas{width:100%; height:auto; aspect-ratio:300/170; flex:none; display:block; image-rendering:pixelated; image-rendering:crisp-edges; margin-bottom:0; border-radius:0; box-shadow:0 0 0 2px rgba(255,255,255,.14);}
 .arcInfo{display:none;} .arcHead{display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin-bottom:6px;}
 .arcTabs{display:flex; gap:6px; margin:2px 0 8px;} .arcTabs button{flex:1; padding:6px 0; font-size:12px; border-radius:12px; background:#fff; border:2px solid var(--line);} .arcTabs button.on{background:#f6d675; border-color:#e8b840;}
 #arcPaneInfo #gameTitle{display:flex; align-items:center; gap:8px; font-weight:bold; font-size:15px; color:#6a4a5a; margin-bottom:4px;}
@@ -581,12 +581,13 @@ body.arcmode canvas#cv{height:100%;}
 #typeIn{font-size:16px;}
 body.type-mode .scene{height:var(--typeStageH,262px);
   max-height:calc(100dvh - 118px); transition:height .25s ease;}
-body.type-mode .arcPlay{flex-direction:column; align-items:stretch;
-  justify-content:flex-start; padding:0;}
-body.type-mode .arcPlay #gameCanvas{flex:1 1 auto; min-height:0;
-  width:auto; height:calc(100% - 56px); max-width:100%;
-  margin:0 auto; margin-bottom:0; transition:height .25s ease;}
-body.type-mode #typeBar{flex:0 0 56px; display:flex; align-items:center;
+body.type-mode .arcPlay{flex-direction:column; align-items:center;
+  justify-content:center; padding:0;}
+body.type-mode .arcPlay #gameCanvas{flex:none; min-height:0;
+  width:min(100%,calc((100% - 56px)*1.7647)); height:auto;
+  aspect-ratio:300/170; max-width:100%;
+  margin:0 auto; margin-bottom:0; transition:width .25s ease;}
+body.type-mode #typeBar{flex:0 0 56px; align-self:stretch; box-sizing:border-box; display:flex; align-items:center;
   padding:6px 8px; background:#fff3df; border-top:3px solid #fff;}
 body.type-mode #typeBar #typeIn{flex:1; padding:10px; margin:0;}
 body.kb-open{overflow:hidden; padding:4px 6px;}
@@ -607,7 +608,7 @@ body.kb-open #arcBack{display:none!important;}
    kontrol bawah (#gameHTML). Ukuran panggung sama persis seperti
    mini game biasanya, tidak dipertinggi khusus; kisi kartu
    menyesuaikan diri di dalam panggung itu. ===== */
-.memStage{position:absolute; inset:0; display:flex; padding:8px 12px;}
+.memStage{position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); height:calc(100cqw*170/300); max-height:100%; display:flex; padding:8px 12px; box-sizing:border-box;}
 .memStage .memGrid{flex:1; height:100%; grid-auto-rows:1fr;
   width:min(100%,calc(var(--cols,4)*88px)); margin:auto;}
 .memStage .fc{height:100%; aspect-ratio:auto; min-height:0; touch-action:manipulation;
@@ -1998,7 +1999,7 @@ function sellTab(){
   for(k=0;k<FRIEND_ORDER.length;k++){ id=FRIEND_ORDER[k]; if(!own('f_'+id)) continue; any=true; rows+=sellRow('friend',id,itemIcon('_paw',40),'Teman '+FRIENDS[id].n,'',isOut(id)?'menemani':null); }
   for(k=0;k<s.eggs.length;k++){ any=true; rows+=sellRow('egg',s.eggs[k].uid,itemIcon('egg',40),'Telur Misterius','Menetas dalam '+fmtLeft(s.eggs[k].hatchAt-Date.now()),null); }
   for(k=0;k<s.crit.length;k++){ var cc=s.crit[k], d=CRIT[cc.sp]; any=true; rows+=sellRow('crit',cc.uid,critImg(cc.sp,44,33),cc.name,d.n+' · '+d.rl,(typeof expAway==='function'&&expAway(cc.uid))?'sedang ekspedisi':(typeof expWaiting==='function'&&expWaiting(cc.uid))?'ambil hadiah dulu':(s.cout.indexOf(cc.uid)>=0)?'di taman':null); }
-  return secI('_coin','JUAL BARANG DI LOBI <small>(harga jual 50%)</small>')
+  return secI('_coin','JUAL BARANG DI LOBI <small>(harga jual 50% · joran 80%)</small>')
     +(any?'<div class="igrid">'+rows+'</div>':'<div class="emptybox">'+itemIcon('_bag',54)+'<b>Lobi masih kosong</b><small>Belum ada yang bisa dijual.</small></div>');
 }
 window.askSell=function(kind,id){
@@ -9344,10 +9345,10 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     if(!F.pendingBreak) return false;
     F.pendingBreak=false;
     var brokenName=RODS[F.rod]?RODS[F.rod].n:'Joran';
-    if(F.rod!=='bambu'&&typeof s!=='undefined'&&s&&s.own) delete s.own[RODS[F.rod].id];
+    if(F.rod!=='bambu'&&typeof s!=='undefined'&&s){ if(s.own) delete s.own[RODS[F.rod].id]; if(s.equip&&s.equip.rod===RODS[F.rod].id) delete s.equip.rod; }
     var spare=null;
     ROD_ORDER.forEach(function(k){ if(rodUsesLeft(k)>0) spare=k; });
-    if(spare){ F.rod=spare; F.rodBroken=false;
+    if(spare){ F.rod=spare; F.rodBroken=false; if(typeof s!=='undefined'&&s&&s.equip&&spare!=='bambu') s.equip.rod=RODS[spare].id;
       petReact('sad','Yah, '+brokenName+'-ku patah… kupakai '+RODS[spare].n+' cadangan dulu ya 😢',3800);
     } else {
       F.rod=null; F.rodBroken=true; F.brokenRodName=brokenName;
@@ -11467,7 +11468,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     if(typeof ICONS!=='undefined'&&!ICONS[rd.id])
       ICONS[rd.id]=rodIcon(rd.col,rd.col2,rd.reel);
     if(typeof GEAR!=='undefined'&&!GEAR[rd.id])
-      GEAR[rd.id]={n:rd.n,i:'🎣',c:rd.price,lv:rd.lv,slot:'rod',art:'rod'};
+      GEAR[rd.id]={n:rd.n,i:'🎣',c:rd.price,sv:Math.floor(rd.price*0.8),lv:rd.lv,slot:'rod',art:'rod'};
   });
   if(typeof SLOTS!=='undefined'&&!SLOTS.some(function(x){return x[0]==='rod';})){
     SLOTS.push(['rod','JORAN']); SLOTICON.rod='joran_kayu';
@@ -11513,7 +11514,28 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     if(keys.length){ F.buyRod(keys[0]); return; }
     buyGearRod(id);
   };
+  function syncBrokenRods(){
+    var changed=false;
+    ['kayu','stainless','higly'].forEach(function(k){
+      if(rodUsesLeft(k)<=0&&typeof s!=='undefined'&&s&&s.own&&s.own[RODS[k].id]){
+        delete s.own[RODS[k].id]; changed=true;
+        if(s.equip&&s.equip.rod===RODS[k].id) delete s.equip.rod;
+      }
+    });
+    if(F.rod&&F.rod!=='bambu'&&rodUsesLeft(F.rod)<=0){
+      var spare=null; ROD_ORDER.forEach(function(k){ if(rodUsesLeft(k)>0) spare=k; });
+      if(spare){ F.rod=spare; F.rodBroken=false; if(s&&s.equip){ if(spare!=='bambu') s.equip.rod=RODS[spare].id; else delete s.equip.rod; } }
+      else { F.rod=null; F.rodBroken=true; if(s&&s.equip) delete s.equip.rod; }
+      changed=true;
+    } else if(F.rod&&rodUsesLeft(F.rod)>0&&typeof s!=='undefined'&&s&&s.equip&&F.rod!=='bambu'){
+      s.equip.rod=RODS[F.rod].id;
+    }
+    if(changed&&typeof save==='function') save();
+    return changed;
+  }
+  F.syncBrokenRods=syncBrokenRods;
   function patchGearCards(ctxName){
+    syncBrokenRods();
     if(typeof PIN_REG==='undefined') return;
     ['kayu','stainless','higly'].forEach(function(k){ var rd=RODS[k];
       var reg=PIN_REG[ctxName+':'+rd.id]; if(!reg) return;
@@ -11561,10 +11583,10 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     });
   }
   var openShopRod=window.openShop;
-  window.openShop=function(tab,msg){ openShopRod(tab,msg);
+  window.openShop=function(tab,msg){ syncBrokenRods(); openShopRod(tab,msg);
     if((tab||shopTab)==='acc') patchGearCards('shop'); };
   var openLobiRod=window.openLobi;
-  window.openLobi=function(tab,msg){ openLobiRod(tab,msg);
+  window.openLobi=function(tab,msg){ syncBrokenRods(); openLobiRod(tab,msg);
     if((tab||lobiTab)==='acc') patchGearCards('lobi'); };
   /* pop-up transaksi joran (beli lagi) + umpan (pilih jumlah) */
   var pinTapAsli=window.pinTap;
@@ -11732,10 +11754,10 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     var html=sellTabAsli();
     var cards=sellFishTrashCards();
     if(!cards) return html;
-    html=html.replace('JUAL BARANG DI LOBI <small>(harga jual 50%)</small>',
-      'JUAL BARANG & HASIL MEMANCING');
+    html=html.replace('JUAL BARANG DI LOBI <small>(harga jual 50% · joran 80%)</small>',
+      'JUAL BARANG & HASIL MEMANCING <small>(harga jual 50% · joran 80%)</small>');
     if(html.indexOf('Lobi masih kosong')>=0)
-      return secI('_coin','JUAL BARANG & HASIL MEMANCING')+
+      return secI('_coin','JUAL BARANG & HASIL MEMANCING <small>(harga jual 50% · joran 80%)</small>')+
         '<div class="igrid">'+cards+'</div>';
     if(html.slice(-6)==='</div>')
       return html.slice(0,-6)+cards+'</div>';
