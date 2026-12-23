@@ -4237,6 +4237,7 @@ setInterval(function(){
 var SND=true; try{ SND=localStorage.getItem('cpa_snd')!=='0'; }catch(e){}
 var AC=null, SFXG=null, NOISE=null;
 function getAC(){
+  if(AC&&AC.state==='closed'){ AC=null; SFXG=null; NOISE=null; }
   if(AC) return AC;
   try{
     var Ctor=window.AudioContext||window.webkitAudioContext; if(!Ctor) return null;
@@ -4328,12 +4329,16 @@ function sfxKalah(){
 var ARC_SFX={last:{},until:[]};
 var ARC_SFX_PENTING={menang:1,kalah:1,rekor:1,bom:1,nabrak:1,garis:1,level:1,hitung:1,kueRuntuh:1};
 function arcSfx(nama,opt){
+  /* Arahan Zein 2026-12-22/23: mini game cukup backsound saja,
+     tanpa efek suara, kecuali nada Simon Says karena petunjuknya
+     memang urutan nada dan warna. Efek lain tetap diam. */
+  if(nama!=='simon') return false;
   opt=opt||{};
   var t0=sfxT(); if(t0===null) return false;
   var t=t0+(opt.delay||0), now=performance.now(), penting=!!ARC_SFX_PENTING[nama];
   ARC_SFX.until=ARC_SFX.until.filter(function(u){ return u>now; });
-  if(!penting&&ARC_SFX.until.length>=6) return false;
-  if(!penting&&ARC_SFX.last[nama]&&now-ARC_SFX.last[nama]<45) return false;
+  if(nama!=='simon'&&!penting&&ARC_SFX.until.length>=6) return false;
+  if(nama!=='simon'&&!penting&&ARC_SFX.last[nama]&&now-ARC_SFX.last[nama]<45) return false;
   ARC_SFX.last[nama]=now;
   ARC_SFX.until.push(now+450);
   if(penting&&typeof arcBgmDuck==='function') arcBgmDuck();
@@ -4814,9 +4819,9 @@ function lofiBerhenti(segera) {
    arcBgmDuck() mengecilkan sesaat saat efek penting. Musik acara
    Ramadhan/Lebaran dan lofi memancing tetap prioritas (bgmWatch). */
 var ARC_BGM_SONG = {"nama":"Permen Piksel","bpm":112,"bars":8,"events":[[0,"chip",72,1,0.5,0.05],[0.0,"arp",72,0.4,0.16,-0.25],[0,"tbass",48,0.45,0.55,0],[0,"kick",null,0.2,0.5,0],[0.0,"hat",null,0.05,0.08,0.2],[0.5,"arp",76,0.4,0.16,0.0],[0.5,"hat",null,0.05,0.16,0.2],[1,"chip",76,0.5,0.5,0.05],[1.0,"arp",79,0.4,0.16,0.25],[1,"tbass",55,0.45,0.55,0],[1,"clap",null,0.18,0.28,0.1],[1.0,"hat",null,0.05,0.08,0.2],[1.5,"chip",79,0.5,0.5,0.05],[1.5,"arp",72,0.4,0.16,-0.25],[1.5,"hat",null,0.05,0.16,0.2],[2,"chip",76,1,0.5,0.05],[2.0,"arp",76,0.4,0.16,0.0],[2,"tbass",48,0.45,0.55,0],[2,"kick",null,0.2,0.5,0],[2.0,"hat",null,0.05,0.08,0.2],[2.5,"arp",79,0.4,0.16,0.25],[2.5,"hat",null,0.05,0.16,0.2],[3,"chip",74,1,0.5,0.05],[3.0,"arp",72,0.4,0.16,-0.25],[3,"tbass",55,0.45,0.55,0],[3,"clap",null,0.18,0.28,0.1],[3.0,"hat",null,0.05,0.08,0.2],[3.5,"arp",76,0.4,0.16,0.0],[3.5,"tbass",60,0.45,0.55,0],[3.5,"hat",null,0.05,0.16,0.2],[4,"chip",71,1,0.5,0.05],[4.0,"arp",67,0.4,0.16,-0.25],[4,"tbass",43,0.45,0.55,0],[4,"kick",null,0.2,0.5,0],[4.0,"hat",null,0.05,0.08,0.2],[4.5,"arp",71,0.4,0.16,0.0],[4.5,"hat",null,0.05,0.16,0.2],[5,"chip",74,0.5,0.5,0.05],[5.0,"arp",74,0.4,0.16,0.25],[5,"tbass",50,0.45,0.55,0],[5,"clap",null,0.18,0.28,0.1],[5.0,"hat",null,0.05,0.08,0.2],[5.5,"chip",79,0.5,0.5,0.05],[5.5,"arp",67,0.4,0.16,-0.25],[5.5,"hat",null,0.05,0.16,0.2],[6,"chip",74,1.5,0.5,0.05],[6.0,"arp",71,0.4,0.16,0.0],[6,"tbass",43,0.45,0.55,0],[6,"kick",null,0.2,0.5,0],[6.0,"hat",null,0.05,0.08,0.2],[6.5,"arp",74,0.4,0.16,0.25],[6.5,"hat",null,0.05,0.16,0.2],[7.0,"arp",67,0.4,0.16,-0.25],[7,"tbass",50,0.45,0.55,0],[7,"clap",null,0.18,0.28,0.1],[7.0,"hat",null,0.05,0.08,0.2],[7.5,"arp",71,0.4,0.16,0.0],[7.5,"tbass",55,0.45,0.55,0],[7.5,"hat",null,0.05,0.16,0.2],[8,"chip",76,1,0.5,0.05],[8.0,"arp",69,0.4,0.16,-0.25],[8,"tbass",45,0.45,0.55,0],[8,"kick",null,0.2,0.5,0],[8.0,"hat",null,0.05,0.08,0.2],[8.5,"arp",72,0.4,0.16,0.0],[8.5,"hat",null,0.05,0.16,0.2],[9,"chip",72,0.5,0.5,0.05],[9.0,"arp",76,0.4,0.16,0.25],[9,"tbass",52,0.45,0.55,0],[9,"clap",null,0.18,0.28,0.1],[9.0,"hat",null,0.05,0.08,0.2],[9.5,"chip",69,0.5,0.5,0.05],[9.5,"arp",69,0.4,0.16,-0.25],[9.5,"hat",null,0.05,0.16,0.2],[10,"chip",72,1,0.5,0.05],[10.0,"arp",72,0.4,0.16,0.0],[10,"tbass",45,0.45,0.55,0],[10,"kick",null,0.2,0.5,0],[10.0,"hat",null,0.05,0.08,0.2],[10.5,"arp",76,0.4,0.16,0.25],[10.5,"hat",null,0.05,0.16,0.2],[11,"chip",76,1,0.5,0.05],[11.0,"arp",69,0.4,0.16,-0.25],[11,"tbass",52,0.45,0.55,0],[11,"clap",null,0.18,0.28,0.1],[11.0,"hat",null,0.05,0.08,0.2],[11.5,"arp",72,0.4,0.16,0.0],[11.5,"tbass",57,0.45,0.55,0],[11.5,"hat",null,0.05,0.16,0.2],[12,"chip",77,1.5,0.5,0.05],[12.0,"arp",65,0.4,0.16,-0.25],[12,"tbass",41,0.45,0.55,0],[12,"kick",null,0.2,0.5,0],[12.0,"hat",null,0.05,0.08,0.2],[12.5,"arp",69,0.4,0.16,0.0],[12.5,"hat",null,0.05,0.16,0.2],[13.0,"arp",72,0.4,0.16,0.25],[13,"tbass",48,0.45,0.55,0],[13,"clap",null,0.18,0.28,0.1],[13.0,"hat",null,0.05,0.08,0.2],[13.5,"arp",65,0.4,0.16,-0.25],[13.5,"hat",null,0.05,0.16,0.2],[14,"chip",76,0.5,0.5,0.05],[14.0,"arp",69,0.4,0.16,0.0],[14,"tbass",41,0.45,0.55,0],[14,"kick",null,0.2,0.5,0],[14.0,"hat",null,0.05,0.08,0.2],[14.5,"chip",72,0.5,0.5,0.05],[14.5,"arp",72,0.4,0.16,0.25],[14.5,"hat",null,0.05,0.16,0.2],[15,"chip",74,1,0.5,0.05],[15.0,"arp",65,0.4,0.16,-0.25],[15,"tbass",48,0.45,0.55,0],[15,"clap",null,0.18,0.28,0.1],[15.0,"hat",null,0.05,0.08,0.2],[15.5,"arp",69,0.4,0.16,0.0],[15.5,"tbass",53,0.45,0.55,0],[15.5,"hat",null,0.05,0.16,0.2],[16,"chip",72,1,0.5,0.05],[16.0,"arp",72,0.4,0.16,-0.25],[16,"tbass",48,0.45,0.55,0],[16,"kick",null,0.2,0.5,0],[16.0,"hat",null,0.05,0.08,0.2],[16.5,"arp",76,0.4,0.16,0.0],[16.5,"hat",null,0.05,0.16,0.2],[17,"chip",76,0.5,0.5,0.05],[17.0,"arp",79,0.4,0.16,0.25],[17,"tbass",55,0.45,0.55,0],[17,"clap",null,0.18,0.28,0.1],[17.0,"hat",null,0.05,0.08,0.2],[17.5,"chip",79,0.5,0.5,0.05],[17.5,"arp",72,0.4,0.16,-0.25],[17.5,"hat",null,0.05,0.16,0.2],[18,"chip",84,1,0.5,0.05],[18.0,"arp",76,0.4,0.16,0.0],[18,"tbass",48,0.45,0.55,0],[18,"kick",null,0.2,0.5,0],[18.0,"hat",null,0.05,0.08,0.2],[18.5,"arp",79,0.4,0.16,0.25],[18.5,"hat",null,0.05,0.16,0.2],[19,"chip",79,1,0.5,0.05],[19.0,"arp",72,0.4,0.16,-0.25],[19,"tbass",55,0.45,0.55,0],[19,"clap",null,0.18,0.28,0.1],[19.0,"hat",null,0.05,0.08,0.2],[19.5,"arp",76,0.4,0.16,0.0],[19.5,"tbass",60,0.45,0.55,0],[19.5,"hat",null,0.05,0.16,0.2],[20,"chip",79,1,0.5,0.05],[20.0,"arp",67,0.4,0.16,-0.25],[20,"tbass",43,0.45,0.55,0],[20,"kick",null,0.2,0.5,0],[20.0,"hat",null,0.05,0.08,0.2],[20.5,"arp",71,0.4,0.16,0.0],[20.5,"hat",null,0.05,0.16,0.2],[21,"chip",74,0.5,0.5,0.05],[21.0,"arp",74,0.4,0.16,0.25],[21,"tbass",50,0.45,0.55,0],[21,"clap",null,0.18,0.28,0.1],[21.0,"hat",null,0.05,0.08,0.2],[21.5,"chip",71,0.5,0.5,0.05],[21.5,"arp",67,0.4,0.16,-0.25],[21.5,"hat",null,0.05,0.16,0.2],[22,"chip",74,1.5,0.5,0.05],[22.0,"arp",71,0.4,0.16,0.0],[22,"tbass",43,0.45,0.55,0],[22,"kick",null,0.2,0.5,0],[22.0,"hat",null,0.05,0.08,0.2],[22.5,"arp",74,0.4,0.16,0.25],[22.5,"hat",null,0.05,0.16,0.2],[23.0,"arp",67,0.4,0.16,-0.25],[23,"tbass",50,0.45,0.55,0],[23,"clap",null,0.18,0.28,0.1],[23.0,"hat",null,0.05,0.08,0.2],[23.5,"arp",71,0.4,0.16,0.0],[23.5,"tbass",55,0.45,0.55,0],[23.5,"hat",null,0.05,0.16,0.2],[24,"chip",77,1,0.5,0.05],[24.0,"arp",65,0.4,0.16,-0.25],[24,"tbass",41,0.45,0.55,0],[24,"kick",null,0.2,0.5,0],[24.0,"hat",null,0.05,0.08,0.2],[24.5,"arp",69,0.4,0.16,0.0],[24.5,"hat",null,0.05,0.16,0.2],[25,"chip",81,0.5,0.5,0.05],[25.0,"arp",72,0.4,0.16,0.25],[25,"tbass",48,0.45,0.55,0],[25,"clap",null,0.18,0.28,0.1],[25.0,"hat",null,0.05,0.08,0.2],[25.5,"chip",77,0.5,0.5,0.05],[25.5,"arp",65,0.4,0.16,-0.25],[25.5,"hat",null,0.05,0.16,0.2],[26,"chip",76,1,0.5,0.05],[26.0,"arp",69,0.4,0.16,0.0],[26,"tbass",41,0.45,0.55,0],[26,"kick",null,0.2,0.5,0],[26.0,"hat",null,0.05,0.08,0.2],[26.5,"arp",72,0.4,0.16,0.25],[26.5,"hat",null,0.05,0.16,0.2],[27,"chip",72,1,0.5,0.05],[27.0,"arp",65,0.4,0.16,-0.25],[27,"tbass",48,0.45,0.55,0],[27,"clap",null,0.18,0.28,0.1],[27.0,"hat",null,0.05,0.08,0.2],[27.5,"arp",69,0.4,0.16,0.0],[27.5,"tbass",53,0.45,0.55,0],[27.5,"hat",null,0.05,0.16,0.2],[28,"chip",74,1,0.5,0.05],[28.0,"arp",67,0.4,0.16,-0.25],[28,"tbass",43,0.45,0.55,0],[28,"kick",null,0.2,0.5,0],[28.0,"hat",null,0.05,0.08,0.2],[28.5,"arp",71,0.4,0.16,0.0],[28.5,"hat",null,0.05,0.16,0.2],[29,"chip",71,0.5,0.5,0.05],[29.0,"arp",74,0.4,0.16,0.25],[29,"tbass",50,0.45,0.55,0],[29,"clap",null,0.18,0.28,0.1],[29.0,"hat",null,0.05,0.08,0.2],[29.5,"chip",74,0.5,0.5,0.05],[29.5,"arp",67,0.4,0.16,-0.25],[29.5,"hat",null,0.05,0.16,0.2],[30,"chip",79,2,0.5,0.05],[30.0,"arp",71,0.4,0.16,0.0],[30,"tbass",43,0.45,0.55,0],[30,"kick",null,0.2,0.5,0],[30.0,"hat",null,0.05,0.08,0.2],[30.5,"arp",74,0.4,0.16,0.25],[30.5,"hat",null,0.05,0.16,0.2],[31.0,"arp",67,0.4,0.16,-0.25],[31,"tbass",50,0.45,0.55,0],[31,"clap",null,0.18,0.28,0.1],[31.0,"hat",null,0.05,0.08,0.2],[31.5,"arp",71,0.4,0.16,0.0],[31.5,"tbass",55,0.45,0.55,0],[31.5,"hat",null,0.05,0.16,0.2]]};
-var ARC_BGM_VOL=0.36; /* master sedikit di atas 0,30 lama: di speaker HP
+var ARC_BGM_VOL=0.5; /* master sedikit di atas 0,30 lama: di speaker HP
    backsound kalah keras dari SFX (gain 0,9) dan terasa hilang */
-var ARC_BGM = {on:false, timer:0, next:0, idx:0, master:null, lastTick:0, duckUntil:0, notes:0, restarts:0, startedAt:0, resumeAt:0};
+var ARC_BGM = {on:false, timer:0, next:0, idx:0, master:null, ctx:null, lastTick:0, duckUntil:0, notes:0, restarts:0, startedAt:0, resumeAt:0};
 function arcBgmNote(inst,midi,t,dur,vel,pan){
   var c=AC, out=c.createGain(); out.gain.value=vel;
   if(c.createStereoPanner){ var p=c.createStereoPanner(); p.pan.value=pan; out.connect(p); p.connect(ARC_BGM.master); }
@@ -4901,7 +4906,7 @@ function arcBgmSehat(){
      restart: restart membuang nada terantre dan fade-in ulang,
      justru terdengar seperti musik hilang sesaat. Itu diperbaiki
      di tempat oleh arcBgmMulai (tick + pulihkan gain). */
-  return !!(ARC_BGM.on&&ARC_BGM.master&&ARC_BGM.timer);
+  return !!(ARC_BGM.on&&ARC_BGM.master&&ARC_BGM.timer&&ARC_BGM.ctx===AC);
 }
 function arcBgmMulai(){
   if(!BGM.on) return;
@@ -4920,7 +4925,7 @@ function arcBgmMulai(){
   m.gain.setValueAtTime(0.0001,c.currentTime);
   m.gain.linearRampToValueAtTime(ARC_BGM_VOL,c.currentTime+0.8);
   m.connect(c.destination);
-  ARC_BGM.on=true; ARC_BGM.master=m; ARC_BGM.idx=0; ARC_BGM.duckUntil=0;
+  ARC_BGM.on=true; ARC_BGM.master=m; ARC_BGM.ctx=c; ARC_BGM.idx=0; ARC_BGM.duckUntil=0;
   ARC_BGM.next=c.currentTime+0.08; ARC_BGM.lastTick=performance.now(); ARC_BGM.startedAt=performance.now();
   arcBgmTick();
   ARC_BGM.timer=setInterval(arcBgmTick,100);
@@ -4928,7 +4933,7 @@ function arcBgmMulai(){
 function arcBgmBerhenti(segera){
   if(!ARC_BGM.on&&!ARC_BGM.master&&!ARC_BGM.timer) return;
   if(ARC_BGM.timer) clearInterval(ARC_BGM.timer);
-  ARC_BGM.timer=0; ARC_BGM.on=false;
+  ARC_BGM.timer=0; ARC_BGM.on=false; ARC_BGM.ctx=null;
   if(AC&&ARC_BGM.master){
     var m=ARC_BGM.master, t=AC.currentTime;
     try{
@@ -5025,7 +5030,7 @@ setInterval(bgmWatch,1000);
 if(typeof document!=='undefined'&&document.addEventListener){
   document.addEventListener('pointerdown',function(e){
     audioReady();
-    var t=e.target; if(SND&&t&&t.closest&&t.closest('button,.opt,.tile,.dk,.tab,.sw,.gcard,.card')&&!t.closest('#arcStage,#arcCtl')) sfxKlik();
+    var t=e.target; if(SND&&!(typeof arcadeOpen==='function'&&arcadeOpen())&&t&&t.closest&&t.closest('button,.opt,.tile,.dk,.tab,.sw,.gcard,.card')&&!t.closest('#arcStage,#arcCtl')) sfxKlik();
   },true);
   /* Gestur apa pun memulihkan context yang diinterupsi sistem
      (resume dari timer bisa tertahan kebijakan autoplay). keydown
@@ -6214,7 +6219,7 @@ window.openArcade=function(){
   if(s.sleeping){ say('Shhh tidur...'); return; }
   document.body.classList.add('arcmode'); ARC.mode='car'; ARC.tab='info'; $('arcadeMsg').innerText='';
   arcBuild(); arcShow('car'); $('gameResult').style.display='none'; arcTab('info'); $('arcInfo').style.display='block'; $('arcCtl').style.display='block';
-  bgmWatch(); refreshArcade(); arcSel(ARC.sel); setTimeout(function(){ arcCenter(ARC.sel,false); var _sc=document.querySelector('.screen'); if(_sc&&window.innerHeight<760) _sc.scrollIntoView({block:'start'}); },30);
+  audioReady(); arcBgmMulai(); bgmWatch(); refreshArcade(); arcSel(ARC.sel); setTimeout(function(){ arcCenter(ARC.sel,false); var _sc=document.querySelector('.screen'); if(_sc&&window.innerHeight<760) _sc.scrollIntoView({block:'start'}); },30);
 };
 window.closeArcade=function(){ if(quitGame()) return; stopGame(); ARC.mode='off'; document.body.classList.remove('arcmode'); document.body.classList.remove('arcplay'); $('arcInfo').style.display='none'; $('arcCtl').style.display='none'; bgmWatch(); update(); };
 window.closeGame=function(){ if(quitGame()) return; stopGame(); ARC.mode='car'; document.body.classList.remove('arcplay'); arcBuild(); arcShow('car'); $('gameResult').style.display='none'; setMsg(''); arcTab('info'); arcSel(ARC.sel); setTimeout(function(){ arcCenter(ARC.sel,false); },20); refreshArcade(); };
@@ -6248,7 +6253,6 @@ function endGame(score,coins,quit,coinScore){
   var rk=recAdd(G.id,score,coins,won);
   if(quit) arcSfx('keluar'); else arcSfx(won?'menang':'kalah');
   if(rk.isBest&&score>0) setTimeout(function(){ arcSfx('rekor'); },480);
-  if(coins>0) setTimeout(sfxKoin,900);
   var happyGain=quit?6:12; s.coin+=coins; s.happy=Math.min(100,s.happy+happyGain); s.energy=Math.max(0,s.energy-2);
   say(quit?'Keluar lebih dulu. Hadiah sebanding skor: +'+coins+' Koin':'Main selesai! +'+coins+' Koin'); checkQuest('play'); missionAdd('coins',coins); update(); save();
   var hh=$('gameHTML'); if(hh){ hh.onpointerdown=null; hh.onpointerup=null; hh.innerHTML=''; }
@@ -6271,7 +6275,7 @@ window.startMini=function(id){
   for(k=0;k<GINFO.length;k++) if(GINFO[k].id===id) idx=k;
   ARC.sel=idx; ARC.mode='play'; document.body.classList.add('arcplay'); ARC.tab='info'; arcTab('info'); arcShow('play'); H=$('gameHTML');
   $('gameTitle').innerHTML=gameIcon(id,28)+' '+info.name; $('gameHow').innerText=info.how;
-  bgmWatch();
+  audioReady(); arcBgmMulai(); bgmWatch();
   setScore(0); $('gameTime').style.display='none'; $('gameCanvas').style.display='none'; setMsg(''); H.innerHTML=''; $('gameResult').style.display='none';
   GFN[id](function(){ return G.token===tk&&!G.over; });
 };
