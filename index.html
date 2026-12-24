@@ -1444,7 +1444,8 @@ function pinSig(kind,tab){
     (s.eggs||[]).map(function(e){return e.uid+Math.floor(e.hatchAt/60000);}),
     s.fish||null,(typeof LANG!=='undefined'?LANG:''),
     (typeof SHOP_ORDER!=='undefined'?SHOP_ORDER.join(','):''),
-    s.stageSeen,s.look||'']); }catch(e){ return ''; }
+    s.stageSeen,s.look||'',(typeof curTheme!=='undefined'?curTheme:''),
+    (typeof EV!=='undefined'?(EV.acaraKey||''):'')]); }catch(e){ return ''; }
 }
 function pinRegCopy(src){ var o={},k; for(k in src) o[k]=Object.assign({},src[k]); return o; }
 function pinCacheGet(kind,tab){
@@ -2162,7 +2163,13 @@ window.openLobi=function(tab,msg){
     if(!any) b+='<div class="emptybox">'+itemIcon('topi_pesta',54)+'<b>Belum punya gaya</b><small>Beli topi, kalung, syal, sepatu, bola & layangan di Toko, tab Gaya.</small></div>';
   } else if(lobiTab==='bg'){
     b+='<div class="sec">LATAR <small>(ganti suasana rumah)</small></div><div class="igrid">';
-    for(k=0;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; if(id!=='taman'&&!own('bg_'+id)) continue; var th=THEMES[id], act=(s.bg===id);
+    if(typeof EV!=='undefined'&&EV.acaraLatar&&THEMES[EV.acaraLatar]){ var sid=EV.acaraLatar, sth=THEMES[sid], sact=(curTheme===sid), sen=(typeof LANG!=='undefined'&&LANG==='en');
+      b+=pinCard('lobi','bg_'+sid,{tone:toneOf(sth.c||0),icon:imgTag(themeThumb(sid),58,36),name:sth.n,on:sact,
+        badge:sact?'AKTIF':(sen?'EVENT':'ACARA'),badgeCls:'fav',
+        foot:'<span class="ibtn'+(sact?' on':'')+'">'+(sact?'AKTIF':'PASANG')+'</span>',
+        dsub:sact?(sen?'special background showing now':'latar khusus sedang tampil'):(sen?'special background for today only':'latar khusus hari ini saja'),
+        act:sact?'AKTIF':'PASANG',actOff:sact,actClick:"setBg('"+sid+"')"}); }
+    for(k=0;k<THEME_ORDER.length;k++){ id=THEME_ORDER[k]; if(id!=='taman'&&!own('bg_'+id)) continue; var th=THEMES[id], act=(curTheme===id);
       b+=pinCard('lobi','bg_'+id,{tone:toneOf(th.c||0),icon:imgTag(themeThumb(id),58,36),name:th.n+(ownN('bg_'+id)>1?' '+ownN('bg_'+id)+'×':''),on:act,
         badge:act?'AKTIF':'',badgeCls:'fav',
         foot:'<span class="ibtn'+(act?' on':'')+'">'+(act?'AKTIF':'PASANG')+'</span>',
@@ -2197,8 +2204,28 @@ window.toggleGear=function(id){
   update(); save(); openLobi(null,on?g.n+' dicopot & disimpan.':g.n+' dipakai!');
 };
 window.setBg=function(id){
-  if(id!=='taman'&&!own('bg_'+id)) return; s.bg=id;
-  curTheme=(typeof EV!=='undefined'&&EV.natal)?'natal_c':id; skyC.m=-1; getTheme(curTheme);
+  if(id==='natal_c'||id==='tahunbaru_a'){
+    /* Latar khusus hanya bisa dipasang lagi selama tanggal acaranya;
+       s.bg pilihan normal pemain tidak ditimpa. */
+    if(typeof EV==='undefined'||EV.acaraLatar!==id) return;
+    if(s.event) delete s.event.bgPilih;
+    curTheme=id; skyC.m=-1; getTheme(curTheme);
+    petSay('Wah, suasananya jadi '+THEMES[id].n+'! '+THEMES[id].i,3500,2);
+    update(); save(); openLobi(null,'Latar diganti: '+THEMES[id].n); return;
+  }
+  if(id!=='taman'&&!own('bg_'+id)) return; s.bg=id; curTheme=id;
+  /* Mengganti ke latar lain semasa acara: tampilan benar-benar pindah
+     ke latar pilihan dan bubble khusus berhenti. Pilihan dicatat per
+     siklus acara (s.event.bgPilih) supaya tidak ditimpa lagi oleh
+     pemeriksaan berkala maupun saat game dibuka ulang pada tanggal
+     acara yang sama; latar khusus bisa dipasang lagi dari kartu
+     acara di Lobi Latar, dan tahun berikut otomatis lagi. */
+  if(typeof EV!=='undefined'&&EV.acaraLatar){
+    if(!s.event) s.event={ach:{},thr:{},diary:[]};
+    s.event.bgPilih=EV.acaraKey;
+  }
+  window.__evBubble=null;
+  skyC.m=-1; getTheme(curTheme);
   petSay('Wah, suasananya jadi '+THEMES[id].n+'! '+THEMES[id].i,3500,2); update(); save(); openLobi(null,'Latar diganti: '+THEMES[id].n);
 };
 window.toggleFriend=function(id){
@@ -3593,7 +3620,14 @@ function pickGreeting(){
   do{ msg=list[rnd(list.length)]; tries++; }while(msg===lastGreet&&tries<5);
   lastGreet=msg; return msg;
 }
-function greet(){ if(!s||s.sleeping||evo||(window.__fish&&window.__fish.on)) return; var m=pickGreeting(); petSay(m,7000,2); say(m); }
+function greet(){
+  if(!s||s.sleeping||evo||(window.__fish&&window.__fish.on)) return;
+  var ov=document.getElementById('overlay'), cf=document.getElementById('confirm'), tt=document.getElementById('tut');
+  if((ov&&ov.style.display==='flex')||(cf&&cf.style.display==='flex')||
+     (tt&&tt.style.display==='block')||document.body.classList.contains('arcmode')) return;
+  var m=pickGreeting(); petSay(m,7000,2); say(m);
+  window.__evBubble=(typeof curTheme!=='undefined'&&(curTheme==='natal_c'||curTheme==='tahunbaru_a'))?curTheme:null;
+}
 function greetLoop(){ setTimeout(function(){ greet(); greetLoop(); },100000+Math.random()*100000); }
 
 /* ===== TINGKAH LAKU (acak, sesuai mood) ===== */
@@ -8296,6 +8330,115 @@ TH.lebaran={build:function(c){},dyn:dLebaranKampung,fore:function(nf){flowerRow(
 </script>
 
 
+
+<script>
+/* ===== LATAR TAHUN BARU A: LANGIT KEMBANG API =====
+   Khusus acara 31 Desember-1 Januari, otomatis terpasang dan tidak
+   dijual. Latar diam digambar SEKALI jadi SVG lalu di-cache (pola
+   Natal/Ramadhan/Lebaran); yang bergerak hanya kembang api (maks 3
+   ledakan deterministik) dan lampu kelap-kelip pada lapisan dinamis
+   yang dibatasi PERF. Kembang api HANYA menyala jam 21.00-03.00 jam
+   game (s.minute, sama dengan langit yang tampil); di luar itu langit
+   bersih tanpa roket/ledakan, lampu hias boleh tetap menyala.
+   Kembang api digambar di BELAKANG objek latar: sesudah digambar,
+   dihapus tepat di piksel opak latar SVG (pinus, tali lampu, tiang
+   lampu, siluet kampung, bukit, tanah) memakai lapisan latar
+   ter-cache sebagai masker alpha, satu drawImage 200x125 di lapisan
+   dinamis terbatas, tanpa gambar ulang latar. Kilau lampu digambar
+   sesudahnya supaya lampu tetap menyala di depan. */
+var TB_LAMPU=[];
+var TB_WARNA=['#ff5a6a','#ffd166','#7ae0a8','#7ab8ff','#ff9ad5','#c9b8ff'];
+function tbApiNyala(){
+  var m=(typeof s!=='undefined'&&s&&typeof s.minute==='number')?s.minute:0;
+  return m>=21*60||m<3*60;
+}
+function tbTanah(o){
+  bgTerrain(o,{far:'#1c2a52',farTop:'#2a3a6a',farDk:'#16224a',mid:'#1e3a44',midTop:'#2a4c58',midDk:'#18303a',grass:'#1f4a3e',stripe:'#1b4238',top:'#2c5c4c',path:'#8a7a5c',pathE1:'#a8946e',pathE1b:'#9a8462',pathE2:'#6a5c42',tuft:'#2c6a52',tuftHi:'#3a8a68',speckA:'#7a6a4e',speckB:'#b8a47e',pebble:'#6a5c42',pebbleHi:'#9a8462'});
+}
+function tbTaliLampu(o,y0,amp,langkah){
+  var x;
+  for(x=0;x<200;x++){ var y=Math.round(y0+Math.sin(x*0.045)*amp); if(x%2===0) o.px(x,y,'#3a3a5e'); }
+  for(x=6;x<200;x+=langkah){ var ly=Math.round(y0+Math.sin(x*0.045)*amp)+2;
+    TB_LAMPU.push([x,ly,TB_WARNA[Math.floor(x/langkah)%TB_WARNA.length]]); o.px(x,ly,'#fff2c8'); }
+}
+function tbTiangLampu(o,x,base){
+  o.rc(x,base-20,2,20,'#3a3a52'); o.rc(x-3,base-1,8,2,'#2c2c42');
+  o.ell(x+1,base-23,4.6,4.6,'#4a4a66'); o.ell(x+1,base-23,3.2,3.2,'#ffe9a0');
+  o.px(x,base-24,'#fff8d8'); o.rc(x-3,base-28,8,1,'#3a3a52');
+  TB_LAMPU.push([x+1,base-23,'#ffd166']);
+}
+var TB_LEDAK=[[34,30,'#ff6b8a',0,17],[152,24,'#ffd166',58,15],[104,44,'#7ec8ff',112,13]];
+function tbKembangApi(){
+  var i,k;
+  for(i=0;i<TB_LEDAK.length;i++){
+    var bx=TB_LEDAK[i][0], by=TB_LEDAK[i][1], col=TB_LEDAK[i][2],
+        t=(fr+TB_LEDAK[i][3])%170, R=TB_LEDAK[i][4];
+    if(t<34){ var ry=94-(94-by)*(t/34);
+      ctx.globalAlpha=0.95; ctx.fillStyle='#fff2c8'; ctx.fillRect(bx,Math.round(ry),2,2);
+      ctx.globalAlpha=0.55; ctx.fillStyle=col;
+      for(k=1;k<=4;k++) ctx.fillRect(bx,Math.round(ry)+k*3,1,2);
+      ctx.globalAlpha=1; continue; }
+    if(t>=122) continue;
+    var age=t-34, rr=Math.min(R,age*0.55), al=Math.max(0,1-age/88);
+    ctx.globalAlpha=al; ctx.fillStyle=col;
+    for(k=0;k<18;k++){ var an=k/18*6.283;
+      ctx.fillRect(Math.round(bx+Math.cos(an)*rr),Math.round(by+Math.sin(an)*rr+age*0.05),2,2); }
+    ctx.fillStyle='#ffffff';
+    for(k=0;k<12;k++){ var an2=k/12*6.283+0.26;
+      ctx.fillRect(Math.round(bx+Math.cos(an2)*rr*0.62),Math.round(by+Math.sin(an2)*rr*0.62+age*0.04),1,1); }
+    ctx.globalAlpha=al*0.8; ctx.fillStyle='#fff6cc'; ctx.fillRect(bx-1,by-1,3,3);
+    ctx.globalAlpha=1;
+  }
+}
+function sTahunBaruA(){
+  TB_LAMPU=[];
+  var o=BGS(311), r=o.r, i;
+  tbTanah(o);
+  /* tanpa ledakan diam di SVG: siang langit harus bersih */
+  var hx=[8,30,158,180];
+  for(i=0;i<hx.length;i++){ o.rc(hx[i],70,16,14,'#141c3c'); o.tri(hx[i]+8,62,20,9,'#101634');
+    o.rc(hx[i]+3,75,3,3,'#ffd166'); o.rc(hx[i]+10,78,3,3,'#ffe9a8');
+    TB_LAMPU.push([hx[i]+4,76,'#ffd166']); }
+  bgPine(o,14,98,52,'#122e33','#1a4040',null); bgPine(o,188,98,58,'#122e33','#1a4040',null);
+  bgPine(o,34,96,34,'#16363a','#1e4a4a',null); bgPine(o,168,96,30,'#16363a','#1e4a4a',null);
+  o.rc(128,104,26,8,'#b44a5e'); for(i=0;i<26;i+=5) o.rc(128+i,104,2,8,'#e8d8c8');
+  o.rc(128,111,26,1,'#8a3448'); o.rc(138,99,9,6,'#c9834f'); o.rc(138,99,9,2,'#a86838');
+  o.rc(150,98,3,7,'#3a9a6a'); o.rc(151,96,1,2,'#ffd166');
+  tbTiangLampu(o,52,100); tbTiangLampu(o,118,100);
+  tbTaliLampu(o,58,3,13);
+  for(i=0;i<30;i++) o.px(Math.floor(r()*200),90+Math.floor(r()*32),(i%2)?'#3a8a68':'#ffd166');
+  return o.svg();
+}
+function dTahunBaruA(nf){
+  var i,t=fr;
+  if(tbApiNyala()){
+    tbKembangApi();
+    var cc=getTheme('tahunbaru_a');
+    ctx.globalCompositeOperation='destination-out'; ctx.globalAlpha=1;
+    ctx.drawImage(cc.day,0,0);
+    ctx.globalCompositeOperation='source-over';
+  }
+  for(i=0;i<TB_LAMPU.length;i++){
+    var tw=0.5+0.5*Math.sin(t*0.14+i*1.9); tw=0.3+0.7*tw*tw;
+    var a=(0.25+0.75*Math.max(nf,0.15))*tw;
+    ctx.globalAlpha=a*0.32; ctx.fillStyle=TB_LAMPU[i][2]; ctx.fillRect(TB_LAMPU[i][0]-2,TB_LAMPU[i][1]-2,5,5);
+    ctx.globalAlpha=Math.min(1,a+0.3); ctx.fillRect(TB_LAMPU[i][0]-1,TB_LAMPU[i][1]-1,2,2);
+  }
+  ctx.globalAlpha=1;
+}
+function fTahunBaruA(nf){
+  var xs=[8,58,108,158,204], i;
+  for(i=0;i<xs.length;i++){ ell(ctx,xs[i],127,15,5,'#241c44'); ell(ctx,xs[i]+3,127,11,3,'#32265c'); }
+  for(i=0;i<14;i++){ ctx.fillStyle=TB_WARNA[i%TB_WARNA.length];
+    ctx.fillRect(6+i*14,121+(i%3),2,1); }
+}
+/* Tidak masuk THEME_ORDER: tidak dijual di Toko, tidak muncul di Jual.
+   Di Lobi Latar hanya muncul sebagai kartu acara selama 31 Des-1 Jan. */
+THEMES.tahunbaru_a={n:'Langit Kembang Api',i:'🎆',c:0,lv:1,d:'Ledakan kembang api di atas bukit gelap.'};
+BGSVG.tahunbaru_a=sTahunBaruA;
+TH.tahunbaru_a={build:function(c){},dyn:dTahunBaruA,fore:fTahunBaruA,sky:['#2a3478',0.30],noClouds:true,nightCol:'rgba(10,10,40,0.10)'};
+</script>
+
 <script>
 /* ===== LATAR NATAL C: HUTAN PINUS =====
    Khusus acara 25 Desember, otomatis terpasang dan tidak dijual.
@@ -8401,7 +8544,7 @@ TH.natal_c={build:function(c){},dyn:dNatalC,fore:fNatalC,sky:['#4a2a7a',0.38],ni
    hanya latar acara, makanan Lebaran, sapaan edisi khusus, pencapaian
    diary, dan THR. EV.offset = koreksi hari bila ketetapan pemerintah
    berbeda dari kalender hitungan. */
-var EV={phase:'biasa',hijri:null,offset:0,sim:null,natal:false};
+var EV={phase:'biasa',hijri:null,offset:0,sim:null,natal:false,tahunBaru:false,tbHari:0,acaraLatar:null,acaraKey:null,lastKhusus:''};
 var EV_FOODS=['ketupat','opor','nastar','kastengel','putrisalju'];
 ITEMS.ketupat={n:'Ketupat',i:'🍙',c:18,lv:1,cat:'food',eff:{hunger:30,happy:16}};
 ITEMS.opor={n:'Opor Ayam',i:'🍲',c:24,lv:1,cat:'food',eff:{hunger:38,happy:20}};
@@ -8416,7 +8559,9 @@ ICONS.putrisalju=function(){return iE(17,32,10,6,'#fffaf0')+iE(32,32,10,6,'#ffff
 /* Teks Inggris acara masuk kamus yang sama */
 [['Malam Ramadhan','Ramadhan Night'],['Bulan sabit, lentera, beduk & masjid mungil.','Crescent moon, lanterns, bedug drum & a tiny mosque.'],
  ['Lebaran Kampung','Eid Village'],['Gerbang kampung, masjid joglo, flamboyan & sawah.','Village gate, joglo mosque, flamboyant tree & rice fields.'],
- ['Opor Ayam','Chicken Opor'],['Kue Nastar','Pineapple Tart'],['Putri Salju','Snow White Cookies']
+ ['Opor Ayam','Chicken Opor'],['Kue Nastar','Pineapple Tart'],['Putri Salju','Snow White Cookies'],
+ ['Hutan Pinus Natal','Christmas Pine Forest'],['Rusa, lentera jalan & senja ungu.','A deer, path lanterns & purple dusk.'],
+ ['Langit Kembang Api','Fireworks Sky'],['Ledakan kembang api di atas bukit gelap.','Fireworks bursting over dark hills.']
 ].forEach(function(r){ LX.push(r); LMAP.en[r[0]]=r[1]; });
 function evHijri(d){
   try{
@@ -8434,9 +8579,67 @@ function evPhase(h){
   if(h.m===10&&h.d>5) return 'after';
   return 'biasa';
 }
+function evPilihKhusus(arr){
+  var m=arr[Math.floor(Math.random()*arr.length)], tries=0;
+  while(m===EV.lastKhusus&&tries<5){ m=arr[Math.floor(Math.random()*arr.length)]; tries++; }
+  EV.lastKhusus=m; return m;
+}
+function evBubbleBoleh(){
+  if(!s||s.sleeping||evo||(window.__fish&&window.__fish.on)) return false;
+  var ov=document.getElementById('overlay'), cf=document.getElementById('confirm'), tt=document.getElementById('tut');
+  if((ov&&ov.style.display==='flex')||(cf&&cf.style.display==='flex')||
+     (tt&&tt.style.display==='block')||document.body.classList.contains('arcmode')) return false;
+  return true;
+}
 function evSpeech(){
   if(!s) return null;
   var h=s.minute/60, nm=s.name, en=(LANG==='en');
+  /* Bubble khusus HANYA semasa latar khususnya benar-benar tampil.
+     Kalau pemain mengganti ke latar lain, kata-kata khusus ini tidak
+     muncul lagi sampai latar khusus dipasang kembali. */
+  if(EV.natal&&curTheme==='natal_c'){
+    return evPilihKhusus(en
+      ? ['Merry Christmas! The pine forest is sparkling tonight 🎄✨',
+         'Look, the little deer came to celebrate with us 🦌💖',
+         'The lanterns are glowing... warm wishes for you, my love 🕯️',
+         'Snow, gifts and you. Best Christmas ever, '+nm+' is so happy 🎁',
+         'May your heart be as warm as these lights tonight ✨']
+      : ['Selamat Natal! Hutan pinusnya berkilau malam ini 🎄✨',
+         'Lihat, rusa mungilnya ikut merayakan bareng kita 🦌💖',
+         'Lenteranya menyala hangat... semoga hatimu juga hangat ya 🕯️',
+         'Salju, hadiah, dan kamu. Natal terindah, '+nm+' senang sekali 🎁',
+         'Semoga damai dan sukacita menyertaimu hari ini ✨']);
+  }
+  if(EV.tahunBaru&&curTheme==='tahunbaru_a'){
+    if(EV.tbHari===31&&h<21) return evPilihKhusus(en
+      ? ['Tonight we welcome the new year! Fireworks start at nine 🎆',
+         'Last day of the year... thank you for taking care of '+nm+' 💖',
+         'Get ready, the sky will sparkle tonight ✨']
+      : ['Malam ini kita sambut tahun baru! Kembang api mulai jam sembilan 🎆',
+         'Hari terakhir tahun ini... terima kasih sudah merawat '+nm+' 💖',
+         'Siap-siap ya, langitnya akan berkilau malam ini ✨']);
+    if(EV.tbHari===31) return evPilihKhusus(en
+      ? ['The fireworks are up! Counting down together 🎆✨',
+         'Almost midnight... make a wish, my love 🌟',
+         'Boom! Look at the sky, it is so pretty 🎇']
+      : ['Kembang apinya naik! Hitung mundur bareng yuk 🎆✨',
+         'Sebentar lagi tengah malam... buat permohonan ya 🌟',
+         'Duar! Lihat langitnya, cantik sekali 🎇']);
+    if(h<3) return evPilihKhusus(en
+      ? ['Happy New Year! We made it, together 🎆💖',
+         'New year, new adventures with '+nm+' ✨',
+         'The fireworks are celebrating us tonight 🎇']
+      : ['Selamat Tahun Baru! Kita sampai di sini bareng-bareng 🎆💖',
+         'Tahun baru, petualangan baru bareng '+nm+' ✨',
+         'Kembang apinya merayakan kita malam ini 🎇']);
+    return evPilihKhusus(en
+      ? ['Happy New Year! May this year be kind to you 🌅💖',
+         'First day of the year with '+nm+', let us make it lovely ✨',
+         'New year wishes: healthy, happy, and lots of snacks 🍙']
+      : ['Selamat Tahun Baru! Semoga tahun ini baik untukmu 🌅💖',
+         'Hari pertama tahun ini bareng '+nm+', kita buat indah ya ✨',
+         'Harapan tahun baru: sehat, bahagia, dan banyak camilan 🍙']);
+  }
   if(EV.phase==='lebaran'){
     if(h<10) return en?'Happy Eid al-Fitr! Please forgive me, body and soul 🌙✨':'Selamat Idul Fitri! Maaf lahir batin ya 🌙✨';
     if(h<16) return en?'The ketupat and opor are so good! THR for you, do not spend it all at once 🧧':'Ketupat opornya enak! THR buat kamu, jangan dihabiskan sekaligus 🧧';
@@ -8469,9 +8672,16 @@ function evRecord(key,labelId,labelEn){
 }
 function evApply(speak){
   var d=EV.sim?new Date(EV.sim+'T12:00:00+07:00'):new Date();
-  /* Natal mengikuti tanggal lokal HP pemain, khusus 25 Desember saja.
-     EV.offset hanya koreksi Hijriah, tidak menggeser tanggal Natal. */
-  EV.natal=(d.getMonth()===11&&d.getDate()===25);
+  /* Natal & Tahun Baru mengikuti tanggal lokal HP pemain: Natal khusus
+     25 Desember, Tahun Baru 31 Desember-1 Januari. EV.offset hanya
+     koreksi Hijriah, tidak menggeser tanggal keduanya. */
+  var mo=d.getMonth(), tgl=d.getDate();
+  EV.natal=(mo===11&&tgl===25);
+  EV.tahunBaru=(mo===11&&tgl===31)||(mo===0&&tgl===1);
+  EV.tbHari=EV.tahunBaru?tgl:0;
+  EV.acaraLatar=EV.natal?'natal_c':(EV.tahunBaru?'tahunbaru_a':null);
+  EV.acaraKey=EV.natal?('natal_c-'+d.getFullYear())
+    :(EV.tahunBaru?('tahunbaru_a-'+(mo===0?d.getFullYear()-1:d.getFullYear())):null);
   if(EV.offset) d=new Date(d.getTime()+EV.offset*86400000);
   EV.hijri=evHijri(d); EV.phase=evPhase(EV.hijri);
   /* Makanan Lebaran hanya di Toko selama 1-5 Syawal; stok Lobi tetap
@@ -8484,10 +8694,17 @@ function evApply(speak){
   if(!s) return;
   if(!s.event) s.event={ach:{},thr:{},diary:[]};
   var changed=false;
-  if(EV.natal){
-    /* Latar Natal terpasang otomatis khusus hari Natal; s.bg pilihan
-       pemain tidak ditimpa dan kembali sesudah 25 Desember lewat. */
-    curTheme='natal_c';
+  if(EV.acaraLatar&&s.event.bgPilih===EV.acaraKey){
+    /* Pemain mengganti ke latar lain semasa acara ini: tampilan tetap
+       latar pilihannya dan bubble khusus tidak muncul. Latar khusus
+       hanya kembali bila dipasang lagi dari Lobi Latar, atau otomatis
+       pada siklus acara tahun berikut. */
+    curTheme=(s.bg==='lebaran'||s.bg==='natal_c'||s.bg==='tahunbaru_a')?'taman':(s.bg||'taman');
+    if(!TH[curTheme]) curTheme='taman';
+  }else if(EV.acaraLatar){
+    /* Latar khusus terpasang otomatis selama tanggal acaranya; s.bg
+       pilihan pemain tidak ditimpa dan kembali sesudah acara lewat. */
+    curTheme=EV.acaraLatar;
   }else if(EV.phase==='ramadhan'){
     /* Latar terpasang otomatis gratis sebulan penuh; kepemilikan dari
        pembelian di Toko tidak disentuh. */
@@ -8505,16 +8722,22 @@ function evApply(speak){
   }else{
     /* Latar acara pergi; kembali ke latar pilihan pemain. Ramadhan yang
        sudah dibeli tetap milik pemain dan bisa dipakai dari Lobi. */
-    curTheme=(s.bg==='lebaran'||s.bg==='natal_c')?'taman':(s.bg||'taman');
+    curTheme=(s.bg==='lebaran'||s.bg==='natal_c'||s.bg==='tahunbaru_a')?'taman':(s.bg||'taman');
     if(curTheme==='ramadhan'&&!own('bg_ramadhan')) curTheme='taman';
     if(!TH[curTheme]) curTheme='taman';
   }
   skyC.m=-1; getTheme(curTheme);
+  if(window.__evBubble&&curTheme!==window.__evBubble){
+    window.__evBubble=null;
+    if(typeof bubble!=='undefined'&&bubble){ bubble.t=0; bubble.pr=0; }
+    var _bb2=document.getElementById('bubble'); if(_bb2) _bb2.style.display='none';
+  }
   update();
   if(changed) save();
-  if(speak){
+  if(speak&&evBubbleBoleh()){
     var m=evSpeech();
-    if(m){ petSay(m,7000,3); say(m); }
+    if(m){ petSay(m,7000,3); say(m);
+      window.__evBubble=(curTheme==='natal_c'||curTheme==='tahunbaru_a')?curTheme:null; }
   }
 }
 var _startGame=startGame, _continueGame=continueGame;
@@ -8523,8 +8746,12 @@ continueGame=function(n){ _continueGame(n); evApply(true); };
 /* Periksa ulang berkala dan saat kembali ke game, supaya acara datang
    dan pergi sendiri tepat waktu walau game dibiarkan terbuka. */
 setInterval(function(){
-  var before=EV.phase, beforeNatal=EV.natal; evApply(false);
-  if(s&&EV.phase!==before&&EV.natal===beforeNatal){ var m=evSpeech(); if(m){ petSay(m,7000,3); say(m); } }
+  var before=EV.phase, beforeAcara=EV.acaraKey; evApply(false);
+  if(s&&(EV.phase!==before||EV.acaraKey!==beforeAcara)&&evBubbleBoleh()){
+    var m=evSpeech();
+    if(m){ petSay(m,7000,3); say(m);
+      window.__evBubble=(curTheme==='natal_c'||curTheme==='tahunbaru_a')?curTheme:null; }
+  }
 },60000);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) evApply(false); });
 evApply(false);
