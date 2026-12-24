@@ -2197,7 +2197,8 @@ window.toggleGear=function(id){
   update(); save(); openLobi(null,on?g.n+' dicopot & disimpan.':g.n+' dipakai!');
 };
 window.setBg=function(id){
-  if(id!=='taman'&&!own('bg_'+id)) return; s.bg=id; curTheme=id; skyC.m=-1; getTheme(id);
+  if(id!=='taman'&&!own('bg_'+id)) return; s.bg=id;
+  curTheme=(typeof EV!=='undefined'&&EV.natal)?'natal_c':id; skyC.m=-1; getTheme(curTheme);
   petSay('Wah, suasananya jadi '+THEMES[id].n+'! '+THEMES[id].i,3500,2); update(); save(); openLobi(null,'Latar diganti: '+THEMES[id].n);
 };
 window.toggleFriend=function(id){
@@ -8294,6 +8295,104 @@ function dLebaranKampung(nf){
 TH.lebaran={build:function(c){},dyn:dLebaranKampung,fore:function(nf){flowerRow(['#ffb05a','#ffd166','#ffffff','#ff9ab0']);},sky:['#ffb36b',0.14],nightCol:'rgba(38,34,86,0.30)'};
 </script>
 
+
+<script>
+/* ===== LATAR NATAL C: HUTAN PINUS =====
+   Khusus acara 25 Desember, otomatis terpasang dan tidak dijual.
+   Latar diam digambar SEKALI jadi SVG lalu di-cache (pola Ramadhan/
+   Lebaran/Desa Salju); yang bergerak hanya salju +-70 titik dan lampu
+   kelap-kelip pada lapisan dinamis yang dibatasi PERF. Langit tetap
+   mengikuti jam pemain (siang/senja/malam) dengan tint ungu lembut. */
+var NAT_LAMPU=[], NAT_BINTANG=null;
+var NAT_WARNA=['#ff5a6a','#ffd166','#7ae0a8','#7ab8ff','#ff9ad5'];
+function natSalju(o){ bgTerrain(o,{far:'#c9d9f2',farTop:'#e8f2ff',farDk:'#b4c8e8',mid:'#e2ecfa',midTop:'#f8fcff',midDk:'#cfdff4',grass:'#f4f9ff',stripe:'#e2edfa',top:'#ffffff',path:'#dde9f8',pathE1:'#f6faff',pathE1b:'#eaf2fc',pathE2:'#b8cce6',tuft:'#c9daf0',tuftHi:'#ffffff',speckA:'#c0d2ec',speckB:'#ffffff',pebble:'#b0c2de',pebbleHi:'#e8f0fa'}); }
+function natHadiah(o,x,y,w,h,box,pita){
+  o.rc(x,y,w,h,box); o.rc(x,y,w,1,box);
+  o.rc(x+Math.floor(w/2)-1,y,2,h,pita); o.rc(x,y+Math.floor(h/2)-1,w,2,pita);
+  o.ell(x+w/2-2,y-1,2,1.4,pita); o.ell(x+w/2+2,y-1,2,1.4,pita); o.px(x+w/2,y-1,pita);
+  o.rc(x,y+h-1,w,1,'rgba(90,110,160,0.35)');
+}
+function natPohon(o,cx,base,h){
+  var i,k,tiers=5;
+  o.shadow(cx,base+1,Math.round(h*0.34),3,'#5a6a9a',0.35);
+  o.rc(cx-2,base-5,5,5,'#6a4a3a'); o.rc(cx-2,base-5,2,5,'#8a6248');
+  for(i=0;i<tiers;i++){
+    var top=base-h+Math.round(i*(h-10)/tiers), th=Math.round(h/tiers)+5;
+    var w=Math.round(8+(i+1)*(h*0.62/tiers));
+    o.tri(cx,top,w,th,'#1e6a4a'); o.tri(cx-1,top,Math.max(3,w-4),Math.max(3,th-2),'#2a8a5e');
+    o.tri(cx-2,top,Math.max(2,w-10),Math.max(2,th-5),'#3aa874');
+    o.px(cx-Math.round(w/2)+1,top+th-2,'#ffffff'); o.px(cx+Math.round(w/2)-2,top+th-2,'#ffffff');
+    o.rc(cx-Math.round(w/4),top+2,Math.round(w/3),1,'#eaf6ff');
+    var n=Math.max(3,Math.round(w/7));
+    for(k=0;k<n;k++){
+      var t=n===1?0.5:k/(n-1), lx=Math.round(cx-w/2+3+t*(w-6));
+      var ly=Math.round(top+th-4+Math.sin(t*Math.PI)*2.5);
+      NAT_LAMPU.push([lx,ly,NAT_WARNA[(i*2+k)%NAT_WARNA.length]]);
+      o.px(lx,ly,'#fff2c8');
+    }
+    for(k=0;k<3;k++){ var bx=cx+Math.round((o.r()-0.5)*(w-8)), by=top+3+Math.floor(o.r()*(th-6));
+      o.rc(bx,by,2,2,NAT_WARNA[Math.floor(o.r()*NAT_WARNA.length)]); }
+  }
+  var sy=base-h-3; NAT_BINTANG=[cx,sy];
+  o.rc(cx-1,sy-3,2,7,'#ffd166'); o.rc(cx-4,sy,8,2,'#ffd166');
+  o.px(cx-3,sy-2,'#ffe9a8'); o.px(cx+3,sy-2,'#ffe9a8'); o.px(cx-3,sy+3,'#ffe9a8'); o.px(cx+3,sy+3,'#ffe9a8');
+  o.rc(cx,sy-1,1,3,'#fff6cc');
+}
+function sNatalC(){
+  NAT_LAMPU=[];
+  var o=BGS(239), r=o.r, i;
+  natSalju(o);
+  for(i=0;i<11;i++) bgPine(o,6+i*19,82,26+((i*7)%14),'#1a4a4e','#256a62','#eaf6ff');
+  bgPine(o,18,96,48,'#1e5a52','#2a7a68','#ffffff');
+  natPohon(o,168,98,62);
+  natHadiah(o,146,93,9,6,'#e8483f','#ffd166'); natHadiah(o,182,94,8,5,'#7a4ad5','#ffffff');
+  natHadiah(o,158,95,7,5,'#2a9a6a','#ff5a6a');
+  /* rusa mungil kiri-tengah */
+  o.shadow(72,98,14,2,'#5a6a9a',0.35);
+  o.ell(72,88,11,6,'#b07a4e'); o.ell(70,87,9,5,'#c48a58');
+  o.rc(80,78,4,9,'#b07a4e'); o.ell(85,77,4.6,3.6,'#c48a58'); o.px(89,78,'#e8483f'); o.px(86,76,'#2a2a34');
+  o.line(83,74,80,66,'#8a6248'); o.line(81,70,76,67,'#8a6248'); o.line(82,72,85,66,'#8a6248');
+  o.rc(64,92,3,6,'#9a683c'); o.rc(77,92,3,6,'#9a683c'); o.rc(64,97,4,1,'#5a4028'); o.rc(77,97,4,1,'#5a4028');
+  o.rc(68,83,9,3,'#e8483f'); o.px(70,84,'#ffd166'); o.px(74,84,'#ffd166');
+  o.ell(61,86,2.4,2,'#ffffff');
+  /* lentera di sepanjang jalan */
+  var px2=[34,104,128];
+  for(i=0;i<3;i++){ o.rc(px2[i],86,2,11,'#5a4a3a'); o.rc(px2[i]-2,81,6,6,'#4a4a5c');
+    o.rc(px2[i]-1,82,4,4,'#ffe9a0'); o.rc(px2[i]-3,80,8,1,'#ffffff');
+    NAT_LAMPU.push([px2[i],84,'#ffd166']); }
+  for(i=0;i<24;i++) o.rc(Math.floor(r()*200),90+Math.floor(r()*30),2,1,(i%2)?'#ffffff':'#d2e0f4');
+  return o.svg();
+}
+function dNatalC(nf){
+  var i,t=fr;
+  for(i=0;i<NAT_LAMPU.length;i++){
+    var tw=0.5+0.5*Math.sin(t*0.14+i*1.9); tw=0.3+0.7*tw*tw;
+    var a=(0.35+0.65*Math.max(nf,0.25))*tw;
+    ctx.globalAlpha=a*0.35; ctx.fillStyle=NAT_LAMPU[i][2]; ctx.fillRect(NAT_LAMPU[i][0]-2,NAT_LAMPU[i][1]-2,5,5);
+    ctx.globalAlpha=Math.min(1,a+0.25); ctx.fillRect(NAT_LAMPU[i][0]-1,NAT_LAMPU[i][1]-1,2,2);
+  }
+  ctx.globalAlpha=1;
+  if(NAT_BINTANG){ var g=0.5+0.5*Math.sin(t*0.08);
+    ctx.globalAlpha=(0.25+0.55*g)*(0.4+0.6*nf); ctx.fillStyle='#ffd166';
+    ctx.fillRect(NAT_BINTANG[0]-6,NAT_BINTANG[1]-1,13,3); ctx.fillRect(NAT_BINTANG[0]-1,NAT_BINTANG[1]-6,3,13); ctx.globalAlpha=1; }
+  ctx.fillStyle='#ffffff';
+  for(i=0;i<70;i++){ var fx=(((i*53)%SW)+Math.sin(fr*0.02+i)*4+SW)%SW,
+    fy=((fr*(0.3+(i%4)*0.1)+i*17)%(SHH+6))-3, sz=(i%5===0)?2:1;
+    ctx.globalAlpha=0.9; ctx.fillRect(Math.round(fx),Math.round(fy),sz,sz); }
+  ctx.globalAlpha=1;
+}
+function fNatalC(nf){
+  var xs=[10,60,110,160,205], i;
+  for(i=0;i<xs.length;i++){ ell(ctx,xs[i],127,16,5,'#ffffff'); ell(ctx,xs[i]+3,127,12,3,'#eaf2ff'); }
+  ctx.fillStyle='#ff5a6a'; ctx.fillRect(30,121,2,1); ctx.fillRect(132,122,2,1);
+  ctx.fillStyle='#3f8f6a'; ctx.fillRect(29,120,3,1); ctx.fillRect(131,121,3,1);
+}
+/* Tidak masuk THEME_ORDER: tidak dijual di Toko, tidak muncul di Lobi/Jual. */
+THEMES.natal_c={n:'Hutan Pinus Natal',i:'🦌',c:0,lv:1,d:'Rusa, lentera jalan & senja ungu.'};
+BGSVG.natal_c=sNatalC;
+TH.natal_c={build:function(c){},dyn:dNatalC,fore:fNatalC,sky:['#4a2a7a',0.38],nightCol:'rgba(44,30,100,0.42)'};
+</script>
+
 <script>
 /* ===== ACARA KALENDER RAMADHAN & LEBARAN =====
    Tanggal Hijriah otomatis dari kalender Islam bawaan browser memakai
@@ -8302,7 +8401,7 @@ TH.lebaran={build:function(c){},dyn:dLebaranKampung,fore:function(nf){flowerRow(
    hanya latar acara, makanan Lebaran, sapaan edisi khusus, pencapaian
    diary, dan THR. EV.offset = koreksi hari bila ketetapan pemerintah
    berbeda dari kalender hitungan. */
-var EV={phase:'biasa',hijri:null,offset:0,sim:null};
+var EV={phase:'biasa',hijri:null,offset:0,sim:null,natal:false};
 var EV_FOODS=['ketupat','opor','nastar','kastengel','putrisalju'];
 ITEMS.ketupat={n:'Ketupat',i:'🍙',c:18,lv:1,cat:'food',eff:{hunger:30,happy:16}};
 ITEMS.opor={n:'Opor Ayam',i:'🍲',c:24,lv:1,cat:'food',eff:{hunger:38,happy:20}};
@@ -8370,6 +8469,9 @@ function evRecord(key,labelId,labelEn){
 }
 function evApply(speak){
   var d=EV.sim?new Date(EV.sim+'T12:00:00+07:00'):new Date();
+  /* Natal mengikuti tanggal lokal HP pemain, khusus 25 Desember saja.
+     EV.offset hanya koreksi Hijriah, tidak menggeser tanggal Natal. */
+  EV.natal=(d.getMonth()===11&&d.getDate()===25);
   if(EV.offset) d=new Date(d.getTime()+EV.offset*86400000);
   EV.hijri=evHijri(d); EV.phase=evPhase(EV.hijri);
   /* Makanan Lebaran hanya di Toko selama 1-5 Syawal; stok Lobi tetap
@@ -8382,7 +8484,11 @@ function evApply(speak){
   if(!s) return;
   if(!s.event) s.event={ach:{},thr:{},diary:[]};
   var changed=false;
-  if(EV.phase==='ramadhan'){
+  if(EV.natal){
+    /* Latar Natal terpasang otomatis khusus hari Natal; s.bg pilihan
+       pemain tidak ditimpa dan kembali sesudah 25 Desember lewat. */
+    curTheme='natal_c';
+  }else if(EV.phase==='ramadhan'){
     /* Latar terpasang otomatis gratis sebulan penuh; kepemilikan dari
        pembelian di Toko tidak disentuh. */
     curTheme='ramadhan';
@@ -8399,7 +8505,7 @@ function evApply(speak){
   }else{
     /* Latar acara pergi; kembali ke latar pilihan pemain. Ramadhan yang
        sudah dibeli tetap milik pemain dan bisa dipakai dari Lobi. */
-    curTheme=(s.bg==='lebaran')?'taman':(s.bg||'taman');
+    curTheme=(s.bg==='lebaran'||s.bg==='natal_c')?'taman':(s.bg||'taman');
     if(curTheme==='ramadhan'&&!own('bg_ramadhan')) curTheme='taman';
     if(!TH[curTheme]) curTheme='taman';
   }
@@ -8417,8 +8523,8 @@ continueGame=function(n){ _continueGame(n); evApply(true); };
 /* Periksa ulang berkala dan saat kembali ke game, supaya acara datang
    dan pergi sendiri tepat waktu walau game dibiarkan terbuka. */
 setInterval(function(){
-  var before=EV.phase; evApply(false);
-  if(s&&EV.phase!==before){ var m=evSpeech(); if(m){ petSay(m,7000,3); say(m); } }
+  var before=EV.phase, beforeNatal=EV.natal; evApply(false);
+  if(s&&EV.phase!==before&&EV.natal===beforeNatal){ var m=evSpeech(); if(m){ petSay(m,7000,3); say(m); } }
 },60000);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) evApply(false); });
 evApply(false);
