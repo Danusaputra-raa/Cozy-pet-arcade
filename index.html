@@ -12317,7 +12317,9 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
 })();
 </script>
 <script>
-/* Tour Jalan-Jalan Kereta v63 (prototipe 11 dipasang): 7 daerah satu jalur
+/* Tour Jalan-Jalan Kereta v64: bubble pengunjung jarang tampil
+   (4 detik, lalu diam 45-75 detik) supaya layar perjalanan bersih.
+   Basis v63 (prototipe 11 dipasang): 7 daerah satu jalur
    melingkar jarak berbeda, KM odometer, quest pengunjung transit maks 4,
    panel dua baris ikon ringkas, stasiun pemberhentian, jam+cuaca waktu,
    oleh-oleh kecil + stempel utama + tiket langka. Sprite di-cache sekali,
@@ -12363,7 +12365,8 @@ var cache={},builds=0,drawCalls=0;
 var live={on:false,loaded:false,forSlot:null,forSave:null,th:'hutan',to:null,dist:420,auto:0,
 totalKm:0,speed:1,eff:1,phase:'run',dwellT:0,stationX:999,departDist:0,t:0,ui:0,acc:1,
 frames:0,drawMs:0,passengers:[],boardingList:[],alightingList:[],stamps:[],stampTicketDay:null,
-mood:null,stationNote:null,waitingAway:false,awayNotice:null,selPass:null,talkKind:null,savedAt:0};
+mood:null,stationNote:null,waitingAway:false,awayNotice:null,selPass:null,talkKind:null,talkSeat:null,
+talk:null,talkNextAt:null,talkCount:0,savedAt:0};
 var PHASES={
  pagi:{n:'Pagi',ic:'🌅',top:'#8fb8d8',bot:'#ffd9a8',sun:'#ffd9a0',sunX:210,sunY:52,tint:'rgba(255,170,150,.05)',cloud:'rgba(255,238,224,.5)'},
  siang:{n:'Siang',ic:'☀️',top:'#5fb2e8',bot:'#d8f2ff',sun:'#fff0b0',sunX:360,sunY:34,tint:null,cloud:'rgba(255,255,255,.55)'},
@@ -12913,7 +12916,7 @@ function refreshPanel(){
   .concat(live.boardingList.map(function(q){return{q:q,boarding:true};}));
  if(live.selPass!=null&&live.selPass>=icons.length)live.selPass=null;
  var iconHtml=icons.length?icons.map(function(it,i){
-   var q=it.q,cls=(it.boarding?'boarding':'')+(live.talkKind===q.kind?' talk':'')+(live.selPass===i?' sel':'');
+   var q=it.q,cls=(it.boarding?'boarding':'')+(live.talk&&live.talkSeat===i?' talk':'')+(live.selPass===i?' sel':'');
    return '<button class="'+cls.trim()+'" title="'+PASS[q.kind].n+' → '+THEMES[q.dest].n[li()]+'" aria-label="'+PASS[q.kind].n+(en()?' heading to ':' tujuan ')+THEMES[q.dest].n[li()]+'" onclick="__KR.pilihPass('+i+')">'+PASS[q.kind].ic+(q.disappointed?'<span class="sad">😔</span>':'')+'</button>';
   }).join(''):'<span class="empty">○○○○</span>';
  var ringkas,terpilih=false;
@@ -12962,6 +12965,89 @@ function rute(open){
  }else w.classList.remove('open');
 }
 
+
+/* ===== bubble pengunjung: sesekali saja, lalu tutup =====
+   Layar perjalanan harus bersih. Bubble tampil 4 detik; bubble
+   santai/kecewa berikutnya baru 45-75 detik sesudah bubble tutup.
+   Naik/turun di stasiun boleh bubble singkat saat berhenti, lalu
+   tutup saat berangkat dan jadwal santai dihitung ulang dari sana. */
+var TALK_SHOW=4,TALK_MIN=45,TALK_MAX=75,TALK_SEATS=[76,96,124,154];
+function talkGap(){return TALK_MIN+Math.random()*(TALK_MAX-TALK_MIN);}
+function scheduleTalk(from){live.talkNextAt=(from==null?live.t:from)+talkGap();}
+function setTalk(mode,q,tx,seat,sad,line){
+ live.talk={mode:mode,kind:q?q.kind:null,dest:q?q.dest:null,tx:tx,
+  sad:!!sad,line:line||0,until:live.t+TALK_SHOW};
+ live.talkKind=q?q.kind:null;live.talkSeat=(seat==null?null:seat);
+ /* Bubble berikutnya dihitung dari saat bubble ini tutup. */
+ scheduleTalk(live.talk.until);
+}
+function clearTalk(reschedule){
+ var was=live.talk;
+ live.talk=null;live.talkKind=null;live.talkSeat=null;
+ if(was&&reschedule)scheduleTalk(Math.max(live.t,was.until));
+}
+function talkText(){
+ var tk=live.talk;if(!tk)return null;
+ if(tk.mode==='boarding')
+  return (en()?'Take me to ':'Antar aku ke ')+THEMES[tk.dest].n[li()]+
+   (en()?' please ':' ya ')+PASS[tk.kind].ic;
+ if(tk.mode==='alighting')
+  return en()?'Thank you for the ride! 💖':'Terima kasih sudah diantar! 💖';
+ var arr=tk.sad?(en()?PASS[tk.kind].sadEn:PASS[tk.kind].sad)
+              :(en()?PASS[tk.kind].linesEn:PASS[tk.kind].lines);
+ return arr[tk.line%arr.length];
+}
+function talkStillValid(){
+ var tk=live.talk;if(!tk)return false;
+ var list=tk.mode==='boarding'?live.boardingList
+         :tk.mode==='alighting'?live.alightingList:live.passengers;
+ return list.some(function(q){return q.kind===tk.kind&&q.dest===tk.dest;});
+}
+function updateTalk(){
+ if(live.talk){
+  if(live.t>=live.talk.until||!talkStillValid())clearTalk(true);
+  else return;
+ }
+ if(live.talkNextAt==null){scheduleTalk();return;}
+ if(live.t<live.talkNextAt)return;
+ /* Sudah waktunya, tetapi hanya bicara saat kereta benar-benar
+    berjalan dan ada pengunjung. Selain itu cek lagi 15 detik lagi;
+    layar tetap bersih, tidak ada bubble yang mengejar-ngejar. */
+ if(!live.passengers.length||live.speed===0||
+    (live.phase!=='run'&&live.phase!=='depart')){
+  live.talkNextAt=live.t+15;return;
+ }
+ live.talkCount++;
+ var sadPool=live.passengers.filter(function(q){return q.disappointed;});
+ var q,sad=false;
+ if(sadPool.length&&live.talkCount%2===1){
+  /* Kecewa sesekali: bergilir dengan kata santai, tidak terus-menerus. */
+  q=sadPool[Math.floor(Math.random()*sadPool.length)];sad=true;
+ }else{
+  q=live.passengers[Math.floor(Math.random()*live.passengers.length)];
+ }
+ var idx=live.passengers.indexOf(q);
+ var arr=sad?PASS[q.kind].sad:PASS[q.kind].lines;
+ setTalk('ambient',q,TALK_SEATS[idx%TALK_SEATS.length],idx,sad,
+  Math.floor(Math.random()*arr.length));
+}
+function stationTalk(){
+ /* Satu bubble singkat di stasiun: yang naik didahulukan karena
+    tujuannya informasi quest, kalau tidak ada yang naik barulah
+    ucapan terima kasih yang turun. Stasiun sepi = tanpa bubble. */
+ if(live.boardingList.length){
+  var bq=live.boardingList[0];
+  setTalk('boarding',bq,245,live.passengers.length,false,0);
+ }else if(live.alightingList.length){
+  setTalk('alighting',live.alightingList[0],130,null,false,0);
+ }else{
+  clearTalk(false);
+  /* Jangan langsung bicara sesudah stasiun sepi. */
+  if(live.talkNextAt==null||live.talkNextAt<live.t+20)
+   live.talkNextAt=live.t+20;
+ }
+}
+
 /* ===== gambar adegan: sprite cache, tempel-geser parallax ===== */
 function drawBg(x,th,dist,phase){
  var far=farStrip(th,phase),gr=groundStrip(th),lay=layout(th);
@@ -12988,22 +13074,8 @@ function drawPassengers(x,t){
    x.drawImage(passSprite(q.kind),226+i*18,104+Math.abs(Math.sin(t*5+i))*2,20,20);drawCalls++;
    RR(x,240+i*18,120,11,9,2,'#a85a4a');R(x,243+i*18,116,5,5,'#7a4038');});
  }
- var talk=null,tx=92,slot=Math.max(0,Math.floor(t/7)||0);
- live.talkKind=null;
- if(live.phase==='dwell'&&live.boardingList.length){
-  var bq=live.boardingList[slot%live.boardingList.length];
-  talk=(en()?'Take me to ':'Antar aku ke ')+THEMES[bq.dest].n[li()]+(en()?' please ':' ya ')+PASS[bq.kind].ic;
-  tx=245;live.talkKind=bq.kind;
- }else if(live.phase==='dwell'&&live.alightingList.length){
-  talk=en()?'Thank you for the ride! 💖':'Terima kasih sudah diantar! 💖';tx=130;
- }else if(live.passengers.length){
-  var q=live.passengers[slot%live.passengers.length];
-  var sad=q.disappointed&&slot%2===0;
-  var arr=sad?(en()?PASS[q.kind].sadEn:PASS[q.kind].sad):(en()?PASS[q.kind].linesEn:PASS[q.kind].lines);
-  talk=arr[Math.floor(slot/(sad?2:1))%arr.length];
-  tx=seats[live.passengers.indexOf(q)%seats.length];live.talkKind=q.kind;
- }
- if(talk)bubble(x,tx,104,talk);
+ /* Bubble hanya digambar selama jadwal singkatnya aktif. */
+ if(live.talk)bubble(x,live.talk.tx,104,talkText());
 }
 function drawScene(x){
  drawCalls=0;var phase=phaseOf(gameMinute()),i;
@@ -13076,7 +13148,8 @@ function loadSave(){
  live.mood=sv?sv.mood||null:null;live.stationNote=sv?sv.stationNote||null:null;
  live.savedAt=sv&&sv.savedAt?sv.savedAt:0;
  live.eff=live.phase==='dwell'?0:live.speed;
- live.waitingAway=false;live.awayNotice=null;live.selPass=null;live.talkKind=null;
+ live.waitingAway=false;live.awayNotice=null;live.selPass=null;live.talkKind=null;live.talkSeat=null;
+ live.talk=null;live.talkNextAt=null;live.talkCount=0;
  live.loaded=true;live.forSlot=(typeof currentSlot!=='undefined'?currentSlot:null);live.forSave=s;
 }
 function arriveAtStation(silent){
@@ -13093,6 +13166,7 @@ function arriveAtStation(silent){
  live.boardingList=gen.list;live.mood=gen.mood;live.stationNote=gen.note;
  live.waitingAway=false;
  var msg=(en()?'Arriving at ':'Sampai di Stasiun ')+THEMES[live.to].short[li()]+(en()?' Station 🚉 Brief stop.':' 🚉 Berhenti sebentar ya.');
+ if(silent){clearTalk(false);scheduleTalk();}else stationTalk();
  if(!silent){
   if(typeof say==='function')say(msg);
   if(done.length)toast(done.map(function(q){return (en()?'Thank you! ':'Terima kasih! ')+rewardText(q,live.to);}).join('<br>'));
@@ -13206,6 +13280,7 @@ function enter(){
  var bub=document.getElementById('bubble');if(bub)bub.style.display='none';
  if(typeof bubble!=='undefined'&&bubble){bubble.t=0;bubble.pr=0;}
  live.on=true;live.acc=1;live.ui=0;
+ clearTalk(false);live.talkCount=0;scheduleTalk();
  refreshPanel();
  if(live.awayNotice){toast(live.awayNotice);live.awayNotice=null;}
  else if(typeof say==='function')say(en()?'All aboard! Sit back and enjoy the view 🚂':'Naik kereta yuk! Duduk santai, nikmati pemandangannya 🚂');
@@ -13213,6 +13288,7 @@ function enter(){
 }
 function exit(silent,keepSavedAt){
  var wasOn=live.on;
+ clearTalk(false);live.talkNextAt=null;
  if(wasOn)syncSave(keepSavedAt?live.savedAt:Date.now());
  live.on=false;
  if(wasOn&&typeof saveNow==='function')saveNow();
@@ -13233,6 +13309,9 @@ function startApproach(){
  refreshPanel();
 }
 function startDepart(){
+ if(live.talk&&(live.talk.mode==='boarding'||live.talk.mode==='alighting')){
+  clearTalk(false);scheduleTalk();
+ }
  live.boardingList.forEach(function(q){if(live.passengers.length<MAX_PASS)live.passengers.push(q);});
  live.boardingList=[];live.alightingList=[];live.stationNote=null;
  live.waitingAway=false;live.selPass=null;
@@ -13253,6 +13332,7 @@ function step(dt){
  var sec=Math.min(.05,dt/60);
  live.t+=sec;live.ui+=sec;
  live.passengers.forEach(function(q){q.wait+=sec;refreshDisappointed(q);});
+ updateTalk();
  if(live.speed===0){
   live.eff=0;
  }else if(live.phase==='run'){
@@ -13321,6 +13401,7 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   live.savedAt=Date.now()-sec*1000;syncSave(live.savedAt);
   exit(true,true);enter();return window.__KR.state();},
  _setAuto:function(v){live.auto=v;},
+ _setTalkNext:function(sec){live.talkNextAt=live.t+sec;},
  _addQuest:function(kind,dest,wait,stops){
   var q=mkQuest(kind,posTh(),dest);q.wait=wait||0;q.stopsPassed=stops||0;refreshDisappointed(q);
   if(live.passengers.length<MAX_PASS)live.passengers.push(q);refreshPanel();return q;},
@@ -13340,7 +13421,12 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   mood:live.mood,waitingAway:live.waitingAway,
   stamps:live.stamps.slice(),stampTicketDay:live.stampTicketDay,
   rewardRules:{sepi:.45,biasa:.45,ramai:.10,maxPass:MAX_PASS,ticketFarKm:TICKET_FAR_KM,ticketFarChance:TICKET_FAR_CHANCE},
-  selPass:live.selPass,talkKind:live.talkKind,
+  selPass:live.selPass,talkKind:live.talkKind,talkSeat:live.talkSeat,
+  talkVisible:!!live.talk,talkMode:live.talk?live.talk.mode:null,
+  talkText:talkText(),talkSad:!!(live.talk&&live.talk.sad),
+  talkIn:live.talk?+Math.max(0,live.talk.until-live.t).toFixed(2):0,
+  talkNextIn:live.talkNextAt==null?null:+Math.max(0,live.talkNextAt-live.t).toFixed(2),
+  talkShowSec:TALK_SHOW,talkGapMin:TALK_MIN,talkGapMax:TALK_MAX,
   passIcons:document.querySelectorAll('#krPassIcons button').length,
   passNames:Object.keys(PASS).map(function(k){return PASS[k].n;}),
   minute:gameMinute(),phaseOfDay:phaseOf(gameMinute()),
