@@ -12317,7 +12317,9 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
 })();
 </script>
 <script>
-/* Tour Jalan-Jalan Kereta v64: bubble pengunjung jarang tampil
+/* Tour Jalan-Jalan Kereta v65: transisi daerah mulus sapuan
+   lembut dari kanan selama berangkat, tidak berkedip.
+   Basis v64: bubble pengunjung jarang tampil
    (4 detik, lalu diam 45-75 detik) supaya layar perjalanan bersih.
    Basis v63 (prototipe 11 dipasang): 7 daerah satu jalur
    melingkar jarak berbeda, KM odometer, quest pengunjung transit maks 4,
@@ -12357,6 +12359,12 @@ var ORDER=['hutan','kampung','pantai','sawah','danau','kota','salju'];
 var LEG_KM={hutan:12,kampung:18,pantai:15,sawah:10,danau:22,kota:26,salju:20};
 var TOTAL_KM=123;
 var MAX_PASS=4,STATION_X=42,STATION_W=216,APPROACH_LEAD=4.8;
+/* Transisi daerah: sapuan lembut selama berangkat sejauh
+   DEPART_DIST px; batas menyapu dari kanan (390, di luar layar)
+   ke kiri (-110) dengan pita feather TRANS_FEATHER px. Stasiun
+   (lebar 216 dari x=42) sudah keluar penuh di 258px, jauh
+   sebelum transisi selesai, jadi tidak ada yang hilang mendadak. */
+var DEPART_DIST=460,TRANS_FEATHER=190;
 function nextTh(th){return ORDER[(ORDER.indexOf(th)+1)%ORDER.length];}
 function legKm(th){return LEG_KM[th||live.th];}
 function legSec(th){return legKm(th)/18*120;} /* 18 km = +-2 menit pada Jalan */
@@ -13077,12 +13085,44 @@ function drawPassengers(x,t){
  /* Bubble hanya digambar selama jadwal singkatnya aktif. */
  if(live.talk)bubble(x,live.talk.tx,104,talkText());
 }
+/* Kemajuan transisi daerah 0..1 dan posisi batas sapuannya.
+   smoothstep supaya awal/akhir sapuan pelan, tengahnya mengalir:
+   perubahan tidak terasa, tapi daerahnya sudah berganti. */
+function transP(){
+ if(live.phase!=='depart'||!live.to)return null;
+ var p=Math.max(0,Math.min(1,live.departDist/DEPART_DIST));
+ return p*p*(3-2*p);
+}
+function transBoundary(){
+ var p=transP();if(p==null)return null;
+ return 390-500*p; /* 390 (kanan luar layar) -> -110 (kiri luar) */
+}
 function drawScene(x){
  drawCalls=0;var phase=phaseOf(gameMinute()),i;
  drawBg(x,live.th,live.dist,phase);
  if(live.phase==='depart'&&live.to){
-  var bl=Math.min(1,live.departDist/170);bl=bl*bl*(3-2*bl);
-  if(bl>0){x.globalAlpha=bl;drawBg(x,live.to,live.dist,phase);x.globalAlpha=1;}
+  /* Daerah baru masuk bertahap dari kanan: digambar ke kanvas
+     transisi yang di-cache, dimasker gradien lembut (transparan
+     di kiri batas, pekat di kanan batas), lalu ditempel sekali.
+     Langit/tanah berubah perlahan di pita feather, objek daerah
+     baru muncul dari kanan mengikuti batas, objek lama keluar
+     ke kiri seperti perjalanan sungguhan. Bukan alpha global
+     serentak yang membuat ghosting dan terasa berkedip. */
+  var bx=transBoundary(),half=TRANS_FEATHER/2;
+  if(bx-half<300){
+   if(!cache.transCv)cache.transCv=mk(300,170);
+   var tc=cache.transCv,tx=tc.getContext('2d');
+   tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
+   tx.clearRect(0,0,300,170);
+   drawBg(tx,live.to,live.dist,phase);
+   var gr=tx.createLinearGradient(bx-half,0,bx+half,0);
+   gr.addColorStop(0,'rgba(0,0,0,0)');
+   gr.addColorStop(1,'rgba(0,0,0,1)');
+   tx.globalCompositeOperation='destination-in';
+   tx.fillStyle=gr;tx.fillRect(0,0,300,170);
+   tx.globalCompositeOperation='source-over';
+   x.drawImage(tc,0,0);drawCalls++;
+  }
  }
  var P=PHASES[phase],wn=weatherNow();
  if(P.tint){x.fillStyle=P.tint;x.fillRect(0,0,300,170);}
@@ -13354,7 +13394,7 @@ function step(dt){
   live.eff=live.speed*Math.max(.12,Math.min(1,Math.sqrt((live.departDist+8)/100)));
   var d2=sec*46*live.eff;
   live.dist+=d2;live.stationX-=d2;live.departDist+=d2;
-  if(live.departDist>=190)finishDepart();
+  if(live.departDist>=DEPART_DIST)finishDepart();
  }
  if(live.ui>.25){live.ui=0;refreshPanel();}
  live.acc+=sec;
@@ -13415,6 +13455,10 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   km:+(live.totalKm+((live.phase==='run'||live.phase==='approach')?kmNow():0)).toFixed(2),
   sisaKm:+Math.max(0,legKm()-kmNow()).toFixed(2),
   phase:live.phase,stationX:Math.round(live.stationX),dwellT:+live.dwellT.toFixed(2),
+  departDist:Math.round(live.departDist),departTotal:DEPART_DIST,
+  transP:(function(){var p=transP();return p==null?null:+p.toFixed(3);})(),
+  transBoundary:(function(){var b=transBoundary();return b==null?null:Math.round(b);})(),
+  transFeather:TRANS_FEATHER,
   passengers:live.passengers.map(function(q){return{kind:q.kind,name:PASS[q.kind].n,from:q.from,dest:q.dest,km:q.km,reward:q.reward,wait:Math.round(q.wait||0),stopsPassed:q.stopsPassed||0,disappointed:!!q.disappointed};}),
   boardingList:live.boardingList.map(function(q){return{kind:q.kind,name:PASS[q.kind].n,dest:q.dest,km:q.km};}),
   alightingList:live.alightingList.map(function(q){return{kind:q.kind,name:PASS[q.kind].n,dest:q.dest,km:q.km,granted:!!q.granted,ticketGot:q.ticketGot||0};}),
