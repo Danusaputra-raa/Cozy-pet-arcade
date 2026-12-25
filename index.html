@@ -12317,8 +12317,11 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
 })();
 </script>
 <script>
-/* Tour Jalan-Jalan Kereta v65: transisi daerah mulus sapuan
-   lembut dari kanan selama berangkat, tidak berkedip.
+/* Tour Jalan-Jalan Kereta v66: panel KM utama jadi sisa km
+   menurun menuju stasiun berikutnya sampai 0, odometer total
+   tetap tersimpan tapi hanya tampil kecil di panel Rute.
+   Basis v65: transisi daerah mulus sapuan lembut dari kanan
+   selama berangkat, tidak berkedip.
    Basis v64: bubble pengunjung jarang tampil
    (4 detik, lalu diam 45-75 detik) supaya layar perjalanan bersih.
    Basis v63 (prototipe 11 dipasang): 7 daerah satu jalur
@@ -12852,6 +12855,7 @@ var CSS='#krCanvas{position:absolute;inset:0;width:100%;height:100%;image-render
 '#krPassIcons button .sad{position:absolute;right:-3px;bottom:-4px;font-size:9px;line-height:1}'+
 '#krPassIcons .empty{font-size:11px;font-weight:900;opacity:.38;letter-spacing:2px}'+
 '#krRoute .km{font-size:15px;font-weight:900;color:#c96a1e;white-space:nowrap;font-variant-numeric:tabular-nums}'+
+'#krRoute .km small{font-size:10px;font-weight:800;opacity:.65}'+
 '#krBar{height:5px;border-radius:3px;background:rgba(90,65,45,.16);overflow:hidden;margin:6px 0 2px}'+
 '#krFill{height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,#7fb069,#e8a33d)}'+
 '#krRoute .r2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:1px;height:28px}'+
@@ -12896,9 +12900,35 @@ t.appendChild(document.createTextNode(' '+txt));}
 function fmtKm(v){var t=v.toFixed(1);return en()?t:t.replace('.',',');}
 function kmNow(){return live.auto/legSec()*legKm();}
 function posTh(){return (live.phase==='dwell'||live.phase==='depart')&&live.to?live.to:live.th;}
+/* Km yang sudah ditempuh menuju stasiun berikutnya. Saat berangkat
+   (depart) kereta sudah meninggalkan stasiun live.to menuju stasiun
+   sesudahnya: departDist px setara departDist/46 detik jalan
+   (0,15 km/detik pada Jalan), jadi sisa km langsung menurun sejak
+   berangkat dan menyambung ke fase run tanpa melompat naik. */
+function departKm(){
+ return live.phase==='depart'&&live.to
+  ?Math.min(legKm(live.to),live.departDist/46*0.15):0;
+}
+function kmLegNow(){
+ if(live.phase==='depart')return departKm();
+ if(live.phase==='run'||live.phase==='approach')return kmNow();
+ return 0;
+}
+/* Sisa km menuju stasiun berikutnya: angka besar panel.
+   Menurun sampai 0 saat berhenti di stasiun (dwell), lalu terisi
+   jarak jalur berikutnya yang berbeda-beda tiap tempat. */
+function sisaStasiun(){
+ if(live.phase==='dwell')return 0;
+ if(live.phase==='depart'&&live.to)return Math.max(0,legKm(live.to)-departKm());
+ return Math.max(0,legKm()-kmNow());
+}
+/* Odometer total: terus bertambah tanpa batas/reset, tersimpan di
+   s.kereta.totalKm, hanya ditampilkan kecil di panel Rute. */
+function odoKm(){return live.totalKm+kmLegNow();}
 function sisaKe(dest){
  var base=routeKm(posTh(),dest);
  if(live.phase==='run'||live.phase==='approach')base-=kmNow();
+ else if(live.phase==='depart')base-=departKm();
  return Math.max(0,base);
 }
 function syncClockLabel(){
@@ -12919,7 +12949,7 @@ function refreshPanel(){
  if(!live.on)return;
  syncClockLabel();syncSave();
  var r=document.getElementById('krRoute'),f=document.getElementById('krFill');
- var sisaKm=Math.max(0,legKm()-kmNow());
+ var sisaKm=sisaStasiun();
  var icons=live.passengers.map(function(q){return{q:q,boarding:false};})
   .concat(live.boardingList.map(function(q){return{q:q,boarding:true};}));
  if(live.selPass!=null&&live.selPass>=icons.length)live.selPass=null;
@@ -12942,29 +12972,35 @@ function refreshPanel(){
  }
  var jalur;
  if(live.phase==='dwell')jalur='🚉 '+(en()?'at the station':'di stasiun');
- else if(live.phase==='depart')jalur='🚂 '+(en()?'departing → ':'berangkat → ')+THEMES[live.to].singkat[li()];
- else if(live.phase==='approach')jalur='🚉 '+(en()?'slowing down → ':'melambat → ')+THEMES[live.to].singkat[li()]+' '+fmtKm(sisaKm)+' km';
- else jalur='→ '+THEMES[nextTh(live.th)].singkat[li()]+' '+fmtKm(sisaKm)+' km';
+ else if(live.phase==='depart')jalur='🚂 '+(en()?'departing → ':'berangkat → ')+THEMES[live.to].singkat[li()]
+  +' · '+(en()?'next station ':'stasiun berikut ')+THEMES[nextTh(live.to)].singkat[li()];
+ else if(live.phase==='approach')jalur='🚉 '+(en()?'slowing down → ':'melambat → ')+(en()?'':'Stasiun ')+THEMES[live.to].singkat[li()]+(en()?' Station':'');
+ else jalur='→ '+(en()?'':'Stasiun ')+THEMES[nextTh(live.th)].singkat[li()]+(en()?' Station':'');
  var reg=(live.phase==='dwell'||live.phase==='depart')&&live.to
   ?'🚉 '+(en()?'Station ':'Stasiun ')+THEMES[live.to].singkat[li()]
   :'🚂 '+THEMES[live.th].short[li()];
- var odo=live.totalKm+((live.phase==='run'||live.phase==='approach')?kmNow():0);
- if(r)r.innerHTML='<div class="r1"><span class="reg">'+reg+'</span><span id="krPassIcons">'+iconHtml+'</span><b class="km">'+fmtKm(odo)+' km</b></div>'+
+ var sisaTxt=en()?fmtKm(sisaKm)+' km <small>left</small>'
+  :'<small>sisa</small> '+fmtKm(sisaKm)+' km';
+ if(r)r.innerHTML='<div class="r1"><span class="reg">'+reg+'</span><span id="krPassIcons">'+iconHtml+'</span><b class="km">'+sisaTxt+'</b></div>'+
   '<div class="r2"><small>'+(terpilih?ringkas:(live.phase==='dwell'?ringkas:(live.phase==='depart'?jalur:jalur+' · '+ringkas)))+
   (live.speed===0&&live.phase!=='dwell'?(en()?' · stopped':' · berhenti'):'')+
   '</small><button id="krRuteBtn" onclick="__KR.rute(true)">'+(en()?'Route':'Rute')+'</button></div>';
- if(f)f.style.width=(live.phase==='dwell'||live.phase==='depart'?100:Math.min(100,live.auto/legSec()*100))+'%';
+ if(f)f.style.width=(live.phase==='dwell'?100:live.phase==='depart'&&live.to?Math.min(100,departKm()/legKm(live.to)*100):Math.min(100,live.auto/legSec()*100))+'%';
  document.querySelectorAll('#krCtl button').forEach(function(b){b.classList.toggle('on',+b.dataset.sp===live.speed);});
 }
 function rute(open){
  var w=document.getElementById('krSheetWrap');if(!w)return;
  if(open){
+  var subEl=document.getElementById('krSheetSub');
+  if(subEl)subEl.textContent=en()
+   ?'123 km loop · odometer '+fmtKm(odoKm())+' km'
+   :'Total rute 123 km · odometer '+fmtKm(odoKm())+' km';
   var info={hutan:'🌲',kampung:'🏡',pantai:'🌅',sawah:'🌾',danau:'🛶',kota:'🌙',salju:'❄️'};
   var cur=posTh(),nx=nextTh(cur);
   document.getElementById('krList').innerHTML=ORDER.map(function(k){
    var tag=k===cur?(en()?'You are here':'Di sini'):(k===nx?(en()?'Next':'Berikutnya'):LEG_KM[k]+' km');
    var sub=(en()?'leg to ':'jalur ke ')+THEMES[nextTh(k)].n[li()]+' · '+LEG_KM[k]+' km'+
-    (k===cur&&live.phase!=='dwell'?(en()?' · ':' · sisa ')+fmtKm(Math.max(0,legKm()-kmNow()))+' km':'');
+    (k===cur&&live.phase!=='dwell'?(en()?' · ':' · sisa ')+fmtKm(sisaStasiun())+' km':'');
    return '<div class="krRow'+(k===cur?' cur':'')+'" data-th="'+k+'"><span class="ic">'+info[k]+'</span><span class="nm">'+THEMES[k].n[li()]+'<small>'+sub+'</small></span><span class="tag">'+tag+'</span></div>';
   }).join('');
   requestAnimationFrame(function(){w.classList.add('open');
@@ -13229,7 +13265,9 @@ function applyAway(){
   if(live.dwellT<3)live.dwellT=3;
  }else if(live.speed>0&&elapsed>0){
   if(live.phase==='depart'){
-   live.th=live.to;live.to=null;live.phase='run';live.auto=0;live.stationX=999;live.departDist=0;
+   var dkAway=departKm();
+   live.th=live.to;live.to=null;live.phase='run';live.auto=dkAway/0.15;
+   live.stationX=999;live.departDist=0;
   }
   if(live.phase==='approach'){
    var remainSecA=Math.max(0,(live.stationX-STATION_X))/(23*live.speed);
@@ -13303,7 +13341,7 @@ function enter(){
  top.innerHTML='<div id="krRoute"></div><div id="krBar"><div id="krFill"></div></div>';
  p.appendChild(top);
  var sheet=document.createElement('div');sheet.id='krSheetWrap';
- sheet.innerHTML='<div id="krSheet"><div class="hd"><div><b>🗺 '+(en()?'Journey Route':'Rute Perjalanan')+'</b><small>'+
+ sheet.innerHTML='<div id="krSheet"><div class="hd"><div><b>🗺 '+(en()?'Journey Route':'Rute Perjalanan')+'</b><small id="krSheetSub">'+
   (en()?'7 regions · 123 km loop · the train follows the route':'7 daerah · total rute 123 km · kereta mengikuti jalurnya')+
   '</small></div><button id="krSheetX" aria-label="'+(en()?'Close route':'Tutup rute')+'" onclick="__KR.rute(false)">✕</button></div><div id="krList"></div></div>';
  sheet.addEventListener('click',function(e){if(e.target===sheet)rute(false);});
@@ -13362,7 +13400,9 @@ function startDepart(){
  refreshPanel();
 }
 function finishDepart(){
- live.th=live.to;live.to=null;live.phase='run';live.auto=0;
+ var dk=departKm();
+ live.th=live.to;live.to=null;live.phase='run';
+ live.auto=dk/0.15; /* detik jalan yang sudah ditempuh saat berangkat */
  live.stationX=999;live.eff=live.speed;
  refreshPanel();
 }
@@ -13452,8 +13492,8 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   speed:live.speed,effSpeed:+live.eff.toFixed(3),auto:+live.auto.toFixed(2),
   legKm:legKm(),legSec:+legSec().toFixed(1),totalRouteKm:TOTAL_KM,
   totalKm:+live.totalKm.toFixed(2),
-  km:+(live.totalKm+((live.phase==='run'||live.phase==='approach')?kmNow():0)).toFixed(2),
-  sisaKm:+Math.max(0,legKm()-kmNow()).toFixed(2),
+  km:+odoKm().toFixed(2),
+  sisaKm:+sisaStasiun().toFixed(2),
   phase:live.phase,stationX:Math.round(live.stationX),dwellT:+live.dwellT.toFixed(2),
   departDist:Math.round(live.departDist),departTotal:DEPART_DIST,
   transP:(function(){var p=transP();return p==null?null:+p.toFixed(3);})(),
