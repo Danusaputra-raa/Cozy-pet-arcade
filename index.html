@@ -4204,16 +4204,54 @@ window.toggleRealtime=function(){
 window.toggleSound=function(){ toggleSnd(); reopenSettings(); };
 function svEn(){ return (typeof LANG!=='undefined'&&LANG==='en'); }
 function svEsc(t){ return String(t==null?'':t).replace(/[<>&"']/g,''); }
-function svValid(o){
-  return !!(o&&o.app==='cozy-pet-arcade'&&o.data&&typeof o.data==='object'
-    &&typeof o.data.name==='string'&&o.data.name.length>0&&o.data.name.length<=40
-    &&/^(cat|rabbit|goat)$/.test(o.data.species||'')
-    &&isFinite(o.data.level)&&o.data.level>=1&&o.data.level<=100
-    &&isFinite(o.data.coin)&&o.data.coin>=0);
+/* v70 pengaman file simpanan: isi dikodekan (koin/level tidak terbaca
+   terang-terangan) + kode periksa dari isi; edit manual membuat kode
+   tidak cocok dan file ditolak. Bukan pengaman sempurna — game jalan
+   di HP pemain — tapi edit biasa langsung ketahuan. */
+var SV_KEY='cpa-zein-simpanan-aman-v2';
+function svHash(t){
+  var h1=0x811c9dc5, h2=5381, i, c;
+  for(i=0;i<t.length;i++){ c=t.charCodeAt(i);
+    h1^=c; h1=Math.imul(h1,0x01000193);
+    h2=(Math.imul(h2,33)^c); }
+  function hex(x){ return ('0000000'+(x>>>0).toString(16)).slice(-8); }
+  return hex(h1)+hex(h2);
+}
+function svXor(bin){
+  var out='', i;
+  for(i=0;i<bin.length;i++)
+    out+=String.fromCharCode(bin.charCodeAt(i)^SV_KEY.charCodeAt(i%SV_KEY.length)^((i*31)&255));
+  return out;
+}
+function svPack(data){
+  var enc=btoa(svXor(unescape(encodeURIComponent(JSON.stringify(data)))));
+  return {data:enc, sig:svHash(enc+'|'+SV_KEY)};
+}
+function svValidData(d){
+  return !!(d&&typeof d==='object'
+    &&typeof d.name==='string'&&d.name.length>0&&d.name.length<=40
+    &&/^(cat|rabbit|goat)$/.test(d.species||'')
+    &&isFinite(d.level)&&d.level>=1&&d.level<=100
+    &&isFinite(d.coin)&&d.coin>=0&&d.coin<=999999
+    &&(d.xp==null||(isFinite(d.xp)&&d.xp>=0&&d.xp<=999999))
+    &&(d.day==null||(isFinite(d.day)&&d.day>=1&&d.day<=36500)));
+}
+/* hasil: {data} sah; {err:'old'} file polos lama tanpa kode periksa;
+   {err:'tamper'} kode periksa tidak cocok / isi diubah; {err:'bad'} lain */
+function svUnpack(o){
+  if(!o||o.app!=='cozy-pet-arcade') return {err:'bad'};
+  if(o.version!==2||typeof o.data!=='string'||typeof o.sig!=='string')
+    return {err:(o.data&&typeof o.data==='object')?'old':'bad'};
+  if(o.sig!==svHash(o.data+'|'+SV_KEY)) return {err:'tamper'};
+  var d=null;
+  try{ d=JSON.parse(decodeURIComponent(escape(svXor(atob(o.data))))); }catch(e){}
+  if(!svValidData(d)) return {err:'bounds'};
+  return {data:d};
 }
 window.svExport=function(){
   if(!s) return; saveNow();
-  var payload={app:'cozy-pet-arcade',version:1,slot:currentSlot,exportedAt:new Date().toISOString(),data:s};
+  var pk=svPack(s);
+  var payload={app:'cozy-pet-arcade',version:2,slot:currentSlot,exportedAt:new Date().toISOString(),data:pk.data,sig:pk.sig};
   var blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
   var a=document.createElement('a'), d=new Date();
   a.href=URL.createObjectURL(blob);
@@ -4229,13 +4267,30 @@ window.svImportFile=function(input){
   var r=new FileReader();
   r.onload=function(){
     var o=null; try{ o=JSON.parse(r.result); }catch(e){}
-    if(!svValid(o)){
-      askConfirm(svEn()?'⚠ File not recognized':'⚠ File tidak dikenali',
-        svEn()?'This file is not a valid Cozy Pet Arcade save.<br>Your save is <b>unchanged</b>.'
-             :'File ini bukan simpanan Cozy Pet Arcade yang sah.<br>Simpananmu <b>tidak berubah</b>.',
-        svEn()?'GOT IT':'MENGERTI',function(){ openSettings(); });
+    var un=svUnpack(o);
+    if(!un.data){
+      var ttl,msg;
+      if(un.err==='tamper'){
+        ttl=svEn()?'⚠ Save file was changed':'⚠ File simpanan berubah';
+        msg=svEn()?'Its check code does not match, so the file was edited or damaged and is <b>rejected</b>.<br>Your save is <b>unchanged</b>.'
+                 :'Kode periksanya tidak cocok, file ini sudah diubah atau rusak dan <b>ditolak</b>.<br>Simpananmu <b>tidak berubah</b>.';
+      }else if(un.err==='bounds'){
+        ttl=svEn()?'⚠ Save contents not reasonable':'⚠ Isi simpanan tidak wajar';
+        msg=svEn()?'Coins or level in this file are beyond reasonable limits, so it is <b>rejected</b>.<br>Your save is <b>unchanged</b>.'
+                 :'Koin atau level di file ini melewati batas wajar, jadi <b>ditolak</b>.<br>Simpananmu <b>tidak berubah</b>.';
+      }else if(un.err==='old'){
+        ttl=svEn()?'⚠ Old save file':'⚠ File simpanan lama';
+        msg=svEn()?'This file has no check code, so it is no longer accepted.<br>Export again from the game — your save on this phone is <b>still here</b>.'
+                 :'File ini belum berkode periksa, jadi tidak diterima lagi.<br>Ekspor ulang dari game — simpanan di HP ini <b>masih ada</b>.';
+      }else{
+        ttl=svEn()?'⚠ File not recognized':'⚠ File tidak dikenali';
+        msg=svEn()?'This file is not a valid Cozy Pet Arcade save.<br>Your save is <b>unchanged</b>.'
+                 :'File ini bukan simpanan Cozy Pet Arcade yang sah.<br>Simpananmu <b>tidak berubah</b>.';
+      }
+      askConfirm(ttl,msg,svEn()?'GOT IT':'MENGERTI',function(){ openSettings(); });
       return;
     }
+    o={data:un.data};
     var nm=svEsc(o.data.name);
     askConfirm(svEn()?'📥 Import save?':'📥 Impor simpanan?',
       svEn()?('The file holds <b>'+nm+'</b> (Lv '+o.data.level+', 🪙 '+o.data.coin+').<br>Your current <b>Slot '+currentSlot+'</b> progress will be <b>overwritten</b>. An automatic backup is made before importing.')
@@ -4264,8 +4319,8 @@ window.openSettings=function(){
     +'<div class="sr"><div><b>🔊 Efek suara</b><small>Nyam, glek, purrr, koin, klik, dll.</small></div><div class="sw'+(SND?' on':'')+'" onclick="toggleSound()"><i></i></div></div>'
     +'<div class="sr"><div><b>↺ Reset game</b><small>Hapus semua data dan mulai dari awal.</small></div><button class="rst" onclick="resetSave()">RESET</button></div>'
     +'<div class="svSec" id="svSec"><b>'+(en?'💾 Safe save':'💾 Simpanan aman')+'</b><small>'
-    +(en?'Automatic internal backup, two alternating copies on this device. Export makes a small file for moving to a new phone; Import restores it from your storage.'
-        :'Cadangan internal otomatis dua salinan bergantian di HP ini. Ekspor membuat file kecil untuk pindah HP, Impor memulihkannya dari penyimpananmu.')
+    +(en?'Automatic internal backup, two alternating copies on this device. Export makes a small check-coded file for moving to a new phone (manual edits are rejected); Import restores it from your storage.'
+        :'Cadangan internal otomatis dua salinan bergantian di HP ini. Ekspor membuat file kecil berkode periksa untuk pindah HP (edit manual ditolak), Impor memulihkannya dari penyimpananmu.')
     +'</small><div class="svRow"><button class="svBtn" onclick="svExport()">⬇ '+(en?'EXPORT':'EKSPOR')+'</button>'
     +'<button class="svBtn alt" onclick="document.getElementById(\'svFile\').click()">⬆ '+(en?'IMPORT':'IMPOR')+'</button></div>'
     +'<input id="svFile" type="file" accept=".json,application/json" style="display:none" onchange="svImportFile(this)">'
