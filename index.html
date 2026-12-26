@@ -13647,7 +13647,7 @@ function ambNoise(t0,dur,vol,type,f0,f1,pan){
   g.gain.setValueAtTime(0.0001,t0);
   g.gain.linearRampToValueAtTime(vol,t0+dur*0.45);   /* mengembang */
   g.gain.linearRampToValueAtTime(0.0001,t0+dur);      /* lalu surut */
-  var dest=KERETA_SND.gain;
+  var dest=ambBus();
   if(pan&&c.createStereoPanner){ var p=c.createStereoPanner();
     p.pan.value=pan; p.connect(dest); dest=p; }
   src.connect(fl); fl.connect(g); g.connect(dest);
@@ -13655,7 +13655,7 @@ function ambNoise(t0,dur,vol,type,f0,f1,pan){
 }
 function ambTone(f,t0,dur,vol,f2,pan){
   vol*=AMB_VOL;
-  var dest=KERETA_SND.gain;
+  var dest=ambBus();
   if(pan&&AC&&AC.createStereoPanner){ var p=AC.createStereoPanner();
     p.pan.value=pan; p.connect(dest); dest=p; }
   /* lp 2600 = rasa jauh, tidak tajam di telinga */
@@ -13712,12 +13712,39 @@ var KERETA_AMB=[
    panggil keretaAmbienceTick(regionIdx) dari keretaSuaraTick().
    Hanya bunyi saat kereta benar-benar jalan (speed>0,15) dan Efek
    suara menyala; berhenti/di stasiun = senyap, suasana ikut diam. */
-var KERETA_AMB_STATE={next:0,region:-1};
+var KERETA_AMB_STATE={next:0,region:-1,gain:null,gainParent:null};
+/* Bus gain khusus suara daerah: semua bunyi daerah (termasuk yang
+   sudah terjadwal beberapa detik ke depan) lewat sini, jadi bisa
+   dihentikan sekaligus tepat saat daerah berubah. Tanpa bus ini
+   ombak Pantai yang terjadwal menyeberang terdengar di Sawah. */
+function ambBus(){
+  var st=KERETA_AMB_STATE;
+  if(!AC||!KERETA_SND.gain)return KERETA_SND.gain;
+  if(!st.gain||st.gain.context!==AC||st.gainParent!==KERETA_SND.gain){
+    if(st.gain){try{st.gain.disconnect();}catch(e){}}
+    st.gain=AC.createGain();st.gain.gain.value=1;
+    st.gain.connect(KERETA_SND.gain);st.gainParent=KERETA_SND.gain;
+  }
+  return st.gain;
+}
+function keretaAmbienceStop(){
+  var st=KERETA_AMB_STATE;st.region=-1;st.next=0;
+  if(!st.gain)return;
+  var g=st.gain;st.gain=null;st.gainParent=null;
+  KERETA_SND.log.ambStop=(KERETA_SND.log.ambStop||0)+1;
+  if(AC&&g.context===AC){
+    try{g.gain.cancelScheduledValues(AC.currentTime);
+     g.gain.setValueAtTime(Math.max(g.gain.value,0.0001),AC.currentTime);
+     g.gain.linearRampToValueAtTime(0.0001,AC.currentTime+0.3);}catch(e){}
+    setTimeout(function(){try{g.disconnect();}catch(e){}},450);
+  }else{try{g.disconnect();}catch(e){}}
+}
 function keretaAmbienceTick(regionIdx){
   var k=KERETA_SND;
   if(!live.on||k.speed<0.15) return;
   var t=keretaGain(); if(t===null) return;   /* Efek suara mati: diam */
   if(regionIdx!==KERETA_AMB_STATE.region){   /* baru ganti daerah: */
+    keretaAmbienceStop();                    /* suara lama berhenti tepat */
     KERETA_AMB_STATE.region=regionIdx;       /* jangan langsung bunyi, */
     KERETA_AMB_STATE.next=t+2+Math.random()*3; /* tunggu 2-5 dtk dulu */
     return;
@@ -13742,6 +13769,7 @@ function keretaSuaraTick(){
  }
 }
 function keretaSuaraBerhenti(){
+ keretaAmbienceStop();
  var k=KERETA_SND;
  if(k.timer){clearInterval(k.timer);k.timer=null;}
  if(k.rumbleG&&AC){try{k.rumbleG.gain.setTargetAtTime(0.0001,AC.currentTime,0.18);}catch(e){}}
@@ -13752,7 +13780,7 @@ function keretaSuaraBerhenti(){
 function keretaSuaraAtur(speed){
  var k=KERETA_SND;
  if(!(speed>0.03)||!(typeof SND!=='undefined'&&SND)||!live.on){
-  if(k.timer||k.rumble)keretaSuaraBerhenti();else k.speed=0;
+  if(k.timer||k.rumble)keretaSuaraBerhenti();else{k.speed=0;keretaAmbienceStop();}
   return;
  }
  k.speed=Math.min(1.8,speed);
@@ -14550,6 +14578,7 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   /* Rute hanya peta; lompat daerah ditolak selama ada quest pengunjung */
   if(!live.on||!THEMES[th])return false;
   if(questActive()){if(typeof say==='function')say(en()?'Passengers are aboard, the train follows its route 🚂':'Ada pengunjung di kereta, kereta mengikuti jalurnya 🚂');return false;}
+  keretaAmbienceStop();
   live.th=th;live.to=null;live.auto=0;live.phase='run';live.stationX=999;live.eff=live.speed;live.petNext=null;live.talkPending=null;
   keretaSuaraSync();
   rute(false);refreshPanel();return true;},
@@ -14627,7 +14656,8 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
    sndOn:(typeof SND!=='undefined'?!!SND:null),
    log:{klik:KERETA_SND.log.klik,peluit:KERETA_SND.log.peluit,
     lonceng:KERETA_SND.log.lonceng,rem:KERETA_SND.log.rem,whoosh:KERETA_SND.log.whoosh,
-    amb:KERETA_SND.log.amb||0,ambVol:AMB_VOL,ambRegion:KERETA_AMB_STATE.region}},
+    amb:KERETA_SND.log.amb||0,ambVol:AMB_VOL,ambRegion:KERETA_AMB_STATE.region,
+    ambStop:KERETA_SND.log.ambStop||0,ambGainOn:!!KERETA_AMB_STATE.gain}},
   navDisabled:[].every.call(document.querySelectorAll('.nav .nb'),function(b){return b.disabled;})};}};
 Object.defineProperty(window.__KR,'on',{get:function(){return live.on;}});
 window.openTour=function(){hub();};
