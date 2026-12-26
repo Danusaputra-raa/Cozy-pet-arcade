@@ -101,6 +101,11 @@
   .mdone{background:#e8f8ec; border:2px solid #b8e6c8; border-radius:14px; padding:16px 8px; font-weight:bold; color:#3a7a52; margin:8px 0; line-height:1.6;} .mdone small{font-weight:normal;}
   .sr{display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fff; border:2px solid var(--line); border-radius:14px; padding:10px; margin:6px 0; text-align:left; font-size:12px; color:var(--ink);}
   .sr small{display:block; font-weight:normal; color:#9a8a92; font-size:10px; margin-top:2px; line-height:1.3;}
+  .svSec{margin:6px 0; padding:12px; border:2px solid #f0c9a0; border-radius:14px; background:#fff8ec; text-align:left; font-size:12px; color:var(--ink);}
+  .svSec small{display:block; font-weight:normal; color:#9a7a5f; font-size:10.5px; margin:3px 0 9px; line-height:1.35;}
+  .svRow{display:flex; gap:8px;} .svBtn{flex:1; border:0; border-radius:12px; padding:11px 6px; font-weight:800; cursor:pointer; background:#ff9a3d; color:#fff; box-shadow:0 3px 0 #d97706;}
+  .svBtn.alt{background:#fff; color:#6b4a36; border:2px solid #f0c9a0; box-shadow:0 3px 0 #e5c39c;} .svBtn:active{transform:translateY(2px); box-shadow:0 1px 0 #d97706;}
+  .svStat{font-size:11px; color:#7a5a40; margin-top:8px;}
   .sw{width:46px; height:26px; border-radius:14px; background:#ddd; position:relative; flex:none; cursor:pointer; transition:background .2s;}
   .sw i{position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:left .2s;}
   .sw.on{background:#7ed68a;} .sw.on i{left:23px;}
@@ -2259,8 +2264,10 @@ window.useItem=function(id){
 };
 
 /* ===== simpan ===== */
-var saveT=0;
-function saveNow(){ if(saveT){ clearTimeout(saveT); saveT=0; } if(s) try{ s.savedAt=Date.now(); localStorage.setItem(slotKey(currentSlot), JSON.stringify(s)); }catch(e){} }
+var saveT=0, bakFlip={};
+function bakKey(n,i){ return slotKey(n)+'_bak'+i; }
+function delSlotKeys(n){ try{ localStorage.removeItem(slotKey(n)); localStorage.removeItem(bakKey(n,0)); localStorage.removeItem(bakKey(n,1)); }catch(e){} }
+function saveNow(){ if(saveT){ clearTimeout(saveT); saveT=0; } if(!s) return; try{ s.savedAt=Date.now(); s.saveSeq=(s.saveSeq||0)+1; var txt=JSON.stringify(s); localStorage.setItem(slotKey(currentSlot),txt); bakFlip[currentSlot]=bakFlip[currentSlot]?0:1; localStorage.setItem(bakKey(currentSlot,bakFlip[currentSlot]),txt); }catch(e){} }
 function save(){ if(!s||saveT) return; saveT=setTimeout(saveNow,800); }
 if(window.addEventListener){ window.addEventListener('pagehide',function(){ window.saveNow(); }); }
 if(document.addEventListener){ document.addEventListener('visibilitychange',function(){ if(document.hidden) saveNow(); }); }
@@ -2292,7 +2299,7 @@ window.pick=function(sp,el,quiet){
   book.classList.add('bkSwap');
   setTimeout(function(){ bkRender(sp); book.classList.remove('bkSwap'); },200);
 };
-window.resetSave=function(){ askConfirm('🗑 Hapus Slot '+currentSlot+'?','Progres <b>Slot '+currentSlot+'</b> akan <b>dihapus permanen</b>.<br>Lanjutkan?','HAPUS',function(){ if(saveT){ clearTimeout(saveT); saveT=0; } s=null; try{ localStorage.removeItem(slotKey(currentSlot)); }catch(e){} location.reload(); }); };
+window.resetSave=function(){ askConfirm('🗑 Hapus Slot '+currentSlot+'?','Progres <b>Slot '+currentSlot+'</b> akan <b>dihapus permanen</b>.<br>Lanjutkan?','HAPUS',function(){ if(saveT){ clearTimeout(saveT); saveT=0; } s=null; delSlotKeys(currentSlot); location.reload(); }); };
 
 /* ===== warna & piksel ===== */
 function hex2rgb(h){ h=h.replace('#',''); return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)]; }
@@ -4011,7 +4018,7 @@ window.startGame=function(){
   s={species:chosen,name:nm,hunger:82,happy:78,energy:85,clean:82,health:100,coin:200,level:1,xp:0,xpCurve:2,pers:{},persSeen:'normal',care:careNeutral(),crit:[],cout:[],eggs:[],exp:{},crSeq:1,visit:null,day:1,minute:480,bornAt:Date.now(),stageSeen:'BAYI',inv:{nasi:3,biskuit:2,obat_dasar:1},own:{},equip:{},bg:'taman',out:[],sleeping:false,lightsOff:false,trough:{p:0},poops:[],digest:0,wantPoop:false,realtime:PREF_RT,best:{},eating:0,missions:null,weekly:null};
   rollMissions();
   $('selectScreen').style.display='none'; $('titleScreen').style.display='none'; titleStop(); try{ document.body.classList.add('ingame'); }catch(e){} $('gameScreen').style.display='block';
-  petX=100; initWorld(); pickBehavior(); say('Halo! Aku '+nm+'!'); petSay('Halo! Aku '+nm+'! Mohon bantuannya ya 💖',4500,2); update(); save(); startLoop(); tutStart(true); setTimeout(thumbWarm,20000);
+  petX=100; initWorld(); pickBehavior(); say('Halo! Aku '+nm+'!'); petSay('Halo! Aku '+nm+'! Mohon bantuannya ya 💖',4500,2); update(); try{ localStorage.removeItem(bakKey(currentSlot,0)); localStorage.removeItem(bakKey(currentSlot,1)); }catch(e){} saveNow(); startLoop(); tutStart(true); setTimeout(thumbWarm,20000);
 };
 window.continueGame=function(n){
   if(n) currentSlot=n; var d=loadSave(); if(!d) return; s=d; s.eating=0; if(!s.inv) s.inv={};
@@ -4195,12 +4202,74 @@ window.toggleRealtime=function(){
   say(s.realtime?'Waktu nyata aktif 🕒 (jam & langit mengikuti jam perangkat)':'Jam game normal (1 hari ± 12 menit)'); openSettings();
 };
 window.toggleSound=function(){ toggleSnd(); reopenSettings(); };
+function svEn(){ return (typeof LANG!=='undefined'&&LANG==='en'); }
+function svEsc(t){ return String(t==null?'':t).replace(/[<>&"']/g,''); }
+function svValid(o){
+  return !!(o&&o.app==='cozy-pet-arcade'&&o.data&&typeof o.data==='object'
+    &&typeof o.data.name==='string'&&o.data.name.length>0&&o.data.name.length<=40
+    &&/^(cat|rabbit|goat)$/.test(o.data.species||'')
+    &&isFinite(o.data.level)&&o.data.level>=1&&o.data.level<=100
+    &&isFinite(o.data.coin)&&o.data.coin>=0);
+}
+window.svExport=function(){
+  if(!s) return; saveNow();
+  var payload={app:'cozy-pet-arcade',version:1,slot:currentSlot,exportedAt:new Date().toISOString(),data:s};
+  var blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+  var a=document.createElement('a'), d=new Date();
+  a.href=URL.createObjectURL(blob);
+  a.download='cozy-pet-arcade-slot'+currentSlot+'-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },2000);
+  var el=document.getElementById('svStat'), kb=Math.round(blob.size/102.4)/10;
+  if(el) el.textContent=svEn()?('✅ Slot '+currentSlot+' save file downloaded ('+kb+' KB). Keep it somewhere safe.')
+                              :('✅ File simpanan Slot '+currentSlot+' diunduh ('+kb+' KB). Simpan di tempat aman.');
+};
+window.svImportFile=function(input){
+  var f=input&&input.files&&input.files[0]; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    var o=null; try{ o=JSON.parse(r.result); }catch(e){}
+    if(!svValid(o)){
+      askConfirm(svEn()?'⚠ File not recognized':'⚠ File tidak dikenali',
+        svEn()?'This file is not a valid Cozy Pet Arcade save.<br>Your save is <b>unchanged</b>.'
+             :'File ini bukan simpanan Cozy Pet Arcade yang sah.<br>Simpananmu <b>tidak berubah</b>.',
+        svEn()?'GOT IT':'MENGERTI',function(){ openSettings(); });
+      return;
+    }
+    var nm=svEsc(o.data.name);
+    askConfirm(svEn()?'📥 Import save?':'📥 Impor simpanan?',
+      svEn()?('The file holds <b>'+nm+'</b> (Lv '+o.data.level+', 🪙 '+o.data.coin+').<br>Your current <b>Slot '+currentSlot+'</b> progress will be <b>overwritten</b>. An automatic backup is made before importing.')
+           :('File berisi <b>'+nm+'</b> (Lv '+o.data.level+', 🪙 '+o.data.coin+').<br>Progres <b>Slot '+currentSlot+'</b> sekarang akan <b>ditimpan</b>. Cadangan otomatis tetap dibuat sebelum impor.'),
+      svEn()?'OVERWRITE & IMPORT':'TIMPA & IMPOR',function(){
+        saveNow();
+        s=o.data; s.name=svEsc(s.name).slice(0,16)||'Mimi'; s.eating=0;
+        if(!s.inv) s.inv={};
+        ['hunger','happy','energy','clean','health'].forEach(function(k){ if(!isFinite(s[k])) s[k]=80; });
+        if(!isFinite(s.minute)) s.minute=480; if(!isFinite(s.day)||s.day<1) s.day=1;
+        if(!s.bornAt) s.bornAt=Date.now()-(((s.day-1)+s.minute/1440)*12*60000);
+        migrate(); s.stageSeen=levelStage(); rollMissions(); initWorld(); pickBehavior();
+        update(); saveNow();
+        askConfirm(svEn()?'✅ Save restored':'✅ Simpanan dipulihkan',
+          svEn()?('<b>'+svEsc(s.name)+'</b> Lv '+s.level+' is back in Slot '+currentSlot+'.')
+               :('<b>'+svEsc(s.name)+'</b> Lv '+s.level+' sudah kembali di Slot '+currentSlot+'.'),
+          svEn()?'READY':'SIAP',function(){ openSettings(); });
+      });
+  };
+  r.readAsText(f); input.value='';
+};
 window.openSettings=function(){
-  if(!s) return; popCtx='set';
+  if(!s) return; popCtx='set'; var en=svEn();
   var h='<div class="sr"><div><b>🕒 Waktu nyata</b><small>'+(s.realtime?'Aktif: jam & langit sama dengan jam di perangkatmu.':'Mati: jam game berjalan cepat (1 hari game ± 12 menit).')+'</small></div><div class="sw'+(s.realtime?' on':'')+'" onclick="toggleRealtime()"><i></i></div></div>'
     +'<div class="sr"><div><b>🎵 Musik latar</b><small>Lagu otomatis ganti sesuai jam. Sekarang: '+bgmName()+'</small></div><div class="sw'+(BGM.on?' on':'')+'" onclick="toggleBgm()"><i></i></div></div>'
     +'<div class="sr"><div><b>🔊 Efek suara</b><small>Nyam, glek, purrr, koin, klik, dll.</small></div><div class="sw'+(SND?' on':'')+'" onclick="toggleSound()"><i></i></div></div>'
-    +'<div class="sr"><div><b>↺ Reset game</b><small>Hapus semua data dan mulai dari awal.</small></div><button class="rst" onclick="resetSave()">RESET</button></div>';
+    +'<div class="sr"><div><b>↺ Reset game</b><small>Hapus semua data dan mulai dari awal.</small></div><button class="rst" onclick="resetSave()">RESET</button></div>'
+    +'<div class="svSec" id="svSec"><b>'+(en?'💾 Safe save':'💾 Simpanan aman')+'</b><small>'
+    +(en?'Automatic internal backup, two alternating copies on this device. Export makes a small file for moving to a new phone; Import restores it from your storage.'
+        :'Cadangan internal otomatis dua salinan bergantian di HP ini. Ekspor membuat file kecil untuk pindah HP, Impor memulihkannya dari penyimpananmu.')
+    +'</small><div class="svRow"><button class="svBtn" onclick="svExport()">⬇ '+(en?'EXPORT':'EKSPOR')+'</button>'
+    +'<button class="svBtn alt" onclick="document.getElementById(\'svFile\').click()">⬆ '+(en?'IMPORT':'IMPOR')+'</button></div>'
+    +'<input id="svFile" type="file" accept=".json,application/json" style="display:none" onchange="svImportFile(this)">'
+    +'<div class="svStat" id="svStat">Slot '+currentSlot+' · '+(en?'automatic backup on ✓':'cadangan otomatis aktif ✓')+'</div></div>';
   h+=langHTML(); h+=uiPaletteHTML();
   showPop('⚙ PENGATURAN',h);
 };
@@ -5627,7 +5696,14 @@ window.openAbout=function(){
 var SLOT_KEYS=['tama_cozy_s1','tama_cozy_s2','tama_cozy_s3'], currentSlot=1;
 var SPNAME={cat:'Kucing',rabbit:'Kelinci',goat:'Kambing'};
 function slotKey(n){ return SLOT_KEYS[n-1]; }
-function loadSlot(n){ try{ var d=localStorage.getItem(slotKey(n)); return d?JSON.parse(d):null; }catch(e){ return null; } }
+function loadSlot(n){
+  try{ var d=localStorage.getItem(slotKey(n)); if(d){ var o=JSON.parse(d); if(o&&typeof o==='object'&&o.name) return o; } }catch(e){}
+  var best=null, bestTxt=null;
+  for(var i=0;i<2;i++){ try{ var b=localStorage.getItem(bakKey(n,i)); if(!b) continue; var ob=JSON.parse(b);
+    if(ob&&typeof ob==='object'&&ob.name&&(!best||(ob.saveSeq||0)>(best.saveSeq||0)||((ob.saveSeq||0)===(best.saveSeq||0)&&(ob.savedAt||0)>(best.savedAt||0)))){ best=ob; bestTxt=b; } }catch(e){} }
+  if(best){ try{ localStorage.setItem(slotKey(n),bestTxt); }catch(e){} return best; }
+  return null;
+}
 function migrateOldSave(){
   try{
     var o=localStorage.getItem('tama_cozy_fix');
@@ -5674,12 +5750,12 @@ window.pickSlot=function(mode,n){
 };
 window.askDelSlot=function(n,mode){
   var d=loadSlot(n); if(!d) return;
-  askConfirm('🗑 Hapus slot '+n+'?','Hapus <b>'+d.name+'</b> (Lv '+(d.level||1)+') secara permanen?','HAPUS',function(){ try{ localStorage.removeItem(slotKey(n)); }catch(e){} refreshTitleSlots(); openSlots(mode); });
+  askConfirm('🗑 Hapus slot '+n+'?','Hapus <b>'+d.name+'</b> (Lv '+(d.level||1)+') secara permanen?','HAPUS',function(){ delSlotKeys(n); refreshTitleSlots(); openSlots(mode); });
 };
 window.resetAllSaves=function(){
   askConfirm('🗑 Hapus semua slot?','Seluruh <b>3 slot save</b> akan dihapus permanen.<br>Lanjutkan?','HAPUS SEMUA',function(){
     if(saveT){ clearTimeout(saveT); saveT=0; } s=null;
-    try{ for(var i=0;i<SLOT_KEYS.length;i++) localStorage.removeItem(SLOT_KEYS[i]); localStorage.removeItem('tama_cozy_fix'); }catch(e){}
+    try{ for(var i=1;i<=SLOT_KEYS.length;i++) delSlotKeys(i); localStorage.removeItem('tama_cozy_fix'); }catch(e){}
     location.reload();
   });
 };
