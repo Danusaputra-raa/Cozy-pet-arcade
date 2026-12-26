@@ -12851,7 +12851,10 @@ function passSprite(kind){
  cache['pass_'+kind]=c;return c;
 }
 function bubble(x,cx,cy,txt){
- x.font='bold 9px system-ui,sans-serif';var w=Math.min(196,x.measureText(txt).width+18),bx=Math.max(4,Math.min(296-w,cx-w/2)),by=Math.max(5,cy-30);
+ x.font='bold 9px system-ui,sans-serif';
+ var tw=x.measureText(txt).width;
+ if(tw>262)x.font='bold '+(9*262/tw).toFixed(1)+'px system-ui,sans-serif';
+ var w=Math.min(280,x.measureText(txt).width+18),bx=Math.max(4,Math.min(296-w,cx-w/2)),by=Math.max(5,cy-30);
  x.save();x.shadowColor='rgba(45,28,18,.28)';x.shadowBlur=5;x.shadowOffsetY=2;
  RR(x,bx,by,w,22,11,'rgba(255,250,240,.96)');x.restore();
  T(x,cx-5,by+21,cx+5,by+21,cx,by+28,'rgba(255,250,240,.96)');
@@ -13282,6 +13285,42 @@ function clearTalk(reschedule){
  var was=live.talk;
  live.talk=null;live.talkKind=null;live.talkSeat=null;
  if(was&&reschedule)scheduleTalk(Math.max(live.t,was.until));
+}
+/* Reaksi/kata pet saja: hati + lambaian saat pengunjung turun,
+   bubble pet singkat kata khas daerah saat berangkat memasuki
+   daerah baru. Tidak bertabrakan dengan bubble pengunjung. */
+var PET_REGION_LINES={
+ hutan:[['Bau pinusnya sejuk! 🌲','The pine scent is so fresh! 🌲'],['Hutan lagi, tempat favoritku 💚','The forest again, my favorite 💚']],
+ kampung:[['Kampungnya hangat ya 🏡','The village feels warm 🏡'],['Ada yang melambai dari rumah itu! 👋','Someone is waving from that house! 👋']],
+ pantai:[['Lihat, lautnya berkilau! 🌅','Look, the sea is sparkling! 🌅'],['Angin pantai, sepoi-sepoi~','Sea breeze, so gentle~']],
+ sawah:[['Sawahnya hijau membentang 🌾','Green fields as far as I see 🌾'],['Ada kerbau di sana! 🐃','There is a buffalo over there! 🐃']],
+ danau:[['Danaunya tenang sekali 🛶','The lake is so calm 🛶'],['Bebek-bebeknya berbaris rapi 🦆','The ducks swim in a neat row 🦆']],
+ kota:[['Lampu kotanya cantik 🌙','The town lights are pretty 🌙'],['Balon udara! Di atas sana! 🎈','A hot-air balloon! Up there! 🎈']],
+ salju:[['Salju! Dingin tapi cantik ❄️','Snow! Cold but beautiful ❄️'],['Ada manusia salju, halo! ⛄','A snowman, hello! ⛄']]};
+function pickPetLine(arr){
+ var idx=Math.floor(Math.random()*arr.length),guard=0;
+ while(arr.length>1&&live.petLine===idx&&guard++<8)idx=Math.floor(Math.random()*arr.length);
+ live.petLine=idx;
+ return idx;
+}
+function petReact(kind,txt){
+ live.petReact={kind:kind,txt:txt||null,until:live.t+4};
+}
+function drawPetReact(x){
+ var pr=live.petReact;if(!pr)return;
+ if(live.t>=pr.until){live.petReact=null;return;}
+ var left=pr.until-live.t;
+ if(pr.kind==='hearts'){
+  x.font='13px system-ui,sans-serif';x.textAlign='center';
+  for(var i=0;i<3;i++){
+   var ph=((live.t*0.9)+i/3)%1;
+   x.save();x.globalAlpha=Math.max(0,Math.min(1,left))*(1-ph*.7);
+   x.fillText(i?'💖':'👋',141+(i-1)*16+Math.sin(live.t*6+i)*2,108-ph*20);
+   x.restore();
+  }
+ }else if(pr.txt&&!live.talk){
+  bubble(x,141,104,pr.txt);
+ }
 }
 function talkText(){
  var tk=live.talk;if(!tk)return null;
@@ -13824,6 +13863,7 @@ function drawScene(x){
  var ang=live.dist/7;
  [[79,143,6],[99,143,6],[125,143,6],[145,143,6],[173,144,7],[195,144,7]].forEach(function(w){wheel(x,w[0],w[1]+bob*.35,w[2],ang);});
  drawPassengers(x,live.t);
+ drawPetReact(x);
  drawOtherTrain(x);
  if(wn.rain>0.03){
   x.strokeStyle='rgba(190,215,240,'+(0.55*wn.rain).toFixed(3)+')';x.lineWidth=1.1;x.lineCap='round';
@@ -13885,6 +13925,7 @@ function arriveAtStation(silent){
  live.alightingList=done;
  live.passengers=live.passengers.filter(function(q){return q.dest!==live.to;});
  done.forEach(function(q){grantReward(q,live.to);});
+ if(done.length&&!silent)petReact('hearts');
  var gen=genBoarding(live.to,live.passengers,done);
  live.boardingList=gen.list;live.mood=gen.mood;live.stationNote=gen.note;
  live.waitingAway=false;
@@ -14007,7 +14048,7 @@ function enter(){
  if(typeof bubble!=='undefined'&&bubble){bubble.t=0;bubble.pr=0;}
  live.on=true;live.acc=1;live.ui=0;
  keretaSuaraSync();
- clearTalk(false);live.talkCount=0;scheduleTalk();
+ clearTalk(false);live.talkCount=0;live.petReact=null;scheduleTalk();
  refreshPanel();
  if(live.awayNotice){toast(live.awayNotice);live.awayNotice=null;}
  else if(typeof say==='function')say(en()?'All aboard! Sit back and enjoy the view 🚂':'Naik kereta yuk! Duduk santai, nikmati pemandangannya 🚂');
@@ -14049,6 +14090,8 @@ function startDepart(){
  if(typeof say==='function')say(en()
   ?('Departing for '+THEMES[live.to].n[1]+' 🚂')
   :('Berangkat lagi menuju '+THEMES[live.to].n[0]+' 🚂'));
+ var prl=PET_REGION_LINES[live.to];
+ if(prl)petReact('region',prl[pickPetLine(prl)][li()]);
  refreshPanel();
 }
 function finishDepart(){
@@ -14172,7 +14215,7 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   stamps:live.stamps.slice(),stampTicketDay:live.stampTicketDay,
   rewardRules:{sepi:.45,biasa:.45,ramai:.10,maxPass:MAX_PASS,ticketFarKm:TICKET_FAR_KM,ticketFarChance:TICKET_FAR_CHANCE},
   selPass:live.selPass,talkKind:live.talkKind,talkSeat:live.talkSeat,
-  talkVisible:!!live.talk,talkMode:live.talk?live.talk.mode:null,
+  petReact:live.petReact?{kind:live.petReact.kind,txt:live.petReact.txt,in:+Math.max(0,live.petReact.until-live.t).toFixed(2)}:null,talkVisible:!!live.talk,talkMode:live.talk?live.talk.mode:null,
   talkText:talkText(),talkSad:!!(live.talk&&live.talk.sad),
   talkIn:live.talk?+Math.max(0,live.talk.until-live.t).toFixed(2):0,
   talkNextIn:live.talkNextAt==null?null:+Math.max(0,live.talkNextAt-live.t).toFixed(2),
