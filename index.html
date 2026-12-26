@@ -12476,13 +12476,13 @@ sky:['#a8c3cf','#e8d7ae','#f6dfb2'],sun:'#f2cf87',far:'#7d8b91',far2:'#667a68',m
 ground:'#71865a',ground2:'#5b714a',objs:['house','tree','lamp','house2','station','tree','fence','house']},
 pantai:{n:['Pantai Senja','Sunset Beach'],short:['Pantai Senja','Sunset Beach'],singkat:['Pantai','Beach'],
 sky:['#7f7fa8','#c98a7d','#f0b98a'],sun:'#f6c177',far:'#5d6f8e',far2:'#4d6b73',mid:'#3f5f5a',
-ground:'#b99a6b',ground2:'#9c7f57',objs:['palm','lighthouse','rock','boat','lamp','palm','sign','bush']},
+ground:'#b99a6b',ground2:'#9c7f57',objs:['palm','lighthouse','rock','bush','lamp','palm','sign','bush']},
 sawah:{n:['Sawah Terasering','Terraced Fields'],short:['Sawah Terasering','Terraced Fields'],singkat:['Sawah','Fields'],
 sky:['#9fc3cf','#e6d9ae','#f4e3b2'],sun:'#f2cf87',far:'#7d9484',far2:'#5f7f5e',mid:'#4d6f4a',
 ground:'#7d9a55',ground2:'#64804a',objs:['gubuk','scarecrow','palm','kerbau','sign','tree','fence','gubuk']},
 danau:{n:['Danau Tenang','Calm Lake'],short:['Danau Tenang','Calm Lake'],singkat:['Danau','Lake'],
 sky:['#93b4c6','#d8d3b4','#f0dcb0'],sun:'#f2d18a',far:'#647d8e',far2:'#54706b',mid:'#42655c',
-ground:'#6d8560',ground2:'#57704f',objs:['gazebo','reed','boat','duck','lamp','tree','reed','sign']},
+ground:'#6d8560',ground2:'#57704f',objs:['gazebo','reed','boat','reed','lamp','tree','reed','sign']},
 kota:{n:['Kota Kecil Malam','Small Town at Night'],short:['Kota Malam','Town at Night'],singkat:['Kota','Town'],
 sky:['#2e3350','#4a4468','#7a5f74'],sun:'#e8e4d2',far:'#3a3f5c',far2:'#31364e',mid:'#2a2f45',
 ground:'#4c4a55',ground2:'#3c3a44',objs:['shop','lamp','clocktower','shop2','tree','sign','lamp','shop']},
@@ -12696,7 +12696,6 @@ function farStrip(th,phase){
  }
  for(i=0;i<(phase==='malam'?3:8);i++){var cx=45+i*92,cy=18+(i%3)*10;
   [-720,0,720].forEach(function(off){E(x,cx+off,cy,18,5,P.cloud);E(x,cx+off+13,cy+2,13,4,P.cloud);E(x,cx+off-13,cy+2,11,3.5,P.cloud);});}
- if(th==='pantai'){R(x,0,92,720,34,'#5d7f8e');for(i=0;i<42;i++)L(x,i*18,100+(i%4)*6,i*18+9,100+(i%4)*6,'rgba(255,225,190,.45)',1);}
  /* pegunungan jauh: siluet berlapis lembut, puncak salju kecil */
  function ridge(base,amp,col,seed){
   x.fillStyle=col;x.beginPath();x.moveTo(0,126);
@@ -12744,7 +12743,23 @@ function farStrip(th,phase){
   E(x,590,106,30,3,'rgba(246,205,130,.6)');E(x,590,114,19,2.4,'rgba(246,205,130,.45)');E(x,590,121,11,2,'rgba(246,205,130,.35)');
   for(i=0;i<40;i++){var rx2=i*18+(i%4)*2;[-720,0,720].forEach(function(off){L(x,rx2+off,126,rx2+off-2,112-(i%5)*2,'rgba(66,101,92,.8)',2);});}
  }
- if(th!=='sawah'&&th!=='kota')
+ if(th==='pantai'){
+  /* laut permanen di horizon: kapal kejadian berlayar di sini,
+     lautnya tidak muncul dadakan bersama kapal */
+  var sg=x.createLinearGradient(0,88,0,114);
+  sg.addColorStop(0,'#6d93a8');sg.addColorStop(1,'#4d7488');
+  x.fillStyle=sg;x.fillRect(0,88,720,26);
+  R(x,0,88,720,2,'rgba(255,240,215,.65)');
+  /* kilau+buih dipusatkan di kelipatan polanya supaya kolom
+     sambungan strip (719 vs 0) sama, tidak ada garis putus */
+  for(i=0;i<=40;i++)L(x,i*18-4.5,94+(i%4)*4,i*18+4.5,94+(i%4)*4,'rgba(255,225,190,.45)',1);
+  var gsx=phase==='sore'?520:P.sunX;
+  E(x,gsx,96,26,2.6,'rgba(246,205,130,.45)');
+  E(x,gsx,103,17,2.2,'rgba(246,205,130,.35)');
+  E(x,gsx,109,10,1.8,'rgba(246,205,130,.3)');
+  for(i=0;i<=20;i++)L(x,i*36-9,111,i*36+9,111,'rgba(255,248,230,.75)',1.6);
+ }
+ if(th!=='sawah'&&th!=='kota'&&th!=='pantai')
   for(i=0;i<90;i++){var tx=i*8+((i*13)%5),ty=116+Math.sin(i*.7679)*7;[-720,0,720].forEach(function(off){T(x,tx+off,ty-11-(i%3)*3,tx+off-5,ty+5,tx+off+5,ty+5,th==='salju'?'#dfe8f2':t.mid);});}
  /* rona fase di atas lanskap jauh: malam meredup, sore menghangat,
     kota di siang hari diterangkan supaya tidak terasa malam terus */
@@ -13295,7 +13310,7 @@ function setTalk(mode,q,tx,seat,sad,line){
 }
 function clearTalk(reschedule){
  var was=live.talk;
- live.talk=null;live.talkKind=null;live.talkSeat=null;
+ live.talk=null;live.talkKind=null;live.talkSeat=null;live.talkPending=null;
  if(was&&reschedule)scheduleTalk(Math.max(live.t,was.until));
 }
 /* Reaksi/kata pet saja: hati + lambaian saat pengunjung turun,
@@ -13334,6 +13349,16 @@ function drawPetReact(x){
   bubble(x,141,104,pr.txt);
  }
 }
+function updatePetBubble(){
+ var pn=live.petNext;if(!pn)return;
+ /* sudah mau tiba/berhenti di stasiun berikutnya: kata daerah
+    lama basi, batalkan daripada muncul terlambat */
+ if(live.phase==='approach'||live.phase==='dwell'){live.petNext=null;return;}
+ if(live.t<pn.at||live.speed===0||live.talk||
+    (live.petReact&&live.petReact.kind==='hearts'))return;
+ var prl=PET_REGION_LINES[pn.th];live.petNext=null;
+ if(prl)petReact('region',prl[pickPetLine(prl)][li()]);
+}
 function talkText(){
  var tk=live.talk;if(!tk)return null;
  if(tk.mode==='boarding')
@@ -13355,6 +13380,14 @@ function updateTalk(){
  if(live.talk){
   if(live.t>=live.talk.until||!talkStillValid())clearTalk(true);
   else return;
+ }
+ if(live.talkPending){
+  /* bubble stasiun hanya selama berhenti; berangkat duluan = batal */
+  if(live.phase!=='dwell')live.talkPending=null;
+  else if(live.t>=live.talkPending.at){
+   var tp=live.talkPending;live.talkPending=null;
+   setTalk(tp.mode,tp.q,tp.tx,tp.seat,false,0);return;
+  }else return;
  }
  if(live.talkNextAt==null){scheduleTalk();return;}
  if(live.t<live.talkNextAt)return;
@@ -13383,11 +13416,16 @@ function stationTalk(){
  /* Satu bubble singkat di stasiun: yang naik didahulukan karena
     tujuannya informasi quest, kalau tidak ada yang naik barulah
     ucapan terima kasih yang turun. Stasiun sepi = tanpa bubble. */
+ clearTalk(false);
+ /* tidak langsung bicara begitu tiba: jeda acak singkat
+    0,7-1,8 detik (lebih singkat pada Cepat) supaya natural */
+ var jeda=(0.7+Math.random()*1.1)/Math.max(1,live.speed);
  if(live.boardingList.length){
-  var bq=live.boardingList[0];
-  setTalk('boarding',bq,245,live.passengers.length,false,0);
+  live.talkPending={at:live.t+jeda,mode:'boarding',
+   q:live.boardingList[0],tx:245,seat:live.passengers.length};
  }else if(live.alightingList.length){
-  setTalk('alighting',live.alightingList[0],130,null,false,0);
+  live.talkPending={at:live.t+jeda,mode:'alighting',
+   q:live.alightingList[0],tx:130,seat:null};
  }else{
   clearTalk(false);
   /* Jangan langsung bicara sesudah stasiun sepi. */
@@ -13397,9 +13435,12 @@ function stationTalk(){
 }
 
 /* ===== gambar adegan: sprite cache, tempel-geser parallax ===== */
-function drawBg(x,th,dist,phase){
+function drawBg(x,th,dist,phase,withEvent){
  var far=farStrip(th,phase),gr=groundStrip(th),lay=layout(th);
  var fx=-(dist*.14)%720;x.drawImage(far,fx,0);x.drawImage(far,fx+720,0);drawCalls+=2;
+ /* bebek/kapal di pita air: di belakang objek tepi dan tanah,
+    jadi bebek berenang di danau dan kapal di laut, bukan di rel */
+ if(withEvent&&(th==='danau'||th==='pantai'))drawEvent(x,th);
  var mx=dist*.5;
  lay.items.forEach(function(o){
   [0,lay.width].forEach(function(off){
@@ -13806,32 +13847,31 @@ function eventSprite(th,frame){
  }
  cache[key]=c;return c;
 }
-function drawEvent(x){
+function drawEvent(x,th){
  if(live.phase==='dwell')return;
- var th=live.phase==='depart'&&live.to?live.to:live.th;
  var p=((live.dist+(EV_OFF[th]||0))%EV_CYCLE)/EV_CYCLE;
  if(p>EV_SHOW)return;
  var q=p/EV_SHOW; /* 0..1 selama kejadian terlihat */
  var frame=Math.floor(live.t*3)%2;
- var ex,ey;
- if(th==='pantai'){ex=-70+q*390;ey=44+Math.sin(live.t*1.6)*1.6;}
- else if(th==='kota'){ex=330-q*380;ey=8+Math.sin(live.t*.9)*3;}
- else if(th==='danau'){ex=320-q*400;ey=88+Math.sin(live.t*2)*1.2;}
- else{ex=325-q*405;ey=76;}
- /* muncul/hilang lembut di tepi */
- var a=Math.min(1,Math.min(q,1-q)*7);
- x.save();x.globalAlpha=Math.max(0,a);
- if(th==='pantai'){
-  /* pita laut di horizon supaya kapal berlayar di air, bukan di darat */
-  R(x,0,98,300,15,'#5d8fa3');R(x,0,98,300,2,'rgba(255,240,215,.7)');
-  for(var wi=0;wi<18;wi++)L(x,wi*18-((live.dist*.4)%18),104+(wi%3)*3,wi*18-((live.dist*.4)%18)+9,104+(wi%3)*3,'rgba(255,240,215,.55)',1.2);
- }
- x.drawImage(eventSprite(th,frame),ex,ey,96,64);drawCalls++;
- x.restore();
+ /* masuk dari luar tepi kanan, keluar tenggelam ke kiri sampai
+    benar-benar di luar layar: tidak memudar di tengah jalan.
+    Ukuran per daerah mengikuti jarak pandang: objek pendukung
+    di latar, tidak lebih besar dari badan kereta (154x50).
+    [lebar,tinggi,y dasar sebelum goyangan] */
+ var EV_SZ={hutan:[56,37,96],salju:[56,37,96],kampung:[68,45,91],
+  sawah:[72,48,90],danau:[76,51,64],pantai:[72,48,68],kota:[72,48,10]};
+ var sz=EV_SZ[th]||[56,37,96];
+ var ex=310-q*430,ey=sz[2];
+ if(th==='pantai')ey+=Math.sin(live.t*1.6)*1.4;   /* lambung di laut y88-112 */
+ else if(th==='kota')ey+=Math.sin(live.t*.9)*3;
+ else if(th==='danau')ey+=Math.sin(live.t*2)*1.1; /* bebek di air danau y94-112 */
+ live.eventInfo={th:th,x:Math.round(ex),y:Math.round(ey),
+  w:sz[0],h:sz[1],q:+q.toFixed(3)};
+ x.drawImage(eventSprite(th,frame),ex,ey,sz[0],sz[1]);drawCalls++;
 }
 function drawScene(x){
- drawCalls=0;var phase=phaseOf(gameMinute()),i;
- drawBg(x,live.th,live.dist,phase);
+ drawCalls=0;live.eventInfo=null;var phase=phaseOf(gameMinute()),i;
+ drawBg(x,live.th,live.dist,phase,live.phase!=='depart');
  if(live.phase==='depart'&&live.to){
   /* Daerah baru masuk bertahap dari kanan: digambar ke kanvas
      transisi yang di-cache, dimasker gradien lembut (transparan
@@ -13846,7 +13886,7 @@ function drawScene(x){
    var tc=cache.transCv,tx=tc.getContext('2d');
    tx.globalCompositeOperation='source-over';tx.globalAlpha=1;
    tx.clearRect(0,0,300,170);
-   drawBg(tx,live.to,live.dist,phase);
+   drawBg(tx,live.to,live.dist,phase,true);
    var gr=tx.createLinearGradient(bx-half,0,bx+half,0);
    gr.addColorStop(0,'rgba(0,0,0,0)');
    gr.addColorStop(1,'rgba(0,0,0,1)');
@@ -13859,7 +13899,8 @@ function drawScene(x){
  var P=PHASES[phase],wn=weatherNow();
  if(P.tint){x.fillStyle=P.tint;x.fillRect(0,0,300,170);}
  if(wn.k>0.03){x.fillStyle='rgba(70,84,110,'+(0.20*wn.k).toFixed(3)+')';x.fillRect(0,0,300,170);}
- drawEvent(x);
+ var evTh=live.phase==='depart'&&live.to?live.to:live.th;
+ if(evTh!=='danau'&&evTh!=='pantai')drawEvent(x,evTh);
  if(live.phase!=='run'&&live.to&&live.stationX<316&&live.stationX+STATION_W>-16){
   x.drawImage(stationSprite(live.to),live.stationX,28);drawCalls++;
  }
@@ -14060,7 +14101,7 @@ function enter(){
  if(typeof bubble!=='undefined'&&bubble){bubble.t=0;bubble.pr=0;}
  live.on=true;live.acc=1;live.ui=0;
  keretaSuaraSync();
- clearTalk(false);live.talkCount=0;live.petReact=null;scheduleTalk();
+ clearTalk(false);live.talkCount=0;live.petReact=null;live.petNext=null;scheduleTalk();
  refreshPanel();
  if(live.awayNotice){toast(live.awayNotice);live.awayNotice=null;}
  else if(typeof say==='function')say(en()?'All aboard! Sit back and enjoy the view 🚂':'Naik kereta yuk! Duduk santai, nikmati pemandangannya 🚂');
@@ -14095,15 +14136,16 @@ function startDepart(){
   clearTalk(false);scheduleTalk();
  }
  live.boardingList.forEach(function(q){if(live.passengers.length<MAX_PASS)live.passengers.push(q);});
- live.boardingList=[];live.alightingList=[];live.stationNote=null;
+ live.boardingList=[];live.alightingList=[];live.stationNote=null;live.talkPending=null;
  live.waitingAway=false;live.selPass=null;
  live.phase='depart';live.departDist=0;
  sfxPeluitBerangkat();keretaSuaraSync();
  if(typeof say==='function')say(en()
   ?('Departing for '+THEMES[live.to].n[1]+' 🚂')
   :('Berangkat lagi menuju '+THEMES[live.to].n[0]+' 🚂'));
- var prl=PET_REGION_LINES[live.to];
- if(prl)petReact('region',prl[pickPetLine(prl)][li()]);
+ /* Bubble pet daerah baru tidak langsung muncul: jeda acak
+    6-18 detik sesudah berangkat, supaya terasa natural. */
+ live.petNext={th:live.to,at:live.t+6+Math.random()*12};
  refreshPanel();
 }
 function finishDepart(){
@@ -14120,7 +14162,7 @@ function step(dt){
  live.t+=sec;live.ui+=sec;
  otherStep(sec);
  live.passengers.forEach(function(q){q.wait+=sec;refreshDisappointed(q);});
- updateTalk();
+ updateTalk();updatePetBubble();
  if(live.speed===0){
   live.eff=0;
  }else if(live.phase==='run'){
@@ -14183,7 +14225,7 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   /* Rute hanya peta; lompat daerah ditolak selama ada quest pengunjung */
   if(!live.on||!THEMES[th])return false;
   if(questActive()){if(typeof say==='function')say(en()?'Passengers are aboard, the train follows its route 🚂':'Ada pengunjung di kereta, kereta mengikuti jalurnya 🚂');return false;}
-  live.th=th;live.to=null;live.auto=0;live.phase='run';live.stationX=999;live.eff=live.speed;
+  live.th=th;live.to=null;live.auto=0;live.phase='run';live.stationX=999;live.eff=live.speed;live.petNext=null;live.talkPending=null;
   keretaSuaraSync();
   rute(false);refreshPanel();return true;},
  pilihPass:function(i){if(!live.on)return;live.selPass=(live.selPass===i?null:i);refreshPanel();},
@@ -14228,6 +14270,9 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   rewardRules:{sepi:.45,biasa:.45,ramai:.10,maxPass:MAX_PASS,ticketFarKm:TICKET_FAR_KM,ticketFarChance:TICKET_FAR_CHANCE},
   selPass:live.selPass,talkKind:live.talkKind,talkSeat:live.talkSeat,
   petReact:live.petReact?{kind:live.petReact.kind,txt:live.petReact.txt,in:+Math.max(0,live.petReact.until-live.t).toFixed(2)}:null,talkVisible:!!live.talk,talkMode:live.talk?live.talk.mode:null,
+  petNextIn:live.petNext?+Math.max(0,live.petNext.at-live.t).toFixed(2):null,
+  talkPendingIn:live.talkPending?+Math.max(0,live.talkPending.at-live.t).toFixed(2):null,
+  event:live.eventInfo||null,
   talkText:talkText(),talkSad:!!(live.talk&&live.talk.sad),
   talkIn:live.talk?+Math.max(0,live.talk.until-live.t).toFixed(2):0,
   talkNextIn:live.talkNextAt==null?null:+Math.max(0,live.talkNextAt-live.t).toFixed(2),
