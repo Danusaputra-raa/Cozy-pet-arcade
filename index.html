@@ -4456,7 +4456,8 @@ function rainSoundStop(){
   if(!RAINSND||!AC) return; var r=RAINSND; RAINSND=null;
   try{ r.g.gain.cancelScheduledValues(AC.currentTime); r.g.gain.setTargetAtTime(0.0001,AC.currentTime,0.6); r.a.stop(AC.currentTime+3); r.b.stop(AC.currentTime+3); }catch(e){}
 }
-function bgmVol(){ return (typeof weather!=='undefined'&&weather.rain>0.1)?0.2:0.55; }
+var BGM_DUCK=1; /* 0,68 selama naik kereta (suara kereta v68) */
+function bgmVol(){ return ((typeof weather!=='undefined'&&weather.rain>0.1)?0.2:0.55)*BGM_DUCK; }
 
 /* ---------- musik latar ---------- */
 function NOTE(n){
@@ -4811,7 +4812,7 @@ function bgmWatch(){
     return;
   }
   lofiBerhenti();
-  if(BGM.master){ try{ BGM.master.gain.setTargetAtTime(bgmVol(),AC.currentTime,1.0); }catch(e){} }
+  if(BGM.master&&Math.abs(BGM.master.gain.value-bgmVol())>0.01){ try{ BGM.master.gain.setTargetAtTime(bgmVol(),AC.currentTime,0.35); }catch(e){} }
   var seg=arcadeOpen()?'game':bgmSegOf(bgmMinute()); if(seg!==BGM.seg||!BGM.master) bgmStart(seg);
 }
 function bgmStop(){
@@ -9053,7 +9054,7 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     try{ if(AC.state==='suspended'&&AC.resume) AC.resume(); }catch(e){}
     if(EVM.mode) window.evMusicStop();
     var m=AC.createGain();
-    m.gain.value=0.5;              /* volume tetap, tanpa fade in/out */
+    m.gain.value=0.5*(typeof BGM_DUCK!=='undefined'?BGM_DUCK:1); /* ikut kecil saat naik kereta */
     m.connect(AC.destination);
     EVM.master=m; EVM.mode=mode; EVM.bar=0; EVM.bars=0; EVM.loops=0; EVM.log=[];
     EVM.next=AC.currentTime+0.12;  /* mulai tepat di ketukan pertama */
@@ -9064,6 +9065,8 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
     var mode=window.evMusicMode();
     if(!mode||!BGM.on||!AC){ if(EVM.mode) window.evMusicStop(); return; }
     if(EVM.mode!==mode) evMusicStart(mode);
+    else if(EVM.master){ try{ EVM.master.gain.setTargetAtTime(
+      0.5*(typeof BGM_DUCK!=='undefined'?BGM_DUCK:1),AC.currentTime,0.35); }catch(e){} }
   };
   window.__evMusic=EVM;
 
@@ -12317,7 +12320,10 @@ var EVM={mode:null,master:null,timer:0,next:0,bar:0,bars:0,loops:0,log:[]};
 })();
 </script>
 <script>
-/* Tour Jalan-Jalan Kereta v67: rel kedua di bawah rel utama,
+/* Tour Jalan-Jalan Kereta v68: suara kereta sintesis (klik-klak
+   mengikuti kecepatan, peluit, lonceng, rem, whoosh kereta lain)
+   mengikuti saklar Efek suara; musik latar dikecilkan ke 68%
+   selama naik, pulih saat keluar. Basis v67: rel kedua di bawah rel utama,
    kereta lain (penumpang/barang) lewat berlawanan arah tiap
    60-120 detik, pet/pengunjung melambai kecil. Sambungan strip
    latar parallax tileable: ujung kanan menyambung ujung kiri
@@ -13203,11 +13209,159 @@ function otherTrainSprite(kind){
  [16,38,54,76,104,132,160,188,216].forEach(roda);
  cache[key]=c;return c;
 }
+
+/* ===== suara kereta v68 =====
+   Sintesis Web Audio murni tanpa aset MP3, memakai helper game
+   sfxT()/tone()/noise() jadi mengikuti saklar Efek suara.
+   Klik-klak dijadwalkan penjadwal kecil 120 ms mengikuti
+   kecepatan efektif (bukan per frame): Jalan tiap +-0,55 detik,
+   Cepat tiap +-0,31 detik, makin jarang saat melambat masuk
+   stasiun dan makin rapat saat berangkat. Peluit/lonceng/rem/
+   whoosh bunyi sekali-sekali saat kejadiannya. Semua lewat gain
+   khusus kereta supaya keluar Tour langsung senyap, termasuk
+   bunyi yang sudah terjadwal. Musik latar (BGM + musik acara)
+   dikecilkan ke 68% selama naik bila Efek suara menyala. */
+var SND_DUCK=0.68;
+var KERETA_SND={timer:null,next:0,speed:0,rumble:null,rumbleG:null,gain:null,
+ log:{klik:0,peluit:0,lonceng:0,rem:0,whoosh:0},brakeDone:false,bellDone:false};
+function keretaGain(){
+ var t=sfxT(); if(t===null)return null;
+ if(!KERETA_SND.gain||KERETA_SND.gain.context!==AC){
+  KERETA_SND.gain=AC.createGain();KERETA_SND.gain.gain.value=1;
+  KERETA_SND.gain.connect(SFXG);
+ }
+ return t;
+}
+function sfxPeluitKereta(t0,dur,vol){
+ [587,466].forEach(function(f){
+  tone(f,t0,dur,'triangle',vol,f*1.03,{atk:0.06,lp:2400,vib:[5,4],dest:KERETA_SND.gain});
+ });
+ noise(t0,dur,vol*0.45,'bandpass',1800,1350,1.2,KERETA_SND.gain);
+}
+function sfxPeluitBerangkat(){
+ var t=keretaGain(); if(t===null)return;
+ KERETA_SND.log.peluit++;
+ sfxPeluitKereta(t,0.42,0.045);
+ sfxPeluitKereta(t+0.58,0.95,0.055);
+}
+function sfxLoncengStasiun(){
+ var t=keretaGain(); if(t===null)return;
+ KERETA_SND.log.lonceng++;
+ [0,0.45].forEach(function(off){
+  tone(1568,t+off,0.85,'sine',0.045,null,{dest:KERETA_SND.gain});
+  tone(2093,t+off,0.55,'sine',0.018,null,{dest:KERETA_SND.gain});
+  tone(2637,t+off,0.32,'sine',0.008,null,{dest:KERETA_SND.gain});
+ });
+}
+function sfxRemKereta(){
+ var t=keretaGain(); if(t===null)return;
+ KERETA_SND.log.rem++;
+ noise(t,1.7,0.05,'bandpass',5200,2400,0.9,KERETA_SND.gain);
+ tone(2350,t+0.15,1.25,'sine',0.010,1720,{atk:0.25,dest:KERETA_SND.gain});
+ tone(92,t+1.72,0.16,'triangle',0.11,58,{dest:KERETA_SND.gain});
+ noise(t+1.72,0.10,0.05,'lowpass',700,300,1,KERETA_SND.gain);
+}
+function sfxKeretaLewat(){
+ var t=keretaGain(); if(t===null)return;
+ KERETA_SND.log.whoosh++;
+ var c=AC,pan=null;
+ /* kereta lain melintas kanan -> kiri, pan mengikuti arahnya */
+ if(c&&c.createStereoPanner){pan=c.createStereoPanner();pan.connect(KERETA_SND.gain);
+  pan.pan.setValueAtTime(0.75,t);
+  pan.pan.linearRampToValueAtTime(-0.75,t+3.4);}
+ var dest=pan||KERETA_SND.gain;
+ noise(t,1.7,0.075,'bandpass',420,1500,0.8,dest);
+ noise(t+1.7,1.7,0.075,'bandpass',1500,380,0.8,dest);
+ for(var i=0;i<15;i++){
+  var s0=t+0.25+i*0.21,dekat=1-Math.abs(i-7)/8;
+  noise(s0,0.03,0.012+0.05*dekat,'bandpass',950,620,2,dest);
+  noise(s0+0.07,0.03,0.010+0.04*dekat,'bandpass',850,560,2,dest);
+ }
+ [740,587].forEach(function(f){
+  tone(f,t+0.55,0.55,'triangle',0.016,f*0.97,{atk:0.08,lp:2000,dest:dest});
+ });
+}
+function keretaKlikRel(t0,vol){
+ KERETA_SND.log.klik++;
+ noise(t0,0.03,vol,'bandpass',920,600,2,KERETA_SND.gain);
+ tone(118,t0,0.06,'sine',vol*0.9,68,{dest:KERETA_SND.gain});
+ noise(t0+0.09,0.03,vol*0.8,'bandpass',840,560,2,KERETA_SND.gain);
+ tone(108,t0+0.09,0.06,'sine',vol*0.75,64,{dest:KERETA_SND.gain});
+}
+function keretaSuaraTick(){
+ if(typeof document!=='undefined'&&document.hidden)return;
+ if(!live.on||!(typeof SND!=='undefined'&&SND))return;
+ var t=keretaGain(); if(t===null)return;
+ var k=KERETA_SND;
+ if(k.rumbleG)k.rumbleG.gain.setTargetAtTime(0.016*Math.min(1.4,k.speed),t,0.25);
+ if(k.next<t)k.next=t+0.03;
+ while(k.next<t+0.28){
+  keretaKlikRel(k.next,0.038+0.02*Math.min(1,k.speed));
+  k.next+=0.55/Math.max(0.25,k.speed);
+ }
+}
+function keretaSuaraBerhenti(){
+ var k=KERETA_SND;
+ if(k.timer){clearInterval(k.timer);k.timer=null;}
+ if(k.rumbleG&&AC){try{k.rumbleG.gain.setTargetAtTime(0.0001,AC.currentTime,0.18);}catch(e){}}
+ if(k.rumble){var r=k.rumble;setTimeout(function(){try{r.stop();}catch(e){}},600);
+  k.rumble=null;k.rumbleG=null;}
+ k.speed=0;k.next=0;
+}
+function keretaSuaraAtur(speed){
+ var k=KERETA_SND;
+ if(!(speed>0.03)||!(typeof SND!=='undefined'&&SND)||!live.on){
+  if(k.timer||k.rumble)keretaSuaraBerhenti();else k.speed=0;
+  return;
+ }
+ k.speed=Math.min(1.8,speed);
+ if(!k.timer){
+  var t=keretaGain(); if(t===null)return;
+  if(AC&&!k.rumble){
+   var src=AC.createBufferSource();src.buffer=noiseBuf(AC);src.loop=true;
+   var fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=240;
+   k.rumbleG=AC.createGain();k.rumbleG.gain.value=0.0001;
+   src.connect(fl);fl.connect(k.rumbleG);k.rumbleG.connect(KERETA_SND.gain);
+   src.start();k.rumble=src;
+  }
+  k.next=0;keretaSuaraTick();
+  k.timer=setInterval(keretaSuaraTick,120);
+ }
+}
+function keretaMusikAtur(){
+ /* musik latar sedikit dikecilkan selama naik, pulih saat keluar;
+    hanya diterapkan saat target berubah, bukan tiap frame */
+ var target=(live.on&&typeof SND!=='undefined'&&SND)?SND_DUCK:1;
+ if(KERETA_SND.duckApplied===target)return;
+ KERETA_SND.duckApplied=target;
+ if(typeof BGM_DUCK!=='undefined')BGM_DUCK=target;
+ if(typeof AC!=='undefined'&&AC){
+  if(typeof BGM!=='undefined'&&BGM.master){
+   try{BGM.master.gain.setTargetAtTime(bgmVol(),AC.currentTime,0.35);}catch(e){}}
+  if(typeof EVM!=='undefined'&&EVM.master){
+   try{EVM.master.gain.setTargetAtTime(0.5*target,AC.currentTime,0.35);}catch(e){}}
+ }
+}
+function keretaSuaraSync(){
+ keretaMusikAtur();
+ keretaSuaraAtur(live.on?live.eff:0);
+}
+function keretaSuaraKeluar(){
+ keretaSuaraBerhenti();
+ if(KERETA_SND.gain&&AC){
+  var g=KERETA_SND.gain;KERETA_SND.gain=null;
+  try{g.gain.cancelScheduledValues(AC.currentTime);
+   g.gain.setTargetAtTime(0.0001,AC.currentTime,0.03);
+   setTimeout(function(){try{g.disconnect();}catch(e){}},350);}catch(e){}
+ }
+ keretaMusikAtur();
+}
+
 function otherStep(sec){
  var o=otherInit();
  if(o.x==null){
   o.next-=sec;
-  if(o.next<=0){o.x=308;o.kind=Math.random()<.55?'penumpang':'barang';}
+  if(o.next<=0){o.x=308;o.kind=Math.random()<.55?'penumpang':'barang';sfxKeretaLewat();}
  }else{
   o.x-=sec*(78+28*Math.min(2.2,live.eff||0));
   if(o.x<-OTHER_W-14){o.x=null;o.lewat++;o.next=otherGap();}
@@ -13375,7 +13529,8 @@ function arriveAtStation(silent){
  live.boardingList=gen.list;live.mood=gen.mood;live.stationNote=gen.note;
  live.waitingAway=false;
  var msg=(en()?'Arriving at ':'Sampai di Stasiun ')+THEMES[live.to].short[li()]+(en()?' Station 🚉 Brief stop.':' 🚉 Berhenti sebentar ya.');
- if(silent){clearTalk(false);scheduleTalk();}else stationTalk();
+ keretaSuaraAtur(0);
+ if(silent){clearTalk(false);scheduleTalk();}else{stationTalk();sfxLoncengStasiun();}
  if(!silent){
   if(typeof say==='function')say(msg);
   if(done.length)toast(done.map(function(q){return (en()?'Thank you! ':'Terima kasih! ')+rewardText(q,live.to);}).join('<br>'));
@@ -13491,6 +13646,7 @@ function enter(){
  var bub=document.getElementById('bubble');if(bub)bub.style.display='none';
  if(typeof bubble!=='undefined'&&bubble){bubble.t=0;bubble.pr=0;}
  live.on=true;live.acc=1;live.ui=0;
+ keretaSuaraSync();
  clearTalk(false);live.talkCount=0;scheduleTalk();
  refreshPanel();
  if(live.awayNotice){toast(live.awayNotice);live.awayNotice=null;}
@@ -13499,6 +13655,7 @@ function enter(){
 }
 function exit(silent,keepSavedAt){
  var wasOn=live.on;
+ live.on=false;keretaSuaraKeluar();
  clearTalk(false);live.talkNextAt=null;
  if(wasOn)syncSave(keepSavedAt?live.savedAt:Date.now());
  live.on=false;
@@ -13514,6 +13671,7 @@ function exit(silent,keepSavedAt){
 }
 function startApproach(){
  live.phase='approach';live.to=nextTh(live.th);live.stationX=STATION_X+220;
+ KERETA_SND.brakeDone=false;KERETA_SND.bellDone=false;
  if(typeof say==='function')say(en()
   ?('Slowing down, stopping at '+THEMES[live.to].short[1]+' Station 🚉')
   :('Melambat ya, berhenti dulu di Stasiun '+THEMES[live.to].short[0]+' 🚉'));
@@ -13527,6 +13685,7 @@ function startDepart(){
  live.boardingList=[];live.alightingList=[];live.stationNote=null;
  live.waitingAway=false;live.selPass=null;
  live.phase='depart';live.departDist=0;
+ sfxPeluitBerangkat();keretaSuaraSync();
  if(typeof say==='function')say(en()
   ?('Departing for '+THEMES[live.to].n[1]+' 🚂')
   :('Berangkat lagi menuju '+THEMES[live.to].n[0]+' 🚂'));
@@ -13555,6 +13714,7 @@ function step(dt){
   if(live.auto>=legSec()-APPROACH_LEAD)startApproach();
  }else if(live.phase==='approach'){
   var rem=live.stationX-STATION_X;
+  if(rem<58&&!KERETA_SND.brakeDone){KERETA_SND.brakeDone=true;sfxRemKereta();}
   var braking=85+30*live.speed;
   live.eff=live.speed*Math.min(1,Math.sqrt(Math.max(rem,0)/braking));
   var delta=sec*46*live.eff;
@@ -13563,6 +13723,8 @@ function step(dt){
   else{live.dist+=delta;live.stationX-=delta;}
  }else if(live.phase==='dwell'){
   live.eff=0;live.dwellT-=sec*live.speed;
+  if(live.dwellT<=1.1&&live.dwellT>0&&!KERETA_SND.bellDone){
+   KERETA_SND.bellDone=true;sfxLoncengStasiun();}
   if(live.dwellT<=0)startDepart();
  }else if(live.phase==='depart'){
   live.eff=live.speed*Math.max(.12,Math.min(1,Math.sqrt((live.departDist+8)/100)));
@@ -13570,6 +13732,7 @@ function step(dt){
   live.dist+=d2;live.stationX-=d2;live.departDist+=d2;
   if(live.departDist>=DEPART_DIST)finishDepart();
  }
+ keretaSuaraSync();
  if(live.ui>.25){live.ui=0;refreshPanel();}
  live.acc+=sec;
  if(live.acc>=1/30){
@@ -13606,16 +13769,17 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   if(!live.on||!THEMES[th])return false;
   if(questActive()){if(typeof say==='function')say(en()?'Passengers are aboard, the train follows its route 🚂':'Ada pengunjung di kereta, kereta mengikuti jalurnya 🚂');return false;}
   live.th=th;live.to=null;live.auto=0;live.phase='run';live.stationX=999;live.eff=live.speed;
+  keretaSuaraSync();
   rute(false);refreshPanel();return true;},
  pilihPass:function(i){if(!live.on)return;live.selPass=(live.selPass===i?null:i);refreshPanel();},
- setSpeed:function(v){if(live.on){live.speed=v;refreshPanel();}},
+ setSpeed:function(v){if(live.on){live.speed=v;live.eff=live.phase==='dwell'?0:v;keretaSuaraSync();refreshPanel();}},
  genBoarding:genBoarding,rewardFor:rewardFor,routeKm:routeKm,legKmMap:LEG_KM,maxPass:MAX_PASS,
  simulateAway:function(sec){
   if(!live.on)return null;
   live.savedAt=Date.now()-sec*1000;syncSave(live.savedAt);
   exit(true,true);enter();return window.__KR.state();},
  _setAuto:function(v){live.auto=v;},
- _otherLewat:function(kind,x){var o=otherInit();o.kind=kind||'penumpang';o.x=(x==null?308:x);return o.x;},
+ _otherLewat:function(kind,x){var o=otherInit();o.kind=kind||'penumpang';o.x=(x==null?308:x);sfxKeretaLewat();return o.x;},
  _otherBersih:function(){var o=otherInit();o.x=null;o.next=otherGap();return o.next;},
  _seam:function(th,phase){return{far:seamDiff(farStrip(th,phase||'siang')),
   ground:seamDiff(groundStrip(th)),otherTrack:seamDiff(otherTrackStrip())};},
@@ -13664,6 +13828,15 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   sheetOpen:!!(document.getElementById('krSheetWrap')||{}).classList&&document.getElementById('krSheetWrap').classList.contains('open'),
   listCount:document.querySelectorAll('#krList .krRow').length,
   saved:!!(typeof s!=='undefined'&&s&&s.kereta),
+  sound:{timer:!!KERETA_SND.timer,speed:+KERETA_SND.speed.toFixed(3),
+   rumble:!!KERETA_SND.rumble,duck:SND_DUCK,
+   bgmDuck:(typeof BGM_DUCK!=='undefined'?BGM_DUCK:null),
+   bgmVol:(typeof bgmVol==='function'?+bgmVol().toFixed(3):null),
+   bgmGain:(typeof BGM!=='undefined'&&BGM.master?+BGM.master.gain.value.toFixed(3):null),
+   evGain:(typeof EVM!=='undefined'&&EVM.master?+EVM.master.gain.value.toFixed(3):null),
+   sndOn:(typeof SND!=='undefined'?!!SND:null),
+   log:{klik:KERETA_SND.log.klik,peluit:KERETA_SND.log.peluit,
+    lonceng:KERETA_SND.log.lonceng,rem:KERETA_SND.log.rem,whoosh:KERETA_SND.log.whoosh}},
   navDisabled:[].every.call(document.querySelectorAll('.nav .nb'),function(b){return b.disabled;})};}};
 Object.defineProperty(window.__KR,'on',{get:function(){return live.on;}});
 window.openTour=function(){hub();};
