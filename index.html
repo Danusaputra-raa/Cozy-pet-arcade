@@ -13438,6 +13438,7 @@ function stationTalk(){
 function drawBg(x,th,dist,phase,withEvent){
  var far=farStrip(th,phase),gr=groundStrip(th),lay=layout(th);
  var fx=-(dist*.14)%720;x.drawImage(far,fx,0);x.drawImage(far,fx+720,0);drawCalls+=2;
+ drawRareSky(x,th);
  /* bebek/kapal di pita air: di belakang objek tepi dan tanah,
     jadi bebek berenang di danau dan kapal di laut, bukan di rel */
  if(withEvent&&(th==='danau'||th==='pantai'))drawEvent(x,th);
@@ -13620,11 +13621,119 @@ function keretaKlikRel(t0,vol){
  noise(t0+0.09,0.03,vol*0.8,'bandpass',840,560,2,KERETA_SND.gain);
  tone(108,t0+0.09,0.06,'sine',vol*0.75,64,{dest:KERETA_SND.gain});
 }
+/* Ritme suara khas kereta per daerah (Tour Jalan-Jalan Kereta).
+   Lapisan suara JAUH di atas klik-klak yang sudah terpasang: klik-klak
+   tetap detaknya (Jalan tiap +-0,55 dtk), suara daerah muncul sesekali
+   (acak 5-10 dtk, ombak Pantai berirama +-4,4 dtk) dan pelan, seperti
+   terdengar dari jendela kereta. Sintesis Web Audio murni, tanpa aset MP3.
+   Memakai helper game: sfxT(), tone(), noise(), gain khusus kereta
+   KERETA_SND.gain, jadi mengikuti saklar "Efek suara" dan langsung
+   senyap saat keluar Tour. Musik latar tidak disentuh (sudah dikecilkan
+   68% selama naik). Volume suara daerah x1,5 dari rancangan
+   awal (vonis Zein 2026-12-26): masih di bawah detak rel,
+   tapi lebih jelas di speaker HP, klik-klak tetap. */
+
+/* noise dengan serangan lambat, untuk angin/ombak/dengung yang mengembang.
+   noise() bawaan serangannya 0,01 dtk, terlalu mendadak untuk suara jauh. */
+var AMB_VOL=1.5; /* suara daerah sedikit lebih naik dari v1 */
+function ambNoise(t0,dur,vol,type,f0,f1,pan){
+  vol*=AMB_VOL;
+  var c=AC; if(!c) return;
+  var src=c.createBufferSource(); src.buffer=noiseBuf(c); src.loop=true;
+  var fl=c.createBiquadFilter(); fl.type=type||'bandpass';
+  fl.frequency.setValueAtTime(f0,t0);
+  if(f1) fl.frequency.exponentialRampToValueAtTime(f1,t0+dur);
+  var g=c.createGain();
+  g.gain.setValueAtTime(0.0001,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+dur*0.45);   /* mengembang */
+  g.gain.linearRampToValueAtTime(0.0001,t0+dur);      /* lalu surut */
+  var dest=KERETA_SND.gain;
+  if(pan&&c.createStereoPanner){ var p=c.createStereoPanner();
+    p.pan.value=pan; p.connect(dest); dest=p; }
+  src.connect(fl); fl.connect(g); g.connect(dest);
+  src.start(t0); src.stop(t0+dur+0.05);
+}
+function ambTone(f,t0,dur,vol,f2,pan){
+  vol*=AMB_VOL;
+  var dest=KERETA_SND.gain;
+  if(pan&&AC&&AC.createStereoPanner){ var p=AC.createStereoPanner();
+    p.pan.value=pan; p.connect(dest); dest=p; }
+  /* lp 2600 = rasa jauh, tidak tajam di telinga */
+  tone(f,t0,dur,'sine',vol,f2,{atk:0.03,lp:2600,dest:dest});
+}
+
+/* --- suara khas tiap daerah, indeks sama urutan rute 7 daerah --- */
+var KERETA_AMB=[
+ function(t){ /* 0 Hutan Pinus Senja: angin pinus + burung jauh + hantu */
+   ambNoise(t,5.5,0.016,'bandpass',300,900,-0.2);
+   ambTone(2400,t+0.7,0.16,0.014,3150,-0.55);
+   ambTone(2400,t+0.98,0.16,0.012,3150,-0.55);
+   if(Math.random()<0.4){ ambTone(392,t+3.4,0.32,0.011,370,0.3);
+     ambTone(392,t+3.95,0.42,0.009,355,0.3); } },
+ function(t){ /* 1 Kampung di Lembah: burung gereja + lonceng sepeda */
+   ambNoise(t,5.5,0.009,'bandpass',500,1600,0.15);
+   [0,0.16,0.34].forEach(function(d){
+     ambTone(3200,t+0.6+d,0.09,0.011,2700,-0.4); });
+   if(Math.random()<0.6) [0,0.22].forEach(function(d){
+     ambTone(2093,t+2.2+d,0.5,0.013,null,0.45);
+     ambTone(2637,t+2.2+d,0.35,0.006,null,0.45); }); },
+ function(t){ /* 2 Pantai Senja: ombak berirama + camar jauh */
+   ambNoise(t,4.4,0.045,'bandpass',250,1100,0);
+   ambNoise(t+0.5,3.9,0.011,'highpass',2500,null,0.1);
+   if(Math.random()<0.5){ ambTone(1250,t+1.6,0.42,0.010,820,-0.5);
+     ambTone(1250,t+2.15,0.42,0.008,820,-0.5); } },
+ function(t){ /* 3 Sawah Terasering: jangkrik ritmis + pipit + irigasi */
+   for(var g=0;g<4;g++) for(var p=0;p<4;p++)
+     ambTone(4300,t+0.4+g*1.1+p*0.11,0.045,0.004,null,-0.35);
+   [0,0.18,0.4].forEach(function(d){
+     ambTone(3400,t+2.0+d,0.09,0.009,2900,0.5); });
+   ambNoise(t+3.0,3.0,0.008,'highpass',3200,null,0.25); },
+ function(t){ /* 4 Danau Tenang: riak + katak jauh + bebek jauh */
+   ambNoise(t,5.5,0.010,'bandpass',300,800,-0.1);
+   [0,0.24].forEach(function(d){
+     ambTone(185,t+0.8+d,0.14,0.020,130,-0.45); });
+   if(Math.random()<0.5) [0,0.34].forEach(function(d){
+     ambTone(520,t+3.2+d,0.16,0.009,340,0.35); }); },
+ function(t){ /* 5 Kota Kecil Malam: dengung kota + motor/klakson jauh */
+   ambNoise(t,5.5,0.013,'lowpass',320,null,0);
+   ambTone(90,t,5.2,0.006,null,0);
+   if(Math.random()<0.6) ambNoise(t+1.4,2.6,0.018,'bandpass',180,700,-0.3);
+   if(Math.random()<0.3){ ambTone(370,t+3.8,0.35,0.006,null,0.55);
+     ambTone(466,t+3.8,0.35,0.005,null,0.55); } },
+ function(t){ /* 6 Desa Salju: angin dingin + lonceng salju + hantu */
+   ambNoise(t,5.5,0.019,'bandpass',400,1200,0.2);
+   [3136,3520,2637,3136,3520,2637].forEach(function(f,i){
+     ambTone(f,t+1.1+i*0.17,0.4,0.007,null,-0.4+i*0.08); });
+   if(Math.random()<0.4){ ambTone(349,t+3.6,0.34,0.010,330,0.4);
+     ambTone(349,t+4.2,0.46,0.008,318,0.4); } }
+];
+
+/* Penjadwalnya menumpang tick klik-klak yang sudah ada (120 ms):
+   panggil keretaAmbienceTick(regionIdx) dari keretaSuaraTick().
+   Hanya bunyi saat kereta benar-benar jalan (speed>0,15) dan Efek
+   suara menyala; berhenti/di stasiun = senyap, suasana ikut diam. */
+var KERETA_AMB_STATE={next:0,region:-1};
+function keretaAmbienceTick(regionIdx){
+  var k=KERETA_SND;
+  if(!live.on||k.speed<0.15) return;
+  var t=keretaGain(); if(t===null) return;   /* Efek suara mati: diam */
+  if(regionIdx!==KERETA_AMB_STATE.region){   /* baru ganti daerah: */
+    KERETA_AMB_STATE.region=regionIdx;       /* jangan langsung bunyi, */
+    KERETA_AMB_STATE.next=t+2+Math.random()*3; /* tunggu 2-5 dtk dulu */
+    return;
+  }
+  if(t<KERETA_AMB_STATE.next) return;
+  KERETA_SND.log.amb=(KERETA_SND.log.amb||0)+1;
+  KERETA_AMB[regionIdx](t);
+  /* Pantai ombaknya berirama tetap, daerah lain acak supaya natural */
+  KERETA_AMB_STATE.next=t+(regionIdx===2?4.4:5+Math.random()*5);
+}
 function keretaSuaraTick(){
  if(typeof document!=='undefined'&&document.hidden)return;
  if(!live.on||!(typeof SND!=='undefined'&&SND))return;
  var t=keretaGain(); if(t===null)return;
  var k=KERETA_SND;
+ keretaAmbienceTick(ORDER.indexOf(posTh()));
  if(k.rumbleG)k.rumbleG.gain.setTargetAtTime(0.016*Math.min(1.4,k.speed),t,0.25);
  if(k.next<t)k.next=t+0.03;
  while(k.next<t+0.28){
@@ -13693,7 +13802,7 @@ function otherStep(sec){
  var o=otherInit();
  if(o.x==null){
   o.next-=sec;
-  if(o.next<=0){o.x=308;o.kind=Math.random()<.55?'penumpang':'barang';sfxKeretaLewat();}
+  if(o.next<=0){o.x=308;o.kind=Math.random()<RARE_GOLD_CHANCE?'emas':(Math.random()<.55?'penumpang':'barang');sfxKeretaLewat();}
  }else{
   o.x-=sec*(78+28*Math.min(2.2,live.eff||0));
   if(o.x<-OTHER_W-14){o.x=null;o.lewat++;o.next=otherGap();}
@@ -13712,7 +13821,7 @@ function drawOtherTrain(x){
  if(o&&o.x!=null){
   var bob=Math.sin(live.t*11)*.6;
   E(x,o.x+OTHER_W/2,166,OTHER_W/2-8,4,'rgba(40,30,25,.25)');
-  x.drawImage(otherTrainSprite(o.kind),Math.round(o.x),116+bob);drawCalls++;
+  x.drawImage(o.kind==='emas'?goldenTrainSprite():otherTrainSprite(o.kind),Math.round(o.x),116+bob);drawCalls++;
   var ang=-live.t*9;
   [16,38,54,76,104,132,160,188,216].forEach(function(a){
    wheel(x,o.x+a,161+bob,5.5,ang);});
@@ -13976,6 +14085,111 @@ function drawSlope(x){
  curve(149);x.strokeStyle='#c3ccd2';x.stroke();
  drawCalls+=3;
 }
+/* Kejutan langka perjalanan kereta (Tour Jalan-Jalan Kereta).
+   Dua momen jarang yang membuat pemain bercerita:
+   1) Kereta emas: sesekali kereta lawan yang lewat di rel kedua
+      adalah kereta emas (peluang 3% tiap kereta lawan muncul,
+      kereta lawan sendiri tiap 60-120 detik, jadi rata-rata
+      sekali dalam +-50 menit naik). Pet/pengunjung melambai
+      seperti biasa, ditambah kilau dan hati dari pet.
+   2) Bintang jatuh: hanya malam dan cuaca cerah, acak tiap
+      2,5-6 menit, melesat +-1,4 detik di langit DI BELAKANG
+      pohon/lampu/bangunan (digambar sesudah strip jauh,
+      sebelum objek tengah), jadi tidak tembus objek.
+   Sprite kereta emas digambar sekali lalu di-cache; per frame
+   hanya kilau kecil / satu garis bintang. Tanpa hadiah, tanpa
+   bubble, panel tetap bersih. */
+var RARE_GOLD_CHANCE=.03;
+var RARE_STAR_MIN=150,RARE_STAR_MAX=360,RARE_STAR_DUR=1.4;
+function rareStarGap(){return RARE_STAR_MIN+Math.random()*(RARE_STAR_MAX-RARE_STAR_MIN);}
+function goldenTrainSprite(){
+ if(cache.other_emas)return cache.other_emas;builds++;
+ var c=mk(OTHER_W,52),x=c.getContext('2d'),i;
+ function roda(a){C(x,a,45,5.5,'#4a3812');C(x,a,45,3.4,'#c9a227');C(x,a,45,1.4,'#fff2c0');}
+ function coach(a){
+  RR(x,a,13,52,29,4,'#d9a92e');RR(x,a-1,9,54,7,4,'#8a5a1e');
+  R(x,a,13,52,4,'rgba(255,246,200,.55)');
+  R(x,a,35,52,3,'#fff2c0');R(x,a,40,52,3,'#6d4a12');
+  for(i=0;i<4;i++){var wx=a+5+i*12;
+   RR(x,wx,18,9,12,2,'#fff3cf');x.strokeStyle='rgba(109,74,18,.7)';
+   x.strokeRect(wx+.5,18.5,8,11);L(x,wx+4.5,18,wx+4.5,30,'rgba(109,74,18,.5)',1);
+   if(i%2===0){C(x,wx+4.5,25,2.6,'rgba(120,80,30,.8)');R(x,wx+2,27,5,3,'rgba(120,80,30,.8)');}}
+  C(x,a+8,15,1.3,'rgba(255,255,240,.9)');C(x,a+44,15,1.1,'rgba(255,255,240,.8)');
+ }
+ /* lokomotif emas menghadap kiri, sama arah kereta lawan biasa */
+ RR(x,26,16,34,26,4,'#c9962a');RR(x,42,9,20,12,3,'#a87c1e');
+ RR(x,46,12,13,11,2,'#fff3cf');x.strokeStyle='rgba(109,74,18,.65)';
+ x.strokeRect(46.5,12.5,12,10);
+ R(x,31,5,7,13,'#8a5a1e');R(x,28,2,13,5,'#6d4a12');
+ R(x,26,22,18,20,'#e0b23e');for(i=0;i<4;i++)L(x,29+i*4,23,29+i*4,41,'rgba(255,250,220,.35)',1);
+ C(x,27,26,5,'rgba(255,232,150,.55)');C(x,27,26,3,'#fff6da');
+ T(x,4,42,26,42,18,29,'#a87c1e');R(x,26,37,34,3,'#fff2c0');R(x,26,42,34,3,'#6d4a12');
+ coach(64);coach(120);coach(176);
+ R(x,60,34,4,4,'#6d4a12');R(x,116,34,4,4,'#6d4a12');R(x,172,34,4,4,'#6d4a12');
+ [16,38,54,76,104,132,160,188,216].forEach(roda);
+ cache.other_emas=c;return c;
+}
+/* kilau kecil di sekeliling kereta emas + hati pet saat berpapasan */
+function drawRareSparkle(x){
+ var o=live.other;
+ if(!o||o.kind!=='emas'||o.x==null)return;
+ x.save();
+ for(var i=0;i<7;i++){
+  var ph=((live.t*.9)+i/7)%1;
+  var sx=o.x+18+((i*37)%196),sy=108+((i*23)%34)-ph*10;
+  var a=Math.sin(ph*Math.PI)*.85,r=1.6+Math.sin(ph*Math.PI)*2.2;
+  x.strokeStyle='rgba(255,240,180,'+a.toFixed(3)+')';x.lineWidth=1.3;x.lineCap='round';
+  x.beginPath();
+  x.moveTo(sx-r,sy);x.lineTo(sx+r,sy);
+  x.moveTo(sx,sy-r);x.lineTo(sx,sy+r);
+  x.stroke();
+ }
+ x.restore();drawCalls++;
+}
+/* bintang jatuh di langit, di belakang objek tengah/tanah/kereta:
+   dipanggil dari drawBg sesudah strip jauh digambar. */
+function drawRareSky(x,th){
+ var st=live.rareStar;
+ if(!st||th!==live.th)return;
+ var p=Math.max(0,Math.min(1,st.p));
+ var hx=264-p*138,hy=15+p*44; /* kepala melesat kanan-atas ke kiri-bawah */
+ var fade=Math.sin(Math.min(1,p*1.15)*Math.PI);
+ x.save();x.lineCap='round';
+ for(var i=0;i<14;i++){
+  var q=i/14,a=fade*(1-q)*.8;
+  x.strokeStyle='rgba(255,248,214,'+a.toFixed(3)+')';
+  x.lineWidth=2.6*(1-q)+.5;
+  x.beginPath();
+  x.moveTo(hx+q*64,hy-q*20);
+  x.lineTo(hx+(q+1/14)*64,hy-(q+1/14)*20);
+  x.stroke();
+ }
+ C(x,hx,hy,5.5,'rgba(255,244,190,'+(fade*.35).toFixed(3)+')');
+ C(x,hx,hy,2.4,'rgba(255,252,235,'+fade.toFixed(3)+')');
+ x.restore();drawCalls++;
+}
+/* penjadwal bintang jatuh + reaksi hati pet untuk kereta emas.
+   Menumpang step() yang sudah ada, bukan loop baru. */
+function rareStep(sec){
+ var o=live.other;
+ if(o&&o.kind==='emas'&&o.x!=null){
+  if(otherOverlap()&&!live.rareGoldSeen){
+   live.rareGoldSeen=true;
+   if(typeof petReact==='function')petReact('hearts');
+  }
+ }else live.rareGoldSeen=false;
+ if(live.rareStar){
+  live.rareStar.p+=sec/RARE_STAR_DUR;
+  if(live.rareStar.p>=1){live.rareStar=null;live.rareStarNext=rareStarGap();}
+  return;
+ }
+ var malam=phaseOf(gameMinute())==='malam';
+ var cerah=weatherNow().k<0.03&&weatherNow().rain<0.03;
+ if(!malam||!cerah||live.phase!=='run'||live.eff<0.15)return;
+ if(live.rareStarNext==null){live.rareStarNext=rareStarGap();return;}
+ live.rareStarNext-=sec;
+ if(live.rareStarNext<=0)live.rareStar={p:0};
+}
 function drawScene(x){
  drawCalls=0;live.eventInfo=null;var phase=phaseOf(gameMinute()),i;
  drawBg(x,live.th,live.dist,phase,live.phase!=='depart');
@@ -14028,7 +14242,7 @@ function drawScene(x){
  x.restore();
  drawPassengers(x,live.t);
  drawPetReact(x);
- drawOtherTrain(x);
+ drawOtherTrain(x);drawRareSparkle(x);
  if(wn.rain>0.03){
   x.strokeStyle='rgba(190,215,240,'+(0.55*wn.rain).toFixed(3)+')';x.lineWidth=1.1;x.lineCap='round';
   x.beginPath();
@@ -14271,7 +14485,7 @@ function step(dt){
  if(sleepBlocked()){blockForSleep();return;}
  var sec=Math.min(.05,dt/60);
  live.t+=sec;live.ui+=sec;
- otherStep(sec);
+ otherStep(sec);rareStep(sec);
  live.passengers.forEach(function(q){q.wait+=sec;refreshDisappointed(q);});
  updateTalk();updatePetBubble();
  if(live.speed===0){
@@ -14352,6 +14566,8 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
  _seam:function(th,phase){return{far:seamDiff(farStrip(th,phase||'siang')),
   ground:seamDiff(groundStrip(th)),otherTrack:seamDiff(otherTrackStrip())};},
  _setTalkNext:function(sec){live.talkNextAt=live.t+sec;},
+ _rareStarNext:function(v){live.rareStarNext=v;},
+ _rareStar:function(p){live.rareStar={p:p==null?.55:p};},
  _addQuest:function(kind,dest,wait,stops){
   var q=mkQuest(kind,posTh(),dest);q.wait=wait||0;q.stopsPassed=stops||0;refreshDisappointed(q);
   if(live.passengers.length<MAX_PASS)live.passengers.push(q);refreshPanel();return q;},
@@ -14384,6 +14600,9 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   petNextIn:live.petNext?+Math.max(0,live.petNext.at-live.t).toFixed(2):null,
   talkPendingIn:live.talkPending?+Math.max(0,live.talkPending.at-live.t).toFixed(2):null,
   event:live.eventInfo||null,
+  rare:{goldChance:RARE_GOLD_CHANCE,starGap:[RARE_STAR_MIN,RARE_STAR_MAX],
+   star:live.rareStar?+live.rareStar.p.toFixed(2):null,
+   starNext:live.rareStarNext==null?null:+live.rareStarNext.toFixed(1)},
   talkText:talkText(),talkSad:!!(live.talk&&live.talk.sad),
   talkIn:live.talk?+Math.max(0,live.talk.until-live.t).toFixed(2):0,
   talkNextIn:live.talkNextAt==null?null:+Math.max(0,live.talkNextAt-live.t).toFixed(2),
@@ -14407,7 +14626,8 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
    evGain:(typeof EVM!=='undefined'&&EVM.master?+EVM.master.gain.value.toFixed(3):null),
    sndOn:(typeof SND!=='undefined'?!!SND:null),
    log:{klik:KERETA_SND.log.klik,peluit:KERETA_SND.log.peluit,
-    lonceng:KERETA_SND.log.lonceng,rem:KERETA_SND.log.rem,whoosh:KERETA_SND.log.whoosh}},
+    lonceng:KERETA_SND.log.lonceng,rem:KERETA_SND.log.rem,whoosh:KERETA_SND.log.whoosh,
+    amb:KERETA_SND.log.amb||0,ambVol:AMB_VOL,ambRegion:KERETA_AMB_STATE.region}},
   navDisabled:[].every.call(document.querySelectorAll('.nav .nb'),function(b){return b.disabled;})};}};
 Object.defineProperty(window.__KR,'on',{get:function(){return live.on;}});
 window.openTour=function(){hub();};
