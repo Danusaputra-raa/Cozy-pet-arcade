@@ -14017,11 +14017,11 @@ function drawEvent(x,th){
    tanpa gambar ulang latar: per frame hanya beberapa path. */
 var SLOPE_H={hutan:28,kampung:26,kota:30};
 function slopeProfile(p){
- if(p<=.36||p>=.67)return 0;
- function ss(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}
- if(p<.47)return ss(.36,.47,p);
- if(p<=.56)return 1;
- return 1-ss(.56,.67,p);
+ if(p<=.32||p>=.71)return 0;
+ function ss(a,b,v){var t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*t*(t*(t*6-15)+10);}
+ if(p<.48)return ss(.32,.48,p);
+ if(p<=.55)return 1;
+ return 1-ss(.55,.71,p);
 }
 function slopeElevAt(sx){
  var th=live.phase==='depart'&&live.to?live.to:live.th;
@@ -14036,19 +14036,22 @@ function drawSlope(x){
  var mid=slopeElevAt(143);
  live.slopeY=mid;
  live.slopeAng=Math.atan((slopeElevAt(183)-slopeElevAt(103))/80);
- if(mid<.4&&slopeElevAt(0)<.4&&slopeElevAt(300)<.4)return;
- var i,sx,e;
+ var i,sx,e,maxE=0;
+ for(sx=0;sx<=300;sx+=15)maxE=Math.max(maxE,slopeElevAt(sx));
+ var grow=Math.min(1,maxE/10);
  function curve(dy){
-  x.beginPath();
-  for(sx=-6;sx<=306;sx+=6){e=slopeElevAt(sx);
+  x.beginPath();x.lineJoin='round';x.lineCap='round';
+  for(sx=-6;sx<=306;sx+=3){e=slopeElevAt(sx);
    sx===-6?x.moveTo(sx,dy-e):x.lineTo(sx,dy-e);}
  }
  if(th==='kota'){
   /* jalan di bawah flyover: aspal + garis putus + mobil kecil
      bergerak berlawanan, terlihat di sela tiang */
-  R(x,0,140,300,13,'#3c3a44');
+  x.save();x.globalAlpha=grow;
+  R(x,0,153-13*grow,300,13*grow,'#3c3a44');
   for(i=0;i<10;i++){var lx=((i*36-(live.dist*1.5)%360)+360)%360-30;
    R(x,lx,146,16,2,'rgba(246,220,150,.75)');}
+  x.restore();
   for(i=0;i<3;i++){
    var cx=((i*170-(live.dist*2.1)%510)+510)%510-60;
    var ccol=['#c9553d','#5d8a72','#e8a33d'][i];
@@ -14067,22 +14070,23 @@ function drawSlope(x){
   }
   /* dek + girder mengikuti kurva */
   x.beginPath();
-  for(sx=-6;sx<=306;sx+=6){e=slopeElevAt(sx);
+  for(sx=-6;sx<=306;sx+=3){e=slopeElevAt(sx);
    sx===-6?x.moveTo(sx,143-e):x.lineTo(sx,143-e);}
-  for(sx=306;sx>=-6;sx-=6){e=slopeElevAt(sx);x.lineTo(sx,151-e);}
+  for(sx=306;sx>=-6;sx-=3){e=slopeElevAt(sx);x.lineTo(sx,143-e+Math.min(8,e));}
   x.closePath();x.fillStyle='#7d7a86';x.fill();
-  curve(151);x.strokeStyle='#55525e';x.lineWidth=2;x.stroke();
   /* pagar dek */
+  x.save();x.globalAlpha=grow;
   x.strokeStyle='rgba(230,235,240,.75)';x.lineWidth=1.4;
   curve(133);x.stroke();
   for(sx=0;sx<=300;sx+=24){e=slopeElevAt(sx);
-   if(e>2)L(x,sx,143-e,sx,133-e,'rgba(230,235,240,.6)',1.4);}
+   L(x,sx,143-e,sx,143-e-Math.min(10,e),'rgba(230,235,240,.6)',1.4);}
+  x.restore();
  }else{
   /* bukit: badan tanah mengisi di bawah kurva rel, rumput di
      puncaknya, batu/semak kecil di lereng (posisi dunia tetap) */
   var t=THEMES[th];
   x.beginPath();x.moveTo(-6,170);
-  for(sx=-6;sx<=306;sx+=6){e=slopeElevAt(sx);x.lineTo(sx,141-e);}
+  for(sx=-6;sx<=306;sx+=3){e=slopeElevAt(sx);x.lineTo(sx,141-e);}
   x.lineTo(306,170);x.closePath();
   var g=x.createLinearGradient(0,110,0,170);
   g.addColorStop(0,t.ground);g.addColorStop(1,t.ground2);
@@ -14090,11 +14094,13 @@ function drawSlope(x){
   /* sisi lereng lebih gelap + garis kontur mengikuti lengkungan
      supaya bukitnya terbaca, bukan tanah datar biasa */
   x.beginPath();x.moveTo(-6,170);
-  for(sx=-6;sx<=306;sx+=6){e=slopeElevAt(sx);x.lineTo(sx,148-e);}
+  for(sx=-6;sx<=306;sx+=3){e=slopeElevAt(sx);x.lineTo(sx,148-e);}
   x.lineTo(306,170);x.closePath();
   x.fillStyle='rgba(30,45,28,.20)';x.fill();
+  x.save();x.globalAlpha=grow;
   [154,162].forEach(function(dy){
    curve(dy);x.strokeStyle='rgba(255,240,200,.16)';x.lineWidth=2;x.stroke();});
+  x.restore();
   curve(141);x.strokeStyle=t.ground;x.lineWidth=6;x.stroke();
   curve(138);x.strokeStyle='rgba(255,244,200,.35)';x.lineWidth=1.6;x.stroke();
   for(i=-1;i<7;i++){
@@ -14107,8 +14113,8 @@ function drawSlope(x){
   }
  }
  /* bantalan + dua rel mengikuti lengkungan */
- for(sx=-6;sx<=306;sx+=15){e=slopeElevAt(sx);
-  if(e>.4)L(x,sx,137-e,sx,152-e,'#5a4032',5);}
+ for(sx=-15+((live.dist%15)+15)%15;sx<=306;sx+=15){e=slopeElevAt(sx);
+  L(x,sx,137-e,sx,152-e,'#5a4032',5);}
  curve(138);x.strokeStyle='#d6dde2';x.lineWidth=3;x.stroke();
  curve(149);x.strokeStyle='#c3ccd2';x.stroke();
  drawCalls+=3;
