@@ -12541,7 +12541,7 @@ var live={on:false,loaded:false,forSlot:null,forSave:null,th:'hutan',to:null,dis
 totalKm:0,speed:1,eff:1,phase:'run',dwellT:0,stationX:999,departDist:0,t:0,ui:0,acc:1,
 frames:0,drawMs:0,passengers:[],boardingList:[],alightingList:[],stamps:[],stampTicketDay:null,
 mood:null,stationNote:null,waitingAway:false,awayNotice:null,selPass:null,talkKind:null,talkSeat:null,
-talk:null,talkNextAt:null,talkCount:0,savedAt:0,mode:null,selMode:'barang',page:null,wagons:{owned:{},attached:[]},cargo:{},stock:{},stockDay:null,pick:null};
+talk:null,talkNextAt:null,talkCount:0,savedAt:0,mode:null,selMode:'barang',page:null,wagons:{owned:{},attached:[]},cargo:{},stock:{},stockDay:null,pick:null,quests:[],questInit:false};
 var PHASES={
  pagi:{n:'Pagi',ic:'🌅',top:'#8fb8d8',bot:'#ffd9a8',sun:'#ffd9a0',sunX:210,sunY:52,tint:'rgba(255,170,150,.05)',cloud:'rgba(255,238,224,.5)'},
  siang:{n:'Siang',ic:'☀️',top:'#5fb2e8',bot:'#d8f2ff',sun:'#fff0b0',sunX:360,sunY:34,tint:null,cloud:'rgba(255,255,255,.55)'},
@@ -12894,6 +12894,8 @@ function gdRow(id,side,price,note,clickable){
   +(note?'<small>'+note+'</small>':'')+'</span>'
   +'<span class="gdPrice">🪙 '+fmtCoin(price)+'</span></button>';}
 function krPickMax(p){ensureStock();
+ if(p.kind==='antar'){var qq=live.quests[p.qi];
+  return qq?Math.max(0,Math.min(live.cargo[p.id]||0,qq.need-qq.got)):0;}
  if(p.kind==='beli'){var g=GOODS[p.id];
   return Math.max(0,Math.min(live.stock[p.id]||0,wagonCap()-cargoLoad(),Math.floor(s.coin/g.buy)));}
  return live.cargo[p.id]||0;}
@@ -12903,22 +12905,33 @@ function krPick(kind,id,from){if(!GOODS[id]||!canTrade())return false;
  krPickRender();return true;}
 function krPickRender(){var p=live.pick;if(!p)return;var g=GOODS[p.id],mx=krPickMax(p);
  p.qty=Math.max(1,Math.min(p.qty||1,Math.max(1,mx)));
- var price=p.kind==='beli'?g.buy:sellPrice(p.id,tradeStation());
+ var price=p.kind==='beli'?g.buy:p.kind==='antar'?0:sellPrice(p.id,tradeStation());
  krPageShow('<div class="gdPick"><span class="gdIc big">'+g.ic+'</span>'
   +'<h3>'+g.n[li()]+'</h3>'
   +'<div class="gdQty"><button onclick="__KR.pickQty(-1)">−</button>'
   +'<input id="gdQtyIn" type="number" inputmode="numeric" min="1" max="'+mx+'" value="'+p.qty+'" onchange="__KR.pickSet(this.value)">'
   +'<button onclick="__KR.pickQty(1)">+</button></div>'
-  +'<div class="gdTotal">🪙 '+fmtCoin(price*p.qty)+'</div>'
+  +(p.kind==='antar'?'':'<div class="gdTotal">🪙 '+fmtCoin(price*p.qty)+'</div>')
   +'<div class="gdBtns"><button class="wgBtn off" onclick="__KR.pickCancel()">'+(en()?'CANCEL':'BATAL')+'</button>'
-  +'<button class="wgBtn" onclick="__KR.pickConfirm()">'+(p.kind==='beli'?(en()?'BUY ':'BELI '):(en()?'SELL ':'JUAL '))+p.qty+'</button></div></div>');}
+  +'<button class="wgBtn" onclick="__KR.pickConfirm()">'+(p.kind==='antar'?(en()?'DELIVER ':'ANTAR '):p.kind==='beli'?(en()?'BUY ':'BELI '):(en()?'SELL ':'JUAL '))+p.qty+'</button></div></div>');}
 function krPickQty(d){if(!live.pick)return;live.pick.qty+=d;krPickRender();}
 function krPickSet(v){if(!live.pick)return;live.pick.qty=Math.floor(+v)||1;krPickRender();}
 function krPickCancel(){var from=live.pick?live.pick.from:'toko';live.pick=null;krOpenPage(from);}
 function krPickConfirm(){var p=live.pick;if(!p||!canTrade())return false;
  var g=GOODS[p.id],mx=krPickMax(p),q=Math.min(p.qty,mx);
  if(q<1)return false;
- if(p.kind==='beli'){
+ if(p.kind==='antar'){
+  var qq=live.quests[p.qi];
+  if(!qq||qq.id!==p.id||tradeStation()!==qq.dest)return false;
+  live.cargo[p.id]-=q;if(live.cargo[p.id]<=0)delete live.cargo[p.id];
+  qq.got+=q;
+  if(qq.got>=qq.need){
+   live.quests.splice(p.qi,1);s.coin+=qq.reward;
+   if(Math.random()<0.75)spawnGoodsQuest(qq.dest);
+   if(typeof toast==='function')
+    toast('🎉 +🪙 '+fmtCoin(qq.reward)+(en()?' coins':' koin'));
+  }
+ }else if(p.kind==='beli'){
   if(tradeStation()!==g.st||!hourOk(g))return false;
   s.coin-=g.buy*q;live.stock[p.id]-=q;live.cargo[p.id]=(live.cargo[p.id]||0)+q;
  }else{
@@ -12930,6 +12943,56 @@ function krPickConfirm(){var p=live.pick;if(!p||!canTrade())return false;
  syncSave();if(typeof saveNow==='function')saveNow();
  var from=p.from;live.pick=null;krOpenPage(from);krBarRender();
  return true;}
+
+/* ===== quest barang stasiun (tahap 3) =====
+   1 quest per stasiun, aktif di 1-5 stasiun, sesekali tidak ada.
+   Kartu cukup nama item + tujuan + progres + hadiah, TANPA asal
+   tempat (pemain cari sendiri). Jumlah acak bisa melebihi kapasitas
+   gerbong; antar sebagian boleh, sisanya kunjungan berikutnya.
+   Hadiah = nilai beli total x1,7 dibulatkan ke 10 terdekat.
+   Selesai -> peluang quest baru di stasiun LAIN (kadang tidak ada);
+   kalau kosong sama sekali, peluang muncul lagi tiap tiba di stasiun
+   supaya tidak buntu. Barang quest tidak pernah berasal dari stasiun
+   tujuannya sendiri (tidak bisa beli-antarkan di tempat yang sama). */
+function questReward(id,need){return Math.round(GOODS[id].buy*need*1.7/10)*10;}
+function cleanGoodsQuest(q){
+ if(!q||!GOODS[q.id]||ORDER.indexOf(q.dest)<0||GOODS[q.id].st===q.dest)return null;
+ var need=Math.floor(+q.need),got=Math.floor(+q.got)||0;
+ if(!(need>=1&&need<=99)||got<0||got>=need)return null;
+ return{id:q.id,dest:q.dest,need:need,got:got,reward:questReward(q.id,need)};}
+function mkGoodsQuest(dest){
+ var used=live.quests.map(function(q){return q.id;});
+ var pool=GOODS_ORDER.filter(function(id){
+  return GOODS[id].st!==dest&&used.indexOf(id)<0;});
+ var id=pool[Math.floor(Math.random()*pool.length)];
+ var need=8+Math.floor(Math.random()*38); /* 8-45, bisa > kapasitas */
+ need=Math.min(need,Math.max(6,Math.floor(470/GOODS[id].buy)));
+ return{id:id,dest:dest,need:need,got:0,reward:questReward(id,need)};}
+function spawnGoodsQuest(excludeDest){
+ if(live.quests.length>=5)return null;
+ var dests=ORDER.filter(function(d){return d!==excludeDest
+  &&!live.quests.some(function(q){return q.dest===d;});});
+ if(!dests.length)return null;
+ var q=mkGoodsQuest(dests[Math.floor(Math.random()*dests.length)]);
+ live.quests.push(q);return q;}
+function ensureQuests(){
+ if(live.questInit)return;live.questInit=true;
+ var r=Math.random(),n=r<0.15?0:r<0.40?1:r<0.65?2:r<0.85?3:r<0.95?4:5;
+ for(var i=0;i<n;i++)spawnGoodsQuest(null);}
+function krQuestTap(i){
+ var q=live.quests[i];if(!q)return false;var g=GOODS[q.id];
+ if(live.mode!=='barang'||!canTrade()||tradeStation()!==q.dest){
+  if(typeof toast==='function')toast(en()
+   ?'Deliver at '+THEMES[q.dest].short[1]+' Station'
+   :'Antar di Stasiun '+THEMES[q.dest].short[0]);
+  return false;}
+ if(!(live.cargo[q.id]>0)){
+  if(typeof toast==='function')toast(en()
+   ?'No '+g.n[1]+' in the Lobby yet'
+   :'Belum ada '+g.n[0]+' di Lobi');
+  return false;}
+ live.pick={kind:'antar',id:q.id,qty:1,from:'misi',qi:i};
+ krPickRender();return true;}
 function wagonShift(){return wagonAttached().length*20;}
 function cargoWagon(x,a,kind){
  if(kind==='kecil'||kind==='kecilGratis'){
@@ -13223,11 +13286,9 @@ cache[key]=c;return c;
 /* ===== quest: oleh-oleh kecil, stempel utama, tiket langka ===== */
 var TICKET_FAR_KM=130,TICKET_FAR_CHANCE=.03;
 function rewardFor(km){
- var item=km>=130?{id:'umpan_udang',qty:2,ic:'🦐',n:['Udang Kecil','Small Shrimp']}
-  :(km>=80?{id:'umpan_udang',qty:1,ic:'🦐',n:['Udang Kecil','Small Shrimp']}
-  :(km>=28?{id:'umpan_pelet',qty:3,ic:'🟤',n:['Pelet','Pellets']}
-          :{id:'umpan_pelet',qty:2,ic:'🟤',n:['Pelet','Pellets']}));
- return{coin:Math.round(4+km/18),itemId:item.id,qty:item.qty,itemIc:item.ic,itemN:item.n,
+ /* hadiah penumpang koin saja (pelet diganti koin wajar menurut
+    jarak); stempel daerah + tiket langka tetap seperti semula */
+ return{coin:Math.round(10+km*0.22),
   ticket:(km>=TICKET_FAR_KM&&Math.random()<TICKET_FAR_CHANCE)?1:0};
 }
 function todayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
@@ -13245,8 +13306,7 @@ function rewardText(q,dest){
  return PASS[q.kind].ic+' '+PASS[q.kind].n+
   '<br>🗂 '+(en()?'Stamp ':'Stempel ')+THEMES[dest].n[li()]+
   (sr.complete?(en()?' (full set!)':' (set lengkap!)'):(sr.isNew?(en()?' new':' baru'):(en()?' (already have it)':' (sudah punya)')))+
-  '<br>'+q.reward.itemIc+' '+q.reward.itemN[li()]+' ×'+q.reward.qty+
-  ' · +'+q.reward.coin+(en()?' coins':' koin')+
+  '<br>🪙 +'+q.reward.coin+(en()?' coins':' koin')+
   (ticket?(en()?'<br>🎟 Festival Ticket ×1 rare':'<br>🎟 Tiket Festival ×1 langka'):'')+
   ' · '+q.km+' km';
 }
@@ -13258,8 +13318,6 @@ function grantReward(q,dest){
  q.ticketGot=Math.max(q.reward.ticket||0,sr.ticket?1:0);
  if(typeof s!=='undefined'&&s){
   s.coin=(s.coin||0)+q.reward.coin;
-  if(!s.inv)s.inv={};
-  s.inv[q.reward.itemId]=(s.inv[q.reward.itemId]||0)+q.reward.qty;
   if(q.ticketGot&&typeof festState==='function'){var f=festState();f.tk=(f.tk||0)+q.ticketGot;}
   if(typeof update==='function')update();
  }
@@ -13406,7 +13464,7 @@ function krBarRender(){
  if(bd){bd.textContent=cargoLoad()+'/'+wagonCap();
   bd.style.display=wagonCap()?'flex':'none';}
  var bm=nav.querySelector('[data-badge="misi"]');
- if(bm){var n=live.passengers.length+live.boardingList.length;
+ if(bm){var n=live.passengers.length+live.boardingList.length+(live.mode==='barang'?live.quests.length:0);
   bm.textContent=n;bm.style.display=n?'flex':'none';}
 }
 function krBarInstall(){
@@ -13515,14 +13573,26 @@ function krPageToko(msg){
   +fmtCoin(s.coin)+'</p>'+rows+(msg?'<p>'+msg+'</p>':''));
 }
 function krPageMisi(){
+ ensureQuests();
+ var qrows='';
+ if(live.mode==='barang'){
+  qrows=live.quests.length?live.quests.map(function(q,i){var g=GOODS[q.id];
+   return '<button class="gdRow" onclick="__KR.questTap('+i+')">'
+    +'<span class="gdIc">'+g.ic+'</span><span class="gdNm"><b>'+g.n[li()]+'</b>'
+    +'<small>→ '+THEMES[q.dest].short[li()]+' · '+q.got+'/'+q.need+'</small></span>'
+    +'<span class="gdPrice">🪙 '+fmtCoin(q.reward)+'</span></button>';}).join('')
+   :'<p>'+(en()?'No goods missions yet.':'Belum ada misi barang.')+'</p>';
+ }
  var all=live.passengers.map(function(q){return{q:q,b:false};})
   .concat(live.boardingList.map(function(q){return{q:q,b:true};}));
  var rows=all.length?all.map(function(it){
   return '<div class="krQuestRow"><span>'+PASS[it.q.kind].ic+' '+PASS[it.q.kind].n
    +' → '+THEMES[it.q.dest].short[li()]+'</span><small>'
    +(it.b?(en()?'boarding':'naik'):(fmtKm(sisaKe(it.q.dest))+' km'))+'</small></div>';
- }).join(''):'<p>'+(en()?'No passengers yet.':'Belum ada pengunjung.')+'</p>';
- krPageShow('<h3>'+(en()?'Station Mission':'Misi Stasiun')+'</h3>'+rows);
+ }).join(''):(qrows?'':'<p>'+(en()?'No passengers yet.':'Belum ada pengunjung.')+'</p>');
+ krPageShow('<h3>'+(en()?'Station Mission':'Misi Stasiun')+'</h3>'+qrows
+  +(qrows&&all.length?'<div class="gdHead">'+(en()?'Passengers':'Penumpang')+'</div>':'')
+  +rows);
 }
 var RV_SEG={hutan:'#66bb6a',kampung:'#ffa726',pantai:'#26a69a',sawah:'#9ccc65',
  danau:'#42a5f5',kota:'#ab47bc',salju:'#90caf9'};
@@ -13530,6 +13600,7 @@ function krPageRute(){
  var cur=posTh();
  var questAt={};
  live.passengers.concat(live.boardingList).forEach(function(q){questAt[q.dest]=1;});
+ if(live.mode==='barang')live.quests.forEach(function(q){questAt[q.dest]=1;});
  var rows=ORDER.map(function(k){
   var here=k===cur;
   return '<div class="rvRow'+(here?' cur':'')+'" style="--seg:'+RV_SEG[k]+'">'
@@ -14771,6 +14842,7 @@ function drawScene(x){
 function cleanQuest(q){
  if(!q||!PASS[q.kind]||ORDER.indexOf(q.dest)<0||ORDER.indexOf(q.from)<0)return null;
  if(!q.reward||typeof q.reward.coin!=='number')q.reward=rewardFor(q.km||routeKm(q.from,q.dest));
+ if(q.reward.itemId||q.reward.itemIc)q.reward={coin:Math.round(10+(q.km||routeKm(q.from,q.dest))*0.22),ticket:q.reward.ticket||0};
  q.wait=q.wait||0;q.stopsPassed=q.stopsPassed||0;refreshDisappointed(q);
  return q;
 }
@@ -14781,7 +14853,7 @@ function syncSave(savedAt){
   speed:live.speed,phase:live.phase,dwellT:live.dwellT,stationX:live.stationX,
   departDist:live.departDist,passengers:live.passengers,boardingList:live.boardingList,
   alightingList:live.alightingList,stamps:live.stamps,stampTicketDay:live.stampTicketDay,
-  mood:live.mood,stationNote:live.stationNote,savedAt:live.savedAt,mode:live.mode,selMode:live.selMode,wagons:live.wagons,cargo:live.cargo,stock:live.stock,stockDay:live.stockDay};
+  mood:live.mood,stationNote:live.stationNote,savedAt:live.savedAt,mode:live.mode,selMode:live.selMode,wagons:live.wagons,cargo:live.cargo,stock:live.stock,stockDay:live.stockDay,quests:live.quests,questInit:live.questInit};
 }
 function loadSave(){
  var sv=(typeof s!=='undefined'&&s&&s.kereta)?s.kereta:null;
@@ -14822,6 +14894,11 @@ function loadSave(){
    if(!GOODS[k])return;var v=Math.floor(+sv.stock[k]);
    if(v>=0)live.stock[k]=Math.min(v,99);});
  live.pick=null;
+ live.quests=((sv&&sv.quests)||[]).map(cleanGoodsQuest).filter(Boolean)
+  .filter(function(q,i,a){return a.findIndex(function(x){return x.dest===q.dest;})===i;})
+  .slice(0,5);
+ live.questInit=!!(sv&&sv.questInit);
+ ensureQuests();
  live.page=null;
  live.savedAt=sv&&sv.savedAt?sv.savedAt:0;
  live.eff=live.phase==='dwell'?0:live.speed;
@@ -14842,6 +14919,9 @@ function arriveAtStation(silent){
  if(done.length&&!silent)petReact('hearts');
  var gen=genBoarding(live.to,live.passengers,done);
  live.boardingList=gen.list;live.mood=gen.mood;live.stationNote=gen.note;
+ if(live.mode==='barang'&&live.questInit&&!live.quests.length&&Math.random()<0.5){
+  var qn=1+Math.floor(Math.random()*3);
+  for(var qi2=0;qi2<qn;qi2++)spawnGoodsQuest(null);}
  live.waitingAway=false;
  var msg=(en()?'Arriving at ':'Sampai di Stasiun ')+THEMES[live.to].short[li()]+(en()?' Station 🚉 Brief stop.':' 🚉 Berhenti sebentar ya.');
  keretaSuaraAtur(0);
@@ -15085,7 +15165,7 @@ function hub(){
  showPop('🗺️ TOUR',h);
 }
 function questActive(){return live.passengers.length+live.boardingList.length+live.alightingList.length>0;}
-window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,openPage:krOpenPage,closePage:function(){if(live.page==='mode'){exit(true);hub();}else krClosePage();},selMode:function(m){live.selMode=m;krPageMode();},berangkat:krBerangkat,toggleWagon:krToggleWagon,buyWagon:krBuyWagon,pick:krPick,pickQty:krPickQty,pickSet:krPickSet,pickCancel:krPickCancel,pickConfirm:krPickConfirm,sellPrice:sellPrice,ensureStock:ensureStock,
+window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,openPage:krOpenPage,closePage:function(){if(live.page==='mode'){exit(true);hub();}else krClosePage();},selMode:function(m){live.selMode=m;krPageMode();},berangkat:krBerangkat,toggleWagon:krToggleWagon,buyWagon:krBuyWagon,pick:krPick,pickQty:krPickQty,pickSet:krPickSet,pickCancel:krPickCancel,pickConfirm:krPickConfirm,sellPrice:sellPrice,ensureStock:ensureStock,questTap:krQuestTap,_setQuests:function(arr){live.quests=(arr||[]).map(cleanGoodsQuest).filter(Boolean).slice(0,5);live.questInit=true;syncSave();krBarRender();return live.quests.length;},_spawnQuest:function(ex){var q=spawnGoodsQuest(ex||null);syncSave();return q;},
  blockForSleep:blockForSleep,sleepBlocked:sleepBlocked,
  go:function(th){
   /* Rute hanya peta; lompat daerah ditolak selama ada quest pengunjung */
@@ -15163,7 +15243,7 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,openPa
   panel:document.body.classList.contains('krPanel'),
   sheetOpen:!!(document.getElementById('krPageDim')||{}).classList&&document.getElementById('krPageDim').classList.contains('open'),
   listCount:document.querySelectorAll('#krPage .rvRow').length,
-  mode:live.mode,selMode:live.selMode,page:live.page,
+  mode:live.mode,selMode:live.selMode,page:live.page,quests:live.quests.map(function(q){return{id:q.id,dest:q.dest,need:q.need,got:q.got,reward:q.reward};}),
   wagons:{owned:Object.assign({},live.wagons.owned),
    attached:live.wagons.attached.slice(),drawn:wagonAttached().slice(),
    cap:wagonCap(),load:cargoLoad(),cargo:Object.assign({},live.cargo),stock:Object.assign({},live.stock),stockDay:live.stockDay,canTrade:canTrade(),tradeStation:tradeStation()},
