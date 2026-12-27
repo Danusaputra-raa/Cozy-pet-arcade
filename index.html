@@ -13142,32 +13142,14 @@ function genBoarding(th,current,done){
  return{mood:mood,list:list,note:note};
 }
 
+var KR_IC={train:'<svg class="navic train" viewBox="0 0 40 40" aria-hidden="true"><circle cx="11" cy="6" r="3" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="16.5" cy="4.5" r="2.2" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M34 5l.9 2.1 2.1.9-2.1.9L34 11l-.9-2.1L31 8l2.1-.9z" fill="#ffd166" stroke="#e0a030" stroke-width=".6"/><path d="M8 10h6l-1 6H9z" fill="#8a5a3b" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 12h9q3 0 3 3v12H22z" fill="#f08a3a" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="15" width="6" height="6" rx="1.5" fill="#cfe9f5" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 18h19v9H5z" fill="#fff4e0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 18h19v4H5z" fill="#ff7a96"/><circle cx="19.5" cy="23.5" r="2" fill="#ffd166" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="11" cy="30" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="11" cy="30" r="1.2" fill="#e8793a"/><circle cx="25" cy="30" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="25" cy="30" r="1.2" fill="#4aa8f0"/><path d="M3 36h34" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M7 33.8v3M15 33.8v3M23 33.8v3M31 33.8v3" stroke="#e0a070" stroke-width="1.7" stroke-linecap="round"/></svg>',stop:'<svg class="navic" viewBox="0 0 40 40" aria-hidden="true"><path d="M13 4h14l7 7v14l-7 7H13l-7-7V11z" fill="#ff7a96" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14.5 8h11l4.5 4.5v11L25.5 28h-11L10 23.5v-11z" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="15" y="13" width="3.6" height="10" rx="1.6" fill="#e8793a"/><rect x="21.4" y="13" width="3.6" height="10" rx="1.6" fill="#e8793a"/><path d="M20 32v5M14 37h12" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 7l.7 1.7L7.4 9.4l-1.7.7L5 11.8l-.7-1.7L2.6 9.4l1.7-.7z" fill="#ffd166" stroke="#e0a030" stroke-width=".5"/></svg>',go:'<svg class="navic" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="5" width="17" height="26" rx="6" fill="#fff4e0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="15.5" cy="12" r="3.6" fill="#ff7a96" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="15.5" cy="23" r="4.4" fill="#7ed68a" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 20.8l5 2.2-5 2.2z" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M15.5 31v5M10 36h11" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 13h7M27 19h9M28 25h7" fill="none" stroke="#4aa8f0" stroke-width="2.4" stroke-linecap="round"/><path d="M33 5l.8 1.9 1.9.8-1.9.8L33 10.4l-.8-1.9-1.9-.8 1.9-.8z" fill="#ffd166" stroke="#e0a030" stroke-width=".5"/></svg>',fast:'<svg class="navic" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 12h13M2 19h11M4 26h9" fill="none" stroke="#4aa8f0" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="22" r="11" fill="#fff4e0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="22" r="7" fill="#ffd9b8" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M19.5 16.5l6 5.5-6 5.5M26 16.5l6 5.5-6 5.5" fill="none" stroke="#e8793a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 36h24" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M34 4l.9 2.1 2.1.9-2.1.9L34 10l-.9-2.1L31 7l2.1-.9z" fill="#ffd166" stroke="#e0a030" stroke-width=".6"/></svg>'};
 var CSS='#krCanvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:5}'+
 '#krBack{position:absolute;left:8px;top:8px;z-index:6;width:34px;height:34px;border-radius:50%;border:2px solid #fff7ee;background:rgba(255,248,238,.94);color:#6b4028;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 4px 10px rgba(60,30,10,.28);padding:0}'+
 'body.krPanel .spanel:not(.arcInfo) .sprow1,body.krPanel .spanel:not(.arcInfo) .sprow2{display:none}'+
-'body.krPanel .stats:not(.arcCtl){display:block;padding:8px 10px}'+
+'body.krPanel .stats:not(.arcCtl){display:block;padding:8px 10px}'+'body.krPanel .spanel:not(.arcInfo),body.krPanel .stats:not(.arcCtl){background:linear-gradient(180deg,#2e2622,#241c19);border:1px solid #4a3a30;border-radius:20px;box-shadow:0 10px 24px rgba(35,20,10,.35);color:#f7ead9}'+'body.krPanel .spanel:not(.arcInfo) *,body.krPanel .stats:not(.arcCtl) *{font-family:Georgia,"Times New Roman",serif!important;font-weight:700!important}'+
 'body.krPanel .stats:not(.arcCtl) .srow{display:none}'+
-'#krTop{padding:0 2px 2px}'+
-'#krRoute{font-weight:900;font-size:13.5px;color:var(--ink,#5a4030);line-height:1.3}'+
-'#krRoute .r1{display:flex;align-items:center;justify-content:space-between;gap:7px;white-space:nowrap;height:28px}'+
-'#krRoute .r1 .reg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}'+
-'#krPassIcons{display:flex;gap:3px;flex:0 0 auto;align-items:center}'+
-'#krPassIcons button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;margin:0;border-radius:50%;border:1.5px solid rgba(201,106,30,.30);background:#fff6e8;font-size:14px;line-height:1;cursor:pointer;box-shadow:none;transition:box-shadow .18s,background .18s,transform .18s}'+
-'#krPassIcons button.boarding{border-style:dashed;background:#fffdf8}'+
-'#krPassIcons button.talk{background:#ffe3b8;border-color:#f58a2a;box-shadow:0 0 0 2px rgba(245,138,42,.55),0 0 9px rgba(245,160,60,.85);transform:scale(1.10)}'+
-'#krPassIcons button.sel{outline:2px solid #7fb069;outline-offset:1px}'+
-'#krPassIcons button .sad{position:absolute;right:-3px;bottom:-4px;font-size:9px;line-height:1}'+
-'#krPassIcons .empty{font-size:11px;font-weight:900;opacity:.38;letter-spacing:2px}'+
-'#krRoute .km{font-size:15px;font-weight:900;color:#c96a1e;white-space:nowrap;font-variant-numeric:tabular-nums}'+
-'#krRoute .km small{font-size:10px;font-weight:800;opacity:.65}'+
-'#krBar{height:5px;border-radius:3px;background:rgba(90,65,45,.16);overflow:hidden;margin:6px 0 2px}'+
-'#krFill{height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,#7fb069,#e8a33d)}'+
-'#krRoute .r2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:1px;height:28px}'+
-'#krRoute .r2 small{display:block;font-size:10px;font-weight:800;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0;flex:1;min-width:0}'+
-'#krRoute .r2 small b{color:#a85a18}'+
-'#krRuteBtn{flex:0 0 auto;min-height:26px;padding:3px 9px;border-radius:999px;border:1.5px solid rgba(201,106,30,.45);background:#fff3df;color:#a85a18;font-size:11.5px;font-weight:900;cursor:pointer;box-shadow:none}'+
-'#krRuteBtn:active{transform:scale(.97)}'+
-'#krSheetWrap{position:absolute;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;background:rgba(45,28,18,.28);opacity:0;pointer-events:none;transition:opacity .22s}'+
+'#krTop{padding:2px 2px 0}'+
+'#krRoute{display:grid;grid-template-columns:1fr;gap:5px;color:#f7ead9;line-height:1.25}'+'.pk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}'+'.pk-reg{display:flex;align-items:center;gap:7px;min-width:0}'+'.pk-reg .reg{font-size:17px;line-height:1.15;color:#fff6e8;overflow-wrap:anywhere}'+'#krRoute .km{font-size:23px;line-height:1;color:#ffb15e;white-space:nowrap;font-variant-numeric:tabular-nums}'+'#krRoute .km small{font-size:10px;opacity:.75}'+'.pk-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px}'+'.pk-next,.pk-pass{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:6px 9px}'+'.pk-lab{font-size:8.5px;letter-spacing:1.2px;opacity:.6}'+'.pk-nextTxt{font-size:13px;line-height:1.25;color:#fff6e8;overflow-wrap:anywhere}'+'.pk-passTxt{font-size:11.5px;line-height:1.3;color:#e8d8c4;overflow-wrap:anywhere}'+'.pk-passTxt b{color:#ffb15e}'+'#krPassIcons{display:flex;gap:3px;align-items:center;min-height:24px}'+'#krPassIcons button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;margin:0;border-radius:50%;border:1.5px solid rgba(255,177,94,.4);background:rgba(255,255,255,.08);font-size:13px;line-height:1;cursor:pointer;box-shadow:none;}'+'#krPassIcons button.boarding{border-style:dashed;background:rgba(255,255,255,.04)}'+'#krPassIcons button.talk{background:#ffe3b8;border-color:#f58a2a;box-shadow:0 0 0 2px rgba(245,138,42,.55),0 0 9px rgba(245,160,60,.85);transform:scale(1.10)}'+'#krPassIcons button.sel{outline:2px solid #7fb069;outline-offset:1px}'+'#krPassIcons button .sad{position:absolute;right:-3px;bottom:-4px;font-size:9px;line-height:1}'+'#krPassIcons .empty{font-size:11px;opacity:.55;letter-spacing:2px;color:#f7ead9}'+'#krRuteBtn{flex:0 0 auto;min-height:24px;padding:3px 9px;border-radius:999px;border:1.5px solid rgba(255,177,94,.65);background:transparent;color:#ffb15e;font-size:11.5px;cursor:pointer;box-shadow:none;margin-top:1px}'+'#krRuteBtn:active{transform:scale(.97)}'+'#krBar{height:5px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:5px 0 1px}'+'#krFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#e8a33d,#ffb15e)}'+'#krSheetWrap{position:absolute;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;background:rgba(45,28,18,.28);opacity:0;pointer-events:none;transition:opacity .22s}'+
 '#krSheetWrap.open{opacity:1;pointer-events:auto}'+
 '#krSheet{width:calc(100% - 18px);max-height:88%;margin:0 9px 9px;background:#fff8ee;border:2px solid #f0d7b8;border-radius:18px;box-shadow:0 14px 34px rgba(60,30,10,.34);padding:10px 10px 8px;transform:translateY(18px);transition:transform .24s ease;overflow:hidden}'+
 '#krSheetWrap.open #krSheet{transform:translateY(0)}'+
@@ -13184,11 +13166,7 @@ var CSS='#krCanvas{position:absolute;inset:0;width:100%;height:100%;image-render
 '#krList .krRow .tag{flex:0 0 auto;font-size:10px;font-weight:900;padding:3px 7px;border-radius:999px;background:rgba(90,65,45,.09);color:#8a6a52}'+
 '#krList .krRow.cur{border-color:#f0a24a;background:#fff0da}'+
 '#krList .krRow.cur .tag{background:#f58a2a;color:#fff}'+
-'#krCtl{display:flex;gap:4px;background:rgba(90,65,45,.10);border:1px solid rgba(90,65,45,.10);border-radius:14px;padding:4px}'+
-'#krCtl button{flex:1;min-height:42px;margin:0!important;padding:8px 4px;border-radius:11px;font-size:14px;font-weight:900;letter-spacing:.1px;background:transparent;color:#7a5a44;box-shadow:none;border:0}'+
-'#krCtl button.on{background:linear-gradient(180deg,#ffa94d,#f58a2a);color:#fff;box-shadow:0 3px 8px rgba(200,110,30,.35)}'+
-'#krCtl button:active{transform:scale(.98)}'+
-'body.krPanel .nav{pointer-events:none}'+
+'body.krPanel .navic{width:27px;height:27px;flex:0 0 auto;display:block;}'+'body.krPanel .navic.train{width:34px;height:34px}'+'#krCtl{display:flex;gap:8px}'+'#krCtl button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;margin:0!important;padding:7px 4px;border-radius:14px;font-size:14px;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);color:#e8d8c4;box-shadow:none}'+'#krCtl button .ic{display:flex;align-items:center}'+'#krCtl button.on{background:linear-gradient(180deg,#ffa94d,#f58a2a);color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(245,138,42,.45)}'+'#krCtl button:active{transform:scale(.98)}'+'@media (max-width:340px){.pk-reg .reg{font-size:15px}#krRoute .km{font-size:20px}.pk-next,.pk-pass{padding:5px 7px}.pk-nextTxt{font-size:12px}.pk-passTxt{font-size:11px}body.krPanel .navic{width:22px;height:22px}body.krPanel .navic.train{width:30px;height:30px}#krCtl{gap:6px}#krCtl button{font-size:12.5px;gap:4px;padding:6px 2px;min-height:44px}}'+'@media (max-height:700px){#krRoute{gap:3px}.pk-head{min-height:30px}body.krPanel .navic.train{width:30px;height:30px}.pk-next,.pk-pass{padding:4px 7px;gap:1px}.pk-lab{font-size:7.5px}.pk-nextTxt{font-size:11.5px;line-height:1.15}.pk-passTxt{font-size:10.5px;line-height:1.15}#krPassIcons{min-height:20px}#krPassIcons button{width:20px;height:20px;font-size:11px}#krRuteBtn{min-height:21px;padding:2px 7px;font-size:10.5px}#krBar{margin:3px 0 0}body.krPanel .stats:not(.arcCtl){padding:6px 8px}body.krPanel .navic{width:22px;height:22px}#krCtl button{min-height:40px;padding:5px 3px}}'+'body.krPanel .nav{pointer-events:none}'+
 'body.krPanel .nav .nb:not(.mid){opacity:.42;filter:grayscale(.35) saturate(.7)}'+
 'body.krPanel .nav .nb.mid{opacity:1;filter:none}'+
 'body.krPanel,body.krPanel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}'+
@@ -13292,14 +13270,16 @@ function refreshPanel(){
  else if(live.phase==='approach')jalur='🚉 '+(en()?'slowing down → ':'melambat → ')+(en()?'':'Stasiun ')+THEMES[live.to].singkat[li()]+(en()?' Station':'');
  else jalur='→ '+(en()?'':'Stasiun ')+THEMES[nextTh(live.th)].singkat[li()]+(en()?' Station':'');
  var reg=(live.phase==='dwell'||live.phase==='depart')&&live.to
-  ?'🚉 '+(en()?'Station ':'Stasiun ')+THEMES[live.to].singkat[li()]
-  :'🚂 '+THEMES[live.th].short[li()];
+  ?(en()?'Station ':'Stasiun ')+THEMES[live.to].singkat[li()]
+  :THEMES[live.th].short[li()];
  var sisaTxt=en()?fmtKm(sisaKm)+' km <small>left</small>'
   :'<small>sisa</small> '+fmtKm(sisaKm)+' km';
- if(r)r.innerHTML='<div class="r1"><span class="reg">'+reg+'</span><span id="krPassIcons">'+iconHtml+'</span><b class="km">'+sisaTxt+'</b></div>'+
-  '<div class="r2"><small>'+(terpilih?ringkas:(live.phase==='dwell'?ringkas:(live.phase==='depart'?jalur:jalur+' · '+ringkas)))+
-  (live.speed===0&&live.phase!=='dwell'?(en()?' · stopped':' · berhenti'):'')+
-  '</small><button id="krRuteBtn" onclick="__KR.rute(true)">'+(en()?'Route':'Rute')+'</button></div>';
+ if(r)r.innerHTML='<div class="pk-head"><div class="pk-reg">'+KR_IC.train+'<span class="reg">'+reg+'</span></div>'+
+  '<div class="pk-km"><b class="km">'+sisaTxt+'</b></div></div>'+
+  '<div class="pk-meta"><div class="pk-next"><span class="pk-lab">'+(en()?'NEXT':'BERIKUTNYA')+'</span><span class="pk-nextTxt">'+jalur+'</span>'+
+  '<button id="krRuteBtn" onclick="__KR.rute(true)">🗺 '+(en()?'Route':'Rute')+'</button></div>'+
+  '<div class="pk-pass"><span class="pk-lab">'+(en()?'PASSENGERS':'PENGUNJUNG')+'</span><span class="pk-passTxt">'+ringkas+
+  (live.speed===0&&live.phase!=='dwell'?(en()?' · stopped':' · berhenti'):'')+'</span><span id="krPassIcons">'+iconHtml+'</span></div></div>';
  if(f)f.style.width=(live.phase==='dwell'?100:live.phase==='depart'&&live.to?Math.min(100,departKm()/legKm(live.to)*100):Math.min(100,live.auto/legSec()*100))+'%';
  document.querySelectorAll('#krCtl button').forEach(function(b){b.classList.toggle('on',+b.dataset.sp===live.speed);});
 }
@@ -14575,9 +14555,9 @@ function enter(){
  sheet.addEventListener('click',function(e){if(e.target===sheet)rute(false);});
  scene.appendChild(sheet);
  var ctl=document.createElement('div');ctl.id='krCtl';
- ctl.innerHTML='<button class="big" data-sp="0" onclick="__KR.setSpeed(0)">⏸ '+(en()?'Stop':'Berhenti')+'</button>'+
-  '<button class="big" data-sp="1" onclick="__KR.setSpeed(1)">▶ '+(en()?'Go':'Jalan')+'</button>'+
-  '<button class="big" data-sp="2.2" onclick="__KR.setSpeed(2.2)">⏩ '+(en()?'Fast':'Cepat')+'</button>';
+ ctl.innerHTML='<button class="big" data-sp="0" onclick="__KR.setSpeed(0)"><span class="ic">'+KR_IC.stop+'</span><span class="lb">'+(en()?'Stop':'Berhenti')+'</span></button>'+
+  '<button class="big" data-sp="1" onclick="__KR.setSpeed(1)"><span class="ic">'+KR_IC.go+'</span><span class="lb">'+(en()?'Go':'Jalan')+'</span></button>'+
+  '<button class="big" data-sp="2.2" onclick="__KR.setSpeed(2.2)"><span class="ic">'+KR_IC.fast+'</span><span class="lb">'+(en()?'Fast':'Cepat')+'</span></button>';
  st.appendChild(ctl);
  tabTxt(en()?'Journey':'Perjalanan');
  document.body.classList.add('krPanel');
