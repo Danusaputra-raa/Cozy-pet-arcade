@@ -925,15 +925,15 @@ function checkEvolution(){
 }
 
 /* ===== KEPRIBADIAN: sering elus = Manja, sering main arcade = Aktif, sering lapar = Pemarah ===== */
-var PERS={manja:{n:'Manja',i:'🥰',th:10,msg:'Sering diusap, jadi manja! 🥰'},aktif:{n:'Aktif',i:'⚡',th:9,msg:'Sering diajak main, jadi aktif! ⚡'},pemarah:{n:'Pemarah',i:'😠',th:12,msg:'Sering dibiarkan lapar, jadi pemarah... 😠'}};
+var PERS={manja:{n:'Manja',en:'Clingy',i:'🥰',th:10,msg:'Sering diusap, jadi manja! 🥰',enMsg:'Petted so often, now clingy! 🥰'},aktif:{n:'Aktif',en:'Active',i:'⚡',th:9,msg:'Sering diajak main, jadi aktif! ⚡',enMsg:'Played with so often, now active! ⚡'},pemarah:{n:'Pemarah',en:'Grumpy',i:'😠',th:12,msg:'Sering dibiarkan lapar, jadi pemarah... 😠',enMsg:'Left hungry so often, now grumpy... 😠'}}; function persEnsure(){ if(!s) return null; if(!s.pers||typeof s.pers!=='object'||Array.isArray(s.pers)) s.pers={}; for(var k in PERS){ var v=Number(s.pers[k]); s.pers[k]=isFinite(v)?Math.max(0,Math.min(999,v)):0; } if(!s.persCd||typeof s.persCd!=='object'||Array.isArray(s.persCd)) s.persCd={}; for(var k2 in s.persCd){ var v2=Number(s.persCd[k2]); if(!isFinite(v2)||v2<0) delete s.persCd[k2]; else s.persCd[k2]=v2; } if(s.persSeen&&s.persSeen!=='normal'&&!PERS[s.persSeen]) s.persSeen='normal'; return s.pers; }
 var persMemo={f:-99,v:null,s:null};
 function persOf(force){
-  if(!s||!s.pers) return null;
+  if(!s||!persEnsure()) return null;
   if(!force&&persMemo.s===s&&Math.abs(fr-persMemo.f)<15) return persMemo.v;
   var r=persCalc(); persMemo.s=s; persMemo.f=fr; persMemo.v=r; return r;
 }
 function persCalc(){
-  if(!s||!s.pers) return null;
+  if(!s||!persEnsure()) return null;
   var cur=(s.persSeen&&s.persSeen!=='normal'&&PERS[s.persSeen])?s.persSeen:null, best=null, bv=0, k, v;
   for(k in PERS){ v=(s.pers[k]||0)/PERS[k].th; if(v>=1&&v>bv){ best=k; bv=v; } }
   if(cur&&best!==cur){ var cv=(s.pers[cur]||0)/PERS[cur].th; if(cv>=0.7&&bv<cv*1.3) return cur; }   /* histeresis: sifat tidak gonta-ganti */
@@ -947,16 +947,21 @@ function petReact(){
 }
 function persLabel(){ var p=persOf(); return p?PERS[p].i+' '+PERS[p].n:'😊 Normal'; }
 function checkPers(){
+  if(!s||!persEnsure()) return;
   var p=persOf(true)||'normal';
   if(s.persSeen!==p){
     var had=s.persSeen; s.persSeen=p;
-    if(p!=='normal'){ say('Sifat baru: '+PERS[p].i+' '+PERS[p].n+'!'); petSay(PERS[p].msg,4500,2); }
-    else if(had&&had!=='normal') say('Sifat '+s.name+' kembali normal 😊');
+    var en=(typeof LANG!=='undefined'&&LANG==='en');
+    if(p!=='normal'){ say(en?('New trait: '+PERS[p].i+' '+PERS[p].en+'!'):('Sifat baru: '+PERS[p].i+' '+PERS[p].n+'!')); petSay(en?PERS[p].enMsg:PERS[p].msg,4500,2); }
+    else if(had&&had!=='normal') say(en?(s.name+'\'s trait is back to normal 😊'):('Sifat '+s.name+' kembali normal 😊'));
     update();
   }
 }
-function persAdd(k,n){ if(!s) return; if(!s.pers) s.pers={}; s.pers[k]=(s.pers[k]||0)+n; checkPers(); }
-function persDecay(){ if(!s||!s.pers) return; for(var k in PERS) if(s.pers[k]) s.pers[k]*=0.9993; checkPers(); }
+/* cdMs: anti farming beruntun. */
+function persAdd(k,n,cdMs){ if(!s||!persEnsure()||!PERS[k]) return false;
+  if(cdMs){ var now=Date.now(); if(now-(s.persCd[k]||0)<cdMs) return false; s.persCd[k]=now; }
+  s.pers[k]=Math.max(0,Math.min(999,(s.pers[k]||0)+n)); checkPers(); return true; }
+function persDecay(){ if(!s||!persEnsure()) return; for(var k in PERS) if(s.pers[k]) s.pers[k]*=0.9993; checkPers(); }
 
 /* ===== AKIBAT MERAWAT tahap 1: pola perawatan membentuk wujud dewasa =====
    Catatan tersembunyi lima dimensi (0-100), rata-rata bergerak lambat dari
@@ -983,22 +988,29 @@ var CARE_FORM={
 function careNeutral(){ return {kenyang:55,bersih:55,istirahat:55,sayang:55,main:55,form:'biasa',seen:'biasa',log:[]}; }
 function careEnsure(){
   if(!s) return null;
-  if(!s.care||typeof s.care!=='object') s.care=careNeutral();
+  if(!s.care||typeof s.care!=='object'||Array.isArray(s.care)) s.care=careNeutral();
   for(var i=0;i<CARE_KEYS.length;i++){ var k=CARE_KEYS[i], v=Number(s.care[k]);
     s.care[k]=isFinite(v)?Math.max(0,Math.min(100,v)):55; }
   if(!CARE_FORM[s.care.form]) s.care.form='biasa';
   if(!CARE_FORM[s.care.seen]) s.care.seen='biasa';
   if(!Array.isArray(s.care.log)) s.care.log=[];
+  s.care.log=s.care.log.filter(function(e){ return e&&typeof e==='object'&&CARE_FORM[e.form]; }).slice(-12);
+  if(!s.care.cd||typeof s.care.cd!=='object'||Array.isArray(s.care.cd)) s.care.cd={};
+  for(var k2 in s.care.cd){ var v2=Number(s.care.cd[k2]); if(!isFinite(v2)||v2<0) delete s.care.cd[k2]; else s.care.cd[k2]=v2; }
+  if(s.care.pending&&!CARE_FORM[s.care.pending]) s.care.pending=null;
+  var av=Number(s.care.annAt); s.care.annAt=(isFinite(av)&&av>0)?av:0;
   return s.care;
 }
 function careAvg(c){ var a=0; for(var i=0;i<CARE_KEYS.length;i++) a+=c[CARE_KEYS[i]]; return a/CARE_KEYS.length; }
 function careMin(c){ var a=100; for(var i=0;i<CARE_KEYS.length;i++) a=Math.min(a,c[CARE_KEYS[i]]); return a; }
+/* Minimum tanpa main (main meluruh ke 40). */
+function careMinCare(c){ return Math.min(c.kenyang,c.bersih,c.istirahat,c.sayang); }
 function careCandidate(c){
   var avg=careAvg(c), mx=Math.max(c.kenyang,c.bersih,c.istirahat,c.sayang,c.main);
   if(avg<=40) return 'liar';
   if(c.kenyang>=85&&c.main<=45) return 'gemuk';
   if(c.main>=75&&c.main>=mx) return 'lincah';
-  if(avg>=70&&careMin(c)>=50) return 'anggun';
+  if(avg>=70&&careMinCare(c)>=50) return 'anggun';
   return 'biasa';
 }
 function careCalc(c,cur){
@@ -1008,10 +1020,10 @@ function careCalc(c,cur){
   if(cand==='liar'&&avg<=38) return cand;
   if(cand==='gemuk'&&c.kenyang>=88&&c.main<=42) return cand;
   if(cand==='lincah'&&c.main>=80) return cand;
-  if(cand==='anggun'&&avg>=74&&careMin(c)>=54) return cand;
+  if(cand==='anggun'&&avg>=74&&careMinCare(c)>=54) return cand;
   /* Histeresis: wujud sekarang dipertahankan di pita dekat ambang,
      supaya tidak gonta-ganti karena perubahan kecil. */
-  if(cur==='anggun'&&avg>=66&&careMin(c)>=46) return cur;
+  if(cur==='anggun'&&avg>=66&&careMinCare(c)>=46) return cur;
   if(cur==='lincah'&&c.main>=70) return cur;
   if(cur==='gemuk'&&c.kenyang>=80&&c.main<=50) return cur;
   if(cur==='liar'&&avg<=44) return cur;
@@ -1020,9 +1032,13 @@ function careCalc(c,cur){
 function careCheck(announce){
   var c=careEnsure(); if(!c) return 'biasa';
   c.form=careCalc(c,c.form);
-  var stg=(typeof getStage==='function')?getStage():'BAYI';
-  if(announce!==false&&(stg==='DEWASA'||stg==='TUA')&&c.seen!==c.form){
-    c.seen=c.form;
+  /* Tahap level asli, bukan kosmetik. */
+  var stg=(typeof levelStage==='function')?levelStage():'BAYI';
+  if((stg==='DEWASA'||stg==='TUA')&&c.seen!==c.form){
+    /* Bubble ditekan / jeda 6 jam (selain Liar): antrekan. */
+    var suppressed=(window.__fish&&window.__fish.on)||(window.__KR&&window.__KR.on);
+    if(announce===false||suppressed||(c.form!=='liar'&&Date.now()-c.annAt<6*3600*1000)){ c.pending=c.form; return c.form; }
+    c.seen=c.form; c.pending=null; c.annAt=Date.now();
     var en=(typeof LANG!=='undefined'&&LANG==='en'), F=CARE_FORM[c.form];
     var day=Math.floor((typeof ageDays==='function')?ageDays():0)+1;
     var txt=en?F.enDiary:F.diary;
@@ -1030,7 +1046,7 @@ function careCheck(announce){
     say('📖 Diary: '+(en?('Day '+day+' — '+s.name+' is now in '+F.en+' '+F.i):('Hari '+day+' — '+s.name+' kini '+F.n+' '+F.i)));
     petSay(F.i+' '+txt,6000,2);
     if(typeof drawAvatar==='function') drawAvatar._k=null;
-  }
+  } else if(c.seen===c.form) c.pending=null;
   return c.form;
 }
 function careTargets(){
@@ -1050,15 +1066,26 @@ function careSample(alpha,announce){
 }
 function careTick(){ careSample(0.0006); } /* detak 5 detik: pola berjam-jam, bukan satu sesi */
 function careCatchUp(ticks){
-  /* Offline ikut dihitung, tetapi dibatasi supaya satu kali pergi lama
-     tidak langsung mengubah wujud secara kejam. */
+  /* Offline: rata-rata turun maks 8 poin. */
+  var c=careEnsure(); if(!c) return;
+  var before={}, avgB=careAvg(c), formB=c.form, i, k;
+  for(i=0;i<CARE_KEYS.length;i++){ k=CARE_KEYS[i]; before[k]=c[k]; }
   var alpha=Math.min(0.35,1-Math.pow(1-0.0006,Math.max(0,ticks||0)));
   careSample(alpha,false);
+  var drop=avgB-careAvg(c);
+  if(drop>8){ var f=8/drop;
+    for(i=0;i<CARE_KEYS.length;i++){ k=CARE_KEYS[i]; c[k]=before[k]+(c[k]-before[k])*f; }
+    c.form=careCalc(c,formB); /* dari wujud sebelum pergi, bukan Liar sesaat */
+    if(c.seen!==c.form) c.pending=c.form;
+  }
 }
 function careBump(k,amt){
-  var c=careEnsure(); if(!c||CARE_KEYS.indexOf(k)<0) return;
+  var c=careEnsure(); if(!c||CARE_KEYS.indexOf(k)<0) return false;
+  /* Anti beruntun: sayang 2 mnt, main 10 mnt. */
+  var cd=(k==='sayang')?120000:(k==='main')?600000:0, now=Date.now();
+  if(cd){ if(now-(c.cd[k]||0)<cd) return false; c.cd[k]=now; }
   c[k]=Math.max(0,Math.min(100,c[k]+(100-c[k])*Math.max(0,Math.min(100,amt))/100));
-  careCheck();
+  careCheck(); return true;
 }
 function careFormNow(stage){
   if(!s||(stage!=='DEWASA'&&stage!=='TUA')) return 'biasa';
@@ -4054,7 +4081,12 @@ function update(){
   setTxt('stage',STAGE_EMO[stg]+' '+STAGE_NAME[stg]+' - '+s.name);
   var hh=Math.floor(s.minute/60), mm=s.minute%60; setTxt('clkDay','Hari '+pd); setTxt('clkTime',(hh<10?'0'+hh:hh)+':'+(mm<10?'0'+mm:mm)); setTxt('clkIc',((hh>=6&&hh<18)?'☀️':'🌙'));
   var ne=nextEvoLv();
-  setTxt('moodline','Sifat: '+persLabel()+(ne?' · Evolusi di Lv '+ne:' · Wujud akhir'));
+  var enM=(typeof LANG!=='undefined'&&LANG==='en'), pNow=persOf();
+  var persTxt=pNow?(PERS[pNow].i+' '+(enM?PERS[pNow].en:PERS[pNow].n)):'😊 Normal';
+  var rstg=levelStage(), formTxt='';
+  if(rstg==='DEWASA'||rstg==='TUA'){ var cNow=careEnsure(); if(cNow) formTxt=' · '+CARE_FORM[cNow.form].i+' '+(enM?CARE_FORM[cNow.form].en:CARE_FORM[cNow.form].n); }
+  setTxt('moodline',(enM?'Trait: ':'Sifat: ')+persTxt+(ne?(enM?' · Evolves at Lv ':' · Evolusi di Lv ')+ne:(enM?' · Final form':' · Wujud akhir'))+formTxt);
+  if(s.care&&s.care.pending) careCheck();
   var sn=STAGE_NAME[stg].toLowerCase(); sn=sn.charAt(0).toUpperCase()+sn.slice(1); var en=(typeof LANG!=='undefined'&&LANG==='en'); var snEn={BAYI:'Baby',ANAK:'Child',REMAJA:'Teen',MUDA:'Young Adult',DEWASA:'Adult',TUA:'Senior'}[stg]||sn; setTxt('goalChip',en?('Diary: Day '+pd+' · '+s.name+' · Lv '+s.level+' · '+snEn):('Diary: Hari '+pd+' · '+s.name+' · Lv '+s.level+' · '+sn)); drawAvatar();
   if(s.level>=MAXLV){ setTxt('evoLabel','⭐ Lv 100 MAX'); setW('b-evo',100); setTxt('evoTime','MAX'); }
   else { var need=xpNeed(s.level); setTxt('evoLabel','⭐ Lv '+s.level); setW('b-evo',Math.min(100,s.xp/need*100)); setTxt('evoTime',Math.floor(s.xp)+'/'+need+' XP'); }
@@ -4179,7 +4211,7 @@ window.doAct=function(a){
   if(a==='pet'){
     closeMenu(); if(s.sleeping){ say('Dia tidur...'); return; }
     if(fr-lastPetFr<45){ forceBeh('jump'); return; } lastPetFr=fr;
-    var stg=getStage(); sfxPurrr(); persAdd('manja',1); careBump('sayang',4); s.happy=Math.min(100,s.happy+5*(persOf()==='manja'?1.5:persOf()==='pemarah'?0.7:1)); emit('heart',petX+6,GROUND-PH[stg]+2,{vy:-0.9,life:50,max:50}); say('Purrr... 💖'); forceBeh(petReact()); checkQuest('pet'); update(); save();
+    var stg=getStage(); sfxPurrr(); if(persAdd('manja',1,120000)) careBump('sayang',4); s.happy=Math.min(100,s.happy+5*(persOf()==='manja'?1.5:persOf()==='pemarah'?0.7:1)); emit('heart',petX+6,GROUND-PH[stg]+2,{vy:-0.9,life:50,max:50}); say('Purrr... 💖'); forceBeh(petReact()); checkQuest('pet'); update(); save();
   }
 };
 function canvasTap(e){ if((window.__fish&&window.__fish.on)||(window.__KR&&window.__KR.on)) return;
@@ -6146,7 +6178,7 @@ function endGame(score,coins,quit,coinScore){
   var arc=(s.arc&&s.arc.d===todayStr())?s.arc:(s.arc={d:todayStr(),c:0,w:0}), capped=false;
   if(coins>0){ if(arc.c>=ARC_SOFT){ coins=Math.max(1,Math.round(coins*0.3)); capped=true; } else if(arc.c+coins>ARC_SOFT){ var fp=ARC_SOFT-arc.c; coins=fp+Math.max(1,Math.round((coins-fp)*0.3)); capped=true; } }
   arc.c+=coins;
-  var won=(typeof score==='number'&&score>=(WINAT[G.id]||1)), xpg=0; persAdd('aktif',3); careBump('main',quit?8:16); if(won){ xpg=(arc.w<10)?20:5; if(quit) xpg=Math.floor(xpg/2); arc.w++; addXp(xpg); }
+  var won=(typeof score==='number'&&score>=(WINAT[G.id]||1)), xpg=0; /* Keluar sebelum target: sifat/main tidak naik. */ if(!quit||won){ if(persAdd('aktif',quit?1:3,600000)) careBump('main',quit?8:16); } if(won){ xpg=(arc.w<10)?20:5; if(quit) xpg=Math.floor(xpg/2); arc.w++; addXp(xpg); }
   var rk=recAdd(G.id,score,coins,won);
   sfxKalah(); if(coins>0) setTimeout(sfxKoin,900);
   var happyGain=quit?6:12; s.coin+=coins; s.happy=Math.min(100,s.happy+happyGain); s.energy=Math.max(0,s.energy-2);
@@ -7883,7 +7915,7 @@ function holdStart(e,x,y){ if(window.__fish&&window.__fish.on) return;
   HOLD.sx=e.clientX; HOLD.sy=e.clientY; HOLD.x=x;
   HOLD.timer=setTimeout(function(){
     HOLD.timer=0;
-    if(s&&!s.sleeping&&!evo&&!bath&&!arcadeOpen()&&!kOpen){ HOLD.on=true; HOLD.t=0; HOLD.say=0; HOLD.beat=0; HOLD.sfx=0; HOLD.near=false; persAdd('manja',1); careBump('sayang',3); }
+    if(s&&!s.sleeping&&!evo&&!bath&&!arcadeOpen()&&!kOpen){ HOLD.on=true; HOLD.t=0; HOLD.say=0; HOLD.beat=0; HOLD.sfx=0; HOLD.near=false; if(persAdd('manja',1,120000)) careBump('sayang',3); }
   },380);
 }
 function holdMove(e){
