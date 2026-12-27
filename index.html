@@ -12541,7 +12541,7 @@ var live={on:false,loaded:false,forSlot:null,forSave:null,th:'hutan',to:null,dis
 totalKm:0,speed:1,eff:1,phase:'run',dwellT:0,stationX:999,departDist:0,t:0,ui:0,acc:1,
 frames:0,drawMs:0,passengers:[],boardingList:[],alightingList:[],stamps:[],stampTicketDay:null,
 mood:null,stationNote:null,waitingAway:false,awayNotice:null,selPass:null,talkKind:null,talkSeat:null,
-talk:null,talkNextAt:null,talkCount:0,savedAt:0};
+talk:null,talkNextAt:null,talkCount:0,savedAt:0,mode:null,selMode:'barang',page:null,wagons:{owned:{},attached:[]},cargo:{}};
 var PHASES={
  pagi:{n:'Pagi',ic:'🌅',top:'#8fb8d8',bot:'#ffd9a8',sun:'#ffd9a0',sunX:210,sunY:52,tint:'rgba(255,170,150,.05)',cloud:'rgba(255,238,224,.5)'},
  siang:{n:'Siang',ic:'☀️',top:'#5fb2e8',bot:'#d8f2ff',sun:'#fff0b0',sunX:360,sunY:34,tint:null,cloud:'rgba(255,255,255,.55)'},
@@ -12813,28 +12813,73 @@ function groundStrip(th){
  for(i=0;i<36;i++){var dpx=(i*13)%360;[-360,0,360].forEach(function(off){C(x,dpx+off,47+(i*5)%8,1.7,'rgba(60,45,35,.28)');});}
  cache['gr_'+th]=c;return c;
 }
+
+/* ===== gerbong barang pasang-lepas (tahap 1 quest kereta) =====
+   Kecil gratis muat 10 terpasang otomatis di mode barang;
+   beli Kecil 1.500 / Sedang 3.500 / Besar 7.000 di Toko Kereta.
+   Maksimal 3 terpasang, kapasitas dijumlah. Tanpa angka di badan. */
+var WAGON_INFO={
+ kecilGratis:{n:['Kayu Kecil','Small Wood'],cap:10,price:0,d:['Gratis, terpasang otomatis','Free, attached automatically']},
+ kecil:{n:['Kayu Kecil','Small Wood'],cap:10,price:1500,d:['Terbuka, peti dan karung','Open, crates and sacks']},
+ sedang:{n:['Terpal Sedang','Medium Tarp'],cap:20,price:3500,d:['Tertutup terpal, aman dari hujan','Tarp-covered, safe from rain']},
+ besar:{n:['Boks Besar','Large Box'],cap:30,price:7000,d:['Boks tertutup, pintu geser kuningan','Closed box, brass sliding door']}};
+var WAGON_ORDER=['kecilGratis','kecil','sedang','besar'];
+function wagonAttached(){return live.mode==='barang'?live.wagons.attached:[];}
+function wagonCap(){return live.wagons.attached.reduce(function(a,k){return a+(WAGON_INFO[k]?WAGON_INFO[k].cap:0);},0);}
+function cargoLoad(){var t=0;for(var k in live.cargo)t+=live.cargo[k]||0;return t;}
+function wagonShift(){return wagonAttached().length*20;}
+function cargoWagon(x,a,kind){
+ if(kind==='kecil'||kind==='kecilGratis'){
+  R(x,a+4,20,13,12,'#c99a63');R(x,a+4,20,13,3,'#a87c4c');L(x,a+10,20,a+10,32,'#a87c4c',1.4);
+  E(x,a+27,27,8,6,'#e8d8ae');E(x,a+27,22,5,3.5,'#d9c48e');
+  R(x,a,29,40,13,'#9a6a42');for(var i=0;i<5;i++)R(x,a+2+i*8,30,5,11,'#b07c4e');
+  R(x,a,29,40,3,'#7d5433');R(x,a,39,40,3,'#5d4030');
+ }else if(kind==='sedang'){
+  x.fillStyle='#7d9a6b';x.beginPath();x.moveTo(a+2,42);x.lineTo(a+2,24);
+  x.quadraticCurveTo(a+20,9,a+38,24);x.lineTo(a+38,42);x.closePath();x.fill();
+  x.strokeStyle='rgba(50,70,45,.55)';x.lineWidth=1.4;
+  [10,20,30].forEach(function(dx){x.beginPath();x.moveTo(a+dx,42);
+   x.quadraticCurveTo(a+dx,18,a+dx+(dx<20?3:dx>20?-3:0),15);x.stroke();});
+  R(x,a,39,40,3,'#5d6b4c');R(x,a,42,40,3,'#2f3338');
+ }else{
+  RR(x,a,13,40,29,3,'#7a4a3a');RR(x,a-1,9,42,6,3,'#3d3a42');
+  for(var j=0;j<6;j++)R(x,a+3+j*6,16,3,23,'rgba(255,225,190,.16)');
+  RR(x,a+13,18,15,20,2,'#8a5a44');x.strokeStyle='#d9b36c';x.lineWidth=1.4;
+  x.strokeRect(a+13.5,18.5,14,19);
+  L(x,a+20,18,a+20,38,'#d9b36c',1.2);C(x,a+25,28,1.6,'#f2cf8a');
+  R(x,a,39,40,3,'#d9b36c');R(x,a,42,40,3,'#2f3338');
+ }
+ R(x,a+40,34,3,3,'#2f3338');
+}
 function trainSprite(){
- if(cache.train)return cache.train;builds++;
- var c=mk(168,54),x=c.getContext('2d'),i;
+ var att=wagonAttached(),key='train_'+att.join('-');
+ if(cache[key])return cache[key];builds++;
+ var off=att.length*43;
+ var c=mk(168+off,54),x=c.getContext('2d'),i;
+ att.slice().reverse().forEach(function(k,idx){cargoWagon(x,idx*43+1,k);});
  function coach(a,col,roof){
   RR(x,a,15,48,27,4,col);RR(x,a-1,11,50,7,4,roof);
   R(x,a,37,48,3,'#d9b36c');R(x,a,42,48,3,'#2f3338');
-  for(i=0;i<4;i++){var wx=a+5+i*11;RR(x,wx,20,8,11,2,'#f2cf8a');x.strokeStyle='rgba(40,35,30,.65)';x.strokeRect(wx+.5,20.5,7,10);L(x,wx+4,20,wx+4,31,'rgba(40,35,30,.5)',1);}
+  for(i=0;i<4;i++){var wx=a+5+i*11;RR(x,wx,20,8,11,2,'#f2cf8a');
+   x.strokeStyle='rgba(40,35,30,.65)';x.strokeRect(wx+.5,20.5,7,10);
+   L(x,wx+4,20,wx+4,31,'rgba(40,35,30,.5)',1);}
   for(i=0;i<10;i++)C(x,a+4+i*5,35,0.8,'rgba(255,240,210,.5)');
  }
- coach(2,'#6d4a52','#3d3a42');coach(54,'#516b63','#333a42');
- /* pet kecil di jendela gerbong kedua */
- C(x,82,26,4.5,'#e8a05c');T(x,78,24,79,19,82,22,'#e8a05c');T(x,86,24,85,19,82,22,'#e8a05c');
- C(x,80.5,25.5,.8,'#3a2a22');C(x,83.5,25.5,.8,'#3a2a22');
- /* lokomotif */
- RR(x,106,18,38,24,4,'#334f57');RR(x,104,12,24,10,3,'#263d44');
- RR(x,109,15,15,12,2,'#f2cf8a');x.strokeStyle='rgba(30,30,30,.6)';x.strokeRect(109.5,15.5,14,11);
- R(x,130,7,7,15,'#2b2f36');R(x,127,4,13,5,'#2b2f36');
- R(x,124,24,20,18,'#3d5f68');for(i=0;i<4;i++)L(x,126+i*5,25,126+i*5,41,'rgba(255,255,255,.13)',1);
- C(x,146,27,4,'#f6d894');C(x,146,27,2,'#fff3d0');
- T(x,144,42,164,42,152,30,'#8a5a42');R(x,106,37,38,3,'#d9b36c');R(x,106,42,38,3,'#2f3338');
- R(x,50,34,4,3,'#2f3338');R(x,102,34,4,3,'#2f3338');
- cache.train=c;return c;
+ coach(off+2,'#6d4a52','#3d3a42');coach(off+54,'#516b63','#333a42');
+ C(x,off+82,26,4.5,'#e8a05c');T(x,off+78,24,off+79,19,off+82,22,'#e8a05c');
+ T(x,off+86,24,off+85,19,off+82,22,'#e8a05c');
+ C(x,off+80.5,25.5,.8,'#3a2a22');C(x,off+83.5,25.5,.8,'#3a2a22');
+ RR(x,off+106,18,38,24,4,'#334f57');RR(x,off+104,12,24,10,3,'#263d44');
+ RR(x,off+109,15,15,12,2,'#f2cf8a');x.strokeStyle='rgba(30,30,30,.6)';
+ x.strokeRect(off+109.5,15.5,14,11);
+ R(x,off+130,7,7,15,'#2b2f36');R(x,off+127,4,13,5,'#2b2f36');
+ R(x,off+124,24,20,18,'#3d5f68');
+ for(i=0;i<4;i++)L(x,off+126+i*5,25,off+126+i*5,41,'rgba(255,255,255,.13)',1);
+ C(x,off+146,27,4,'#f6d894');C(x,off+146,27,2,'#fff3d0');
+ T(x,off+144,42,off+164,42,off+152,30,'#8a5a42');
+ R(x,off+106,37,38,3,'#d9b36c');R(x,off+106,42,38,3,'#2f3338');
+ R(x,off+50,34,4,3,'#2f3338');R(x,off+102,34,4,3,'#2f3338');
+ cache[key]=c;return c;
 }
 function wheel(x,a,b,r,ang){
  C(x,a,b,r,'#2b2f36');C(x,a,b,r-2,'#77808a');C(x,a,b,r-3.5,'#3d444c');
@@ -13178,6 +13223,7 @@ var CSS='#krCanvas{position:absolute;inset:0;width:100%;height:100%;image-render
 '@media (prefers-reduced-motion:reduce){#krToast .krLine{animation:none}}'+
 'body.krPanel #bubble{display:none!important}'+
 'body.krPanel .clockcap{display:flex!important;z-index:7}';
+CSS+='\n/* bar khusus kereta + overlay halaman (tahap 1) */\nbody.krPanel .nav.trainNav{grid-template-columns:repeat(5,1fr)!important;pointer-events:auto!important}\nbody.krPanel .nav.trainNav .nb{opacity:1!important;filter:none!important;position:relative}\nbody.krPanel .nav.trainNav .nb svg{width:38px;height:38px}\nbody.krPanel .nav.trainNav .nb span{font-family:Georgia,serif;font-weight:700}\nbody.krPanel .nav.trainNav .nb.on span{color:#d96f25}\nbody.krPanel .nav.trainNav .nb.on:not(.mid){background:#fff0dc;border-radius:18px}\nbody.krPanel .nav.trainNav .bd{display:flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#e8793a;color:#fff;font:700 10px Georgia,serif;font-style:normal;position:absolute;top:0;right:calc(50% - 26px);border:2px solid #fff6ea;z-index:2}\nbody.krPanel .nav.trainNav .mid .gm{background:linear-gradient(180deg,#ffa94d,#f58a2a)}\n#krCtl button.goReady{background:linear-gradient(180deg,#6fca7d,#3f9d55)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 14px rgba(63,157,85,.5),0 0 0 3px #b8ddb0!important}\n#krPageDim{position:fixed;left:0;right:0;top:0;bottom:162px;background:rgba(43,28,18,.45);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:14px;box-sizing:border-box}\n#krPageDim.open{display:flex}\n#krPage{background:#fff8ec;border-radius:20px;width:min(430px,100%);max-height:calc(100% - 4px);overflow:auto;padding:14px 16px 18px;position:relative;font-family:Georgia,serif;color:#5b3a28;box-shadow:0 14px 30px rgba(60,35,15,.35);box-sizing:border-box}\n#krPage h3{font-size:21px;padding-right:40px;margin:0}\n#krPage .xclose{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;background:#ff6b8a;border:3px solid #fff;color:#fff;font:700 16px Georgia,serif;cursor:pointer;padding:0}\n#krPage p{font:600 13px/1.4 system-ui,sans-serif;color:#8a6a55;margin:3px 0 9px}\n.krModes{display:flex;gap:10px;margin-top:12px}\n.krMode{flex:1;display:block;min-width:0;border:2.5px solid #f0dcc4;border-radius:17px;padding:14px 10px 12px;background:#fff;cursor:pointer;font-family:Georgia,serif;color:#5b3a28;text-align:center}\n.krMode svg{width:54px;height:54px;display:block;margin:0 auto}\n.krMode b{display:block;width:100%;font-size:16.5px;margin:6px 0 4px;line-height:1.2}\n.krMode span{width:100%;font:600 12.5px/1.4 system-ui,sans-serif;color:#8a6a55;display:block}\n.krMode.sel{border-color:#e8793a;background:#fff0dc;box-shadow:0 0 0 3px #ffd9ae}\n.krGo{width:100%;margin-top:14px;border:0;border-radius:16px;padding:14px 0;font:700 16px Georgia,serif;color:#fff;background:linear-gradient(180deg,#ffa94d,#f58a2a);box-shadow:0 5px 0 #c96a1e;cursor:pointer}\n.krGo:active{transform:translateY(2px);box-shadow:0 2px 0 #c96a1e}\n.wgRow{display:grid;grid-template-columns:58px 1fr 96px;align-items:center;gap:11px;background:#fff;border:2px solid #f0dcc4;border-radius:15px;padding:10px 12px;margin:8px 0;min-height:64px;box-sizing:border-box}\n.wgRow b{font-size:16px}.wgRow small{display:block;font:600 12px system-ui,sans-serif;color:#8a6a55}\n.wgSide{display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:center}\n.wgPrice{font:700 15px Georgia,serif;color:#d96f25;white-space:nowrap}\n.wgBtn{border:0;border-radius:11px;padding:8px 10px;font:700 13px Georgia,serif;color:#fff;background:#58b368;cursor:pointer;white-space:nowrap;width:100%}\n.wgBtn.off{background:#e8793a}.wgBtn.dis{background:#d8c6ae}\n.wgBar{height:12px;background:#f0dcc4;border-radius:7px;overflow:hidden;margin:8px 0 4px}\n.wgBar i{display:block;height:100%;background:linear-gradient(90deg,#58b368,#ffa94d)}\n.wgThumb{width:58px;height:34px;flex:none}\n.krQuestRow{background:#fff;border:2px solid #f0dcc4;border-radius:15px;padding:9px 12px;margin:7px 0;font:700 15px Georgia,serif;display:flex;justify-content:space-between;gap:10px}\n.krQuestRow small{color:#d96f25;white-space:nowrap}\n#krPage.rvC{background:#fbfbf8;color:#263238;border:1px solid #e2e6e2;font-family:system-ui,sans-serif}\n#krPage.rvC h3{font-family:system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;font-size:22px}\n.rvSub{font:600 11px system-ui;letter-spacing:.18em;text-transform:uppercase;opacity:.65;margin-top:3px}\n#krPage.rvC .rvSub{color:#78909c;letter-spacing:.08em}\n.rvList{margin-top:12px}\n.rvRow{display:flex;align-items:center;gap:12px;padding:7px 10px;border-radius:13px;position:relative}\n.rvRow.cur{background:#fff3e0;box-shadow:inset 0 0 0 1.5px #ffb74d}\n.rvNode{width:17px;height:17px;border-radius:50%;border:3.5px solid #37474f;background:#fff;flex:none;position:relative;z-index:1;box-sizing:border-box}\n.rvRow.cur .rvNode{background:#fb8c00;border-color:#e65100;box-shadow:0 0 0 5px #ffe0b2}\n.rvRow:not(:last-child)::before{content:"";position:absolute;left:16px;top:27px;bottom:-9px;width:5px;border-radius:3px;background:var(--seg)}\n.rvName{font-weight:750;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n.rvKm{font-size:12px;color:#78909c;font-weight:650;text-align:right;min-width:58px}\n.rvHere{font-size:10px;font-weight:800;letter-spacing:.08em;color:#e65100;text-transform:uppercase}\n.rvBang{width:20px;height:20px;border-radius:50%;background:#ec407a;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}\n.rvSpacer{width:20px;flex:none}\n.rvFoot{display:flex;justify-content:space-between;gap:8px;font:700 12px Georgia,serif;margin-top:8px;flex-wrap:wrap}\n.rvDot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:-1px;margin-right:5px}\n@media(max-width:360px){#krPage{padding:12px}.krMode b{font-size:15px}.krMode svg{width:46px;height:46px}\n.wgRow{grid-template-columns:46px 1fr 84px;gap:8px;padding:9px}.wgRow b{font-size:14px}\n.wgThumb{width:46px;height:27px}.wgPrice{font-size:13px}\n.rvName{font-size:13.5px}.rvHere{display:none}.rvKm{min-width:50px;font-size:11px}\n.rvRow{gap:8px;padding:7px 6px}.rvRow:not(:last-child)::before{left:12px}}\n@media(max-height:700px){#krPageDim{bottom:132px}}\n';
 function ensureStyle(){if(document.getElementById('krStyle'))return;var st=document.createElement('style');st.id='krStyle';st.textContent=CSS;document.head.appendChild(st);}
 function tabTxt(txt){var p=document.querySelector('#gameScreen .spanel:not(.arcInfo)');var t=p?p.querySelector('.sptab'):null;if(!t)return;
 for(var i=0;i<t.childNodes.length;i++){if(t.childNodes[i].nodeType===3){t.childNodes[i].textContent=' '+txt;return;}}
@@ -13238,6 +13284,220 @@ function toast(html){
   setTimeout(next,dur);
  })();
 }
+
+/* ===== bar khusus kereta + halaman overlay (tahap 1) =====
+   Lobi/Toko/tengah/Misi/Rute menggantikan navigasi biasa selama
+   naik kereta. Tengah: Turun di perjalanan, Kereta di halaman.
+   Halaman kartu overlay, tanpa tab di dalam kartu. */
+var KR_BAR_IC={'LOBI': '<svg viewBox="0 0 40 40"><path d="M6 15h28v13H6z" fill="#b8ddb0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M6 15l5-6h18l5 6" fill="#fff4e0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="12" y="18" width="16" height="10" rx="2" fill="#f3d9b8" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 23h16M20 18v10" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="13" cy="32" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="27" cy="32" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="13" cy="32" r="1.2" fill="#e8793a"/><circle cx="27" cy="32" r="1.2" fill="#4aa8f0"/><path d="M3 37h34" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M34 3.5999999999999996l0.8 1.7600000000000002 1.7600000000000002 0.8 -1.7600000000000002 0.8 -0.8 1.7600000000000002 -0.8 -1.7600000000000002 -1.7600000000000002 -0.8 1.7600000000000002 -0.8z" fill="#ffd166" stroke="#e0a030" stroke-width=".6"/></svg>', 'TOKO': '<svg viewBox="0 0 40 40"><path d="M7 16h26v18H7z" fill="#fff4e0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M4 16l3-8h26l3 8q-4.5 4-9 0q-4.5 4-9 0q-4.5 4-9 0q-2.5 2.2-5 0z" fill="#ff9db0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 8l-1 7M20 8v7M27 8l1 7" fill="none" stroke="#fff6ea" stroke-width="3"/><rect x="12" y="21" width="10" height="13" rx="2" fill="#cfe9f5" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="28" cy="25" r="4.5" fill="#ffd166" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 22.5v5M26.5 24h3" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 34h20" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M35 2.9000000000000004l0.7 1.54 1.54 0.7 -1.54 0.7 -0.7 1.54 -0.7 -1.54 -1.54 -0.7 1.54 -0.7z" fill="#ffd166" stroke="#e0a030" stroke-width=".6"/></svg>', 'TRAIN': '<svg viewBox="0 0 40 40"><circle cx="11" cy="6" r="3" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 10h6l-1 6H9z" fill="#8a5a3b" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M22 12h9q3 0 3 3v12H22z" fill="#f08a3a" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><rect x="25" y="15" width="6" height="6" rx="1.5" fill="#cfe9f5" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 18h19v9H5z" fill="#fff4e0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M5 18h19v4H5z" fill="#ff7a96"/><circle cx="11" cy="30" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="25" cy="30" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M3 36h34" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M34 3.5999999999999996l0.8 1.7600000000000002 1.7600000000000002 0.8 -1.7600000000000002 0.8 -0.8 1.7600000000000002 -0.8 -1.7600000000000002 -1.7600000000000002 -0.8 1.7600000000000002 -0.8z" fill="#ffd166" stroke="#e0a030" stroke-width=".6"/></svg>', 'TURUN': '<svg viewBox="0 0 40 40"><path d="M7 18L20 6l13 12" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M11 15v18h18V15" fill="#fff4e0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 33V22h6v11" fill="#cfe9f5" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20" cy="17" r="2.4" fill="#ff7a96" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M20 25v8M16.5 29.5L20 33l3.5-3.5" fill="none" stroke="#e8793a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M34 3.5999999999999996l0.8 1.7600000000000002 1.7600000000000002 0.8 -1.7600000000000002 0.8 -0.8 1.7600000000000002 -0.8 -1.7600000000000002 -1.7600000000000002 -0.8 1.7600000000000002 -0.8z" fill="#ffd166" stroke="#e0a030" stroke-width=".6"/></svg>', 'MISI': '<svg viewBox="0 0 40 40"><path d="M8 7h20l5 5v22H8z" fill="#fff6e6" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M28 7v6h5" fill="#f3d9b8" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="15" cy="12" r="3" fill="#ff7a96" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M14 20h13M14 26h13M14 32h8" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 20l1.4 1.4L14 18.6M10 26l1.4 1.4 2.6-2.8" fill="none" stroke="#58b368" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="31" cy="30" r="6" fill="#ffd166" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M31 27v4M31 34h.1" fill="none" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M35 1.9000000000000004l0.7 1.54 1.54 0.7 -1.54 0.7 -0.7 1.54 -0.7 -1.54 -1.54 -0.7 1.54 -0.7z" fill="#ffd166" stroke="#e0a030" stroke-width=".6"/></svg>', 'RUTE': '<svg viewBox="0 0 40 40"><path d="M5 9l10-3 10 4 10-3v24l-10 4-10-4-10 3z" fill="#fff4de" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 6v25M25 10v25" fill="none" stroke="#e0a070" stroke-width="1.6"/><path d="M9 27q7-13 13-9t9-8" fill="none" stroke="#58b368" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 4"/><circle cx="9" cy="27" r="3.2" fill="#4aa8f0" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M31 4a5.5 5.5 0 0 1 5.5 5.5c0 4-5.5 9-5.5 9s-5.5-5-5.5-9A5.5 5.5 0 0 1 31 4z" fill="#ff7a96" stroke="#6b4a36" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="31" cy="9.5" r="2" fill="#fff6ea"/></svg>'};
+var krNavOriginal=null;
+function krBarRender(){
+ var nav=document.querySelector('.nav');if(!nav||!nav.classList.contains('trainNav'))return;
+ nav.querySelectorAll('[data-page]').forEach(function(b){
+  b.classList.toggle('on',b.dataset.page===live.page);});
+ var mid=nav.querySelector('[data-center]');
+ if(mid)mid.innerHTML=(!live.page||live.page==='mode')
+  ?'<span class="gm">'+KR_BAR_IC.TURUN+'</span><span>'+(en()?'Get Off':'Turun')+'</span>'
+  :'<span class="gm">'+KR_BAR_IC.TRAIN+'</span><span>'+(en()?'Train':'Kereta')+'</span>';
+ var bd=nav.querySelector('[data-badge="lobi"]');
+ if(bd){bd.textContent=cargoLoad()+'/'+wagonCap();
+  bd.style.display=wagonCap()?'flex':'none';}
+ var bm=nav.querySelector('[data-badge="misi"]');
+ if(bm){var n=live.passengers.length+live.boardingList.length;
+  bm.textContent=n;bm.style.display=n?'flex':'none';}
+}
+function krBarInstall(){
+ var nav=document.querySelector('.nav');if(!nav||nav.classList.contains('trainNav'))return;
+ krNavOriginal=nav.innerHTML;nav.classList.add('trainNav');
+ nav.innerHTML=
+  '<button class="nb" data-page="lobi">'+KR_BAR_IC.LOBI+'<span>'+(en()?'Lobby':'Lobi')+'</span><i class="bd" data-badge="lobi"></i></button>'+
+  '<button class="nb" data-page="toko">'+KR_BAR_IC.TOKO+'<span>'+(en()?'Shop':'Toko')+'</span></button>'+
+  '<button class="nb mid" data-center="1"></button>'+
+  '<button class="nb" data-page="misi">'+KR_BAR_IC.MISI+'<span>'+(en()?'Mission':'Misi')+'</span><i class="bd" data-badge="misi"></i></button>'+
+  '<button class="nb" data-page="rute">'+KR_BAR_IC.RUTE+'<span>'+(en()?'Route':'Rute')+'</span></button>';
+ nav.querySelectorAll('[data-page]').forEach(function(b){
+  b.onclick=function(){krOpenPage(b.dataset.page);};});
+ nav.querySelector('[data-center]').onclick=function(){
+  if(!live.page||live.page==='mode'){exit(true);hub();}
+  else krClosePage();};
+ krBarRender();
+}
+function krBarRestore(){
+ var nav=document.querySelector('.nav');
+ if(nav&&krNavOriginal!==null){nav.innerHTML=krNavOriginal;
+  nav.classList.remove('trainNav');
+  nav.querySelectorAll('.nb').forEach(function(b){
+   b.disabled=false;b.removeAttribute('aria-disabled');});}
+ krNavOriginal=null;
+}
+function wgThumb(k){
+ var body=(k==='kecil'||k==='kecilGratis')
+  ?'<rect x="8" y="6" width="16" height="12" fill="#c99a63" stroke="#6b4a36" stroke-width="2"/><ellipse cx="38" cy="14" rx="9" ry="6" fill="#e8d8ae" stroke="#6b4a36" stroke-width="2"/><rect x="3" y="17" width="52" height="11" fill="#9a6a42" stroke="#6b4a36" stroke-width="2"/>'
+  :k==='sedang'
+  ?'<path d="M5 28V15Q29 0 53 15v13z" fill="#7d9a6b" stroke="#6b4a36" stroke-width="2"/><path d="M18 28Q19 10 22 7M29 28V5M40 28Q39 10 36 7" fill="none" stroke="rgba(50,70,45,.6)" stroke-width="1.6"/>'
+  :'<rect x="4" y="4" width="50" height="24" rx="3" fill="#7a4a3a" stroke="#6b4a36" stroke-width="2"/><rect x="20" y="9" width="17" height="19" fill="#8a5a44" stroke="#d9b36c" stroke-width="1.6"/><path d="M28 9v19" stroke="#d9b36c" stroke-width="1.4"/>';
+ return '<svg class="wgThumb" viewBox="0 0 58 34">'+body+
+  '<circle cx="15" cy="30" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2"/>'+
+  '<circle cx="43" cy="30" r="3.4" fill="#fff6ea" stroke="#6b4a36" stroke-width="2"/></svg>';
+}
+function krPageShow(html,cls){
+ var d=document.getElementById('krPageDim');if(!d)return;
+ var p=document.getElementById('krPage');
+ p.className=cls||'';
+ document.getElementById('krPageBody').innerHTML=html;
+ d.classList.add('open');krBarRender();
+}
+function krClosePage(){
+ live.page=null;
+ var d=document.getElementById('krPageDim');
+ if(d)d.classList.remove('open');
+ krBarRender();
+}
+function krPageLobi(msg){
+ var cap=wagonCap(),load=cargoLoad();
+ var rows=WAGON_ORDER.map(function(k){
+  var on=live.wagons.attached.indexOf(k)>=0,owned=!!live.wagons.owned[k];
+  var btn=!owned?'<span class="wgPrice">'+(en()?'Not owned':'Belum punya')+'</span>'
+   :'<button class="wgBtn '+(on?'off':'')+'" onclick="__KR.toggleWagon(\''+k+'\')">'
+    +(on?(en()?'Detach':'Lepas'):(en()?'Attach':'Pasang'))+'</button>';
+  return '<div class="wgRow">'+wgThumb(k)+'<div><b>'+WAGON_INFO[k].n[li()]+'</b><small>'
+   +WAGON_INFO[k].d[li()]+'</small></div><div class="wgSide"><span class="wgPrice">'
+   +WAGON_INFO[k].cap+' item</span>'+btn+'</div></div>';
+ }).join('');
+ krPageShow('<h3>'+(en()?'Train Lobby':'Lobi Kereta')+'</h3><p>'
+  +(en()?'The train holds at most 3 cargo wagons. To attach a new one, detach one first.'
+       :'Kereta cuma muat 3 gerbong barang. Pasang yang baru, lepas salah satu dulu.')+'</p>'
+  +'<div style="display:flex;justify-content:space-between;font:700 13px Georgia,serif;color:#8a6a55"><span>'
+  +(en()?'Load · wagons ':'Muatan · gerbong ')+live.wagons.attached.length+'/3</span>'
+  +'<b style="color:#d96f25;font-size:17px">'+load+'/'+cap+' item</b></div>'
+  +'<div class="wgBar"><i style="width:'+(cap?Math.round(load/cap*100):0)+'%"></i></div>'
+  +(load?'':'<p>'+(en()?'No goods yet.':'Belum ada barang.')+'</p>')
+  +rows+(msg?'<p>'+msg+'</p>':''));
+}
+function krPageToko(msg){
+ var rows=WAGON_ORDER.map(function(k){
+  var owned=!!live.wagons.owned[k],on=live.wagons.attached.indexOf(k)>=0;
+  var harga=WAGON_INFO[k].price?'🪙 '+fmtCoin(WAGON_INFO[k].price):(en()?'Free':'Gratis');
+  var label=k==='kecilGratis'?(on?(en()?'Attached':'Terpasang'):(owned?(en()?'Stored':'Tersimpan'):(en()?'Free':'Gratis')))
+   :owned?(en()?'Owned':'Sudah punya'):(en()?'Buy':'Beli');
+  var bisa=!owned&&k!=='kecilGratis';
+  return '<div class="wgRow">'+wgThumb(k)+'<div><b>'+WAGON_INFO[k].n[li()]+'</b><small>'
+   +(en()?'holds ':'muat ')+WAGON_INFO[k].cap+' item</small></div>'
+   +'<div class="wgSide"><span class="wgPrice">'+harga+'</span>'
+   +'<button class="wgBtn '+(bisa?'':'dis')+'" '+(bisa?'onclick="__KR.buyWagon(\''+k+'\')"':'disabled')
+   +'>'+label+'</button></div></div>';
+ }).join('');
+ krPageShow('<h3>'+(en()?'Train Shop':'Toko Kereta')+'</h3><p>'
+  +(en()?'Buy once, attach and detach from the Lobby. At most 3 wagons attached. Coins: 🪙 '
+       :'Sekali beli, pasang dan lepas lewat Lobi. Maksimal 3 gerbong terpasang. Koinmu: 🪙 ')
+  +fmtCoin(s.coin)+'</p>'+rows+(msg?'<p>'+msg+'</p>':''));
+}
+function krPageMisi(){
+ var all=live.passengers.map(function(q){return{q:q,b:false};})
+  .concat(live.boardingList.map(function(q){return{q:q,b:true};}));
+ var rows=all.length?all.map(function(it){
+  return '<div class="krQuestRow"><span>'+PASS[it.q.kind].ic+' '+PASS[it.q.kind].n
+   +' → '+THEMES[it.q.dest].short[li()]+'</span><small>'
+   +(it.b?(en()?'boarding':'naik'):(fmtKm(sisaKe(it.q.dest))+' km'))+'</small></div>';
+ }).join(''):'<p>'+(en()?'No passengers yet.':'Belum ada pengunjung.')+'</p>';
+ krPageShow('<h3>'+(en()?'Station Mission':'Misi Stasiun')+'</h3>'+rows);
+}
+var RV_SEG={hutan:'#66bb6a',kampung:'#ffa726',pantai:'#26a69a',sawah:'#9ccc65',
+ danau:'#42a5f5',kota:'#ab47bc',salju:'#90caf9'};
+function krPageRute(){
+ var cur=posTh();
+ var questAt={};
+ live.passengers.concat(live.boardingList).forEach(function(q){questAt[q.dest]=1;});
+ var rows=ORDER.map(function(k){
+  var here=k===cur;
+  return '<div class="rvRow'+(here?' cur':'')+'" style="--seg:'+RV_SEG[k]+'">'
+   +'<span class="rvNode"></span><span class="rvName">'+THEMES[k].short[li()]
+   +(here?' <span class="rvHere">· '+(en()?'here':'di sini')+'</span>':'')+'</span>'
+   +(questAt[k]?'<span class="rvBang">!</span>':'<span class="rvSpacer"></span>')
+   +'<span class="rvKm">'+LEG_KM[k]+' km →</span></div>';
+ }).join('');
+ krPageShow('<h3>'+(en()?'Route':'Rute')+'</h3><div class="rvSub">'
+  +(en()?'7 stations · loop · 246 km':'7 stasiun · melingkar · 246 km')
+  +'</div><div class="rvList">'+rows+'</div>'
+  +'<div class="rvFoot"><span><i class="rvDot" style="background:#fb8c00"></i>'
+  +(en()?'Train position':'Posisi kereta')+'</span>'
+  +'<span><i class="rvDot" style="background:#ec407a"></i>'
+  +(en()?'Mission here':'Ada misi')+'</span>'
+  +'<span>'+(en()?'Total 246 km':'Total 246 km')+'</span></div>','rvC');
+}
+function krPageMode(){
+ live.page='mode';
+ krPageShow('<h3>'+(en()?'Choose Mode':'Pilih Mode')+'</h3><div class="krModes">'
+  +'<button class="krMode'+(live.selMode==='penumpang'?' sel':'')+'" onclick="__KR.selMode(\'penumpang\')">'
+  +KR_BAR_IC.TRAIN+'<b>'+(en()?'Passengers':'Penumpang')+'</b><span>'
+  +(en()?'Automatic stops':'Berhenti otomatis')+'</span></button>'
+  +'<button class="krMode'+(live.selMode==='barang'?' sel':'')+'" onclick="__KR.selMode(\'barang\')">'
+  +KR_BAR_IC.LOBI+'<b>'+(en()?'Passengers + Goods':'Penumpang + Barang')+'</b><span>'
+  +(en()?'Manual stops<br>free small wagon':'Berhenti manual<br>gerbong kecil gratis')
+  +'</span></button></div>'
+  +'<button class="krGo" onclick="__KR.berangkat()">'+(en()?'Depart':'Berangkat')+'</button>');
+}
+function krOpenPage(p){
+ if(!live.on)return;
+ live.page=p;
+ if(p==='lobi')krPageLobi();
+ else if(p==='toko')krPageToko();
+ else if(p==='misi')krPageMisi();
+ else if(p==='rute')krPageRute();
+ krBarRender();
+}
+function krToggleWagon(k){
+ if(!WAGON_INFO[k]||!live.wagons.owned[k])return false;
+ var i=live.wagons.attached.indexOf(k);
+ if(i>=0){
+  var sisa=wagonCap()-WAGON_INFO[k].cap;
+  if(cargoLoad()>sisa){
+   krPageLobi(en()?('Load '+cargoLoad()+' items exceeds remaining capacity '+sisa+'. Deliver or sell some first.')
+    :('Muatan '+cargoLoad()+' item melebihi sisa kapasitas '+sisa+'. Antar atau jual dulu sebagian.'));
+   return false;}
+  live.wagons.attached.splice(i,1);
+ }else{
+  if(live.wagons.attached.length>=3){
+   krPageLobi(en()?'3 wagons already attached. Detach one first; the free wagon can be sacrificed.'
+    :'Sudah 3 gerbong terpasang. Lepas salah satu dulu, gerbong gratis bisa dikorbankan.');
+   return false;}
+  var order=['besar','sedang','kecil','kecilGratis'];
+  live.wagons.attached.push(k);
+  live.wagons.attached.sort(function(a,b){return order.indexOf(a)-order.indexOf(b);});
+ }
+ syncSave();if(typeof saveNow==='function')saveNow();
+ krPageLobi();refreshPanel();
+ return true;
+}
+function krBuyWagon(k){
+ if(!WAGON_INFO[k]||live.wagons.owned[k]||k==='kecilGratis')return false;
+ var harga=WAGON_INFO[k].price;
+ if(s.coin<harga){
+  krPageToko(en()?'Not enough coins. Play mini games first!'
+   :'Koin kurang. Main mini game dulu ya!');
+  if(typeof beep==='function')beep(150,150,'sawtooth',0.05);
+  return false;}
+ s.coin-=harga;live.wagons.owned[k]=true;
+ if(typeof sfxKoin==='function')sfxKoin();
+ if(typeof update==='function')update();
+ syncSave();if(typeof saveNow==='function')saveNow();
+ krPageToko((en()?'Bought ':'Sudah beli ')+WAGON_INFO[k].n[li()]
+  +(en()?', attach it from the Lobby.':', pasang lewat Lobi ya.'));
+ refreshPanel();
+ return true;
+}
+function krBerangkat(){
+ live.mode=live.selMode;
+ if(live.mode==='barang'&&!live.wagons.attached.length){
+  live.wagons.owned.kecilGratis=true;
+  live.wagons.attached=['kecilGratis'];
+ }
+ krClosePage();syncSave();
+ if(typeof saveNow==='function')saveNow();
+ refreshPanel();
+ return live.mode;
+}
+
 function refreshPanel(){
  if(!live.on)return;
  syncClockLabel();syncSave();
@@ -13277,32 +13537,14 @@ function refreshPanel(){
  if(r)r.innerHTML='<div class="pk-head"><div class="pk-reg">'+KR_IC.train+'<span class="reg">'+reg+'</span></div>'+
   '<div class="pk-km"><b class="km">'+sisaTxt+'</b></div></div>'+
   '<div class="pk-meta"><div class="pk-next"><span class="pk-lab">'+(en()?'NEXT':'BERIKUTNYA')+'</span><span class="pk-nextTxt">'+jalur+'</span>'+
-  '<button id="krRuteBtn" onclick="__KR.rute(true)">🗺 '+(en()?'Route':'Rute')+'</button></div>'+
+  '</div>'+
   '<div class="pk-pass"><span class="pk-lab">'+(en()?'PASSENGERS':'PENGUNJUNG')+'</span><span class="pk-passTxt">'+ringkas+
   (live.speed===0&&live.phase!=='dwell'?(en()?' · stopped':' · berhenti'):'')+'</span><span id="krPassIcons">'+iconHtml+'</span></div></div>';
  if(f)f.style.width=(live.phase==='dwell'?100:live.phase==='depart'&&live.to?Math.min(100,departKm()/legKm(live.to)*100):Math.min(100,live.auto/legSec()*100))+'%';
- document.querySelectorAll('#krCtl button').forEach(function(b){b.classList.toggle('on',+b.dataset.sp===live.speed);});
+ document.querySelectorAll('#krCtl button').forEach(function(b){b.classList.toggle('on',+b.dataset.sp===live.speed);b.classList.toggle('goReady',live.mode==='barang'&&live.phase==='dwell'&&+b.dataset.sp===1);});
+ krBarRender();
 }
-function rute(open){
- var w=document.getElementById('krSheetWrap');if(!w)return;
- if(open){
-  var subEl=document.getElementById('krSheetSub');
-  if(subEl)subEl.textContent=en()
-   ?'246 km loop · odometer '+fmtKm(odoKm())+' km'
-   :'Total rute 246 km · odometer '+fmtKm(odoKm())+' km';
-  var info={hutan:'🌲',kampung:'🏡',pantai:'🌅',sawah:'🌾',danau:'🛶',kota:'🌙',salju:'❄️'};
-  var cur=posTh(),nx=nextTh(cur);
-  document.getElementById('krList').innerHTML=ORDER.map(function(k){
-   var tag=k===cur?(en()?'You are here':'Di sini'):(k===nx?(en()?'Next':'Berikutnya'):LEG_KM[k]+' km');
-   var sub=(en()?'leg to ':'jalur ke ')+THEMES[nextTh(k)].n[li()]+' · '+LEG_KM[k]+' km'+
-    (k===cur&&live.phase!=='dwell'?(en()?' · ':' · sisa ')+fmtKm(sisaStasiun())+' km':'');
-   return '<div class="krRow'+(k===cur?' cur':'')+'" data-th="'+k+'"><span class="ic">'+info[k]+'</span><span class="nm">'+THEMES[k].n[li()]+'<small>'+sub+'</small></span><span class="tag">'+tag+'</span></div>';
-  }).join('');
-  requestAnimationFrame(function(){w.classList.add('open');
-   var list=document.getElementById('krList'),c=list.querySelector('.krRow.cur');
-   if(c)list.scrollTop=Math.max(0,c.offsetTop-list.clientHeight/2+24);});
- }else w.classList.remove('open');
-}
+function rute(open){if(open)krOpenPage('rute');else if(live.page==='rute')krClosePage();}
 
 
 /* ===== bubble pengunjung: sesekali saja, lalu tutup =====
@@ -13354,11 +13596,11 @@ function drawPetReact(x){
   for(var i=0;i<3;i++){
    var ph=((live.t*0.9)+i/3)%1;
    x.save();x.globalAlpha=Math.max(0,Math.min(1,left))*(1-ph*.7);
-   x.fillText(i?'💖':'👋',141+(i-1)*16+Math.sin(live.t*6+i)*2,108-(live.slopeY||0)-ph*20);
+   x.fillText(i?'💖':'👋',141+wagonShift()+(i-1)*16+Math.sin(live.t*6+i)*2,108-(live.slopeY||0)-ph*20);
    x.restore();
   }
  }else if(pr.txt&&!live.talk){
-  bubble(x,141,104-(live.slopeY||0),pr.txt);
+  bubble(x,141+wagonShift(),104-(live.slopeY||0),pr.txt);
  }
 }
 function updatePetBubble(){
@@ -13467,7 +13709,7 @@ function drawBg(x,th,dist,phase,withEvent){
  else{x.drawImage(gr,gx,112);x.drawImage(gr,gx+360,112);drawCalls+=2;}
 }
 function drawPassengers(x,t){
- var seats=[76,96,124,154];
+ var seats=[76,96,124,154].map(function(v){return v+wagonShift();});
  live.passengers.forEach(function(q,i){
   var sx=seats[i%seats.length];x.drawImage(passSprite(q.kind),sx-7.5,113-(live.slopeY||0),15,15);drawCalls++;
  });
@@ -13480,7 +13722,7 @@ function drawPassengers(x,t){
    RR(x,240+i*18,120,11,9,2,'#a85a4a');R(x,243+i*18,116,5,5,'#7a4038');});
  }
  /* Bubble hanya digambar selama jadwal singkatnya aktif. */
- if(live.talk)bubble(x,live.talk.tx,104-(live.slopeY||0),talkText());
+ if(live.talk)bubble(x,live.talk.tx+wagonShift(),104-(live.slopeY||0),talkText());
 }
 /* Kemajuan transisi daerah 0..1 dan posisi batas sapuannya.
    smoothstep supaya awal/akhir sapuan pelan, tengahnya mengalir:
@@ -13885,7 +14127,7 @@ function drawOtherTrain(x){
  }
  /* melambai kecil saat berpapasan: pet + pengunjung di jendela */
  if(otherOverlap()){
-  var seats=[141].concat(live.passengers.map(function(q,i){return [76,96,124,154][i%4];}));
+  var seats=[141+wagonShift()].concat(live.passengers.map(function(q,i){return [76,96,124,154][i%4]+wagonShift();}));
   x.font='10px system-ui,sans-serif';x.textAlign='center';
   seats.forEach(function(sx,i){
    var wv=Math.sin(live.t*10+i*1.7)*2.2;
@@ -14380,13 +14622,16 @@ function drawScene(x){
     kepulan sinkron jarak/putaran roda lalu melayang ke belakang */
  var smokeOn=live.eff>0.05;
  for(i=0;i<6;i++){var ph=((live.dist/46)+i/6)%1;
-  if(smokeOn)E(x,188-ph*17,101+bob-slopeY-ph*24,2.4+ph*6,2+ph*4.2,'rgba(245,242,235,'+(.78-ph*.62)+')');
-  else if(i<2)E(x,188-i*3,100+bob-slopeY-i*7,2.4+i*1.6,2+i*1.2,'rgba(245,242,235,.34)');}
- E(x,142,145-slopeY,76,5,'rgba(40,30,25,.22)');
- x.save();x.translate(143,125+bob-slopeY);x.rotate(-slopeAng);
- x.drawImage(trainSprite(),-77,-25,154,50);drawCalls++;
+  if(smokeOn)E(x,188+wagonShift()-ph*17,101+bob-slopeY-ph*24,2.4+ph*6,2+ph*4.2,'rgba(245,242,235,'+(.78-ph*.62)+')');
+  else if(i<2)E(x,188+wagonShift()-i*3,100+bob-slopeY-i*7,2.4+i*1.6,2+i*1.2,'rgba(245,242,235,.34)');}
+ E(x,142+wagonShift()/2,145-slopeY,76+wagonShift(),5,'rgba(40,30,25,.22)');
+ x.save();x.translate(143+wagonShift(),125+bob-slopeY);x.rotate(-slopeAng);
+ var tsp=trainSprite(),tw=tsp.width*50/54;
+ x.drawImage(tsp,77-tw,-25,tw,50);drawCalls++;
  var ang=live.dist/7;
- [[-64,18,6],[-44,18,6],[-18,18,6],[2,18,6],[30,19,7],[52,19,7]].forEach(function(w){wheel(x,w[0],w[1]-bob*.65,w[2],ang);});
+ var wpos=[[-64,18,6],[-44,18,6],[-18,18,6],[2,18,6],[30,19,7],[52,19,7]];
+ for(var wi=0;wi<wagonAttached().length;wi++){wpos.push([-74-wi*40,18,6]);wpos.push([-92-wi*40,18,6]);}
+ wpos.forEach(function(w){wheel(x,w[0],w[1]-bob*.65,w[2],ang);});
  x.restore();
  drawPassengers(x,live.t);
  drawPetReact(x);
@@ -14414,7 +14659,7 @@ function syncSave(savedAt){
   speed:live.speed,phase:live.phase,dwellT:live.dwellT,stationX:live.stationX,
   departDist:live.departDist,passengers:live.passengers,boardingList:live.boardingList,
   alightingList:live.alightingList,stamps:live.stamps,stampTicketDay:live.stampTicketDay,
-  mood:live.mood,stationNote:live.stationNote,savedAt:live.savedAt};
+  mood:live.mood,stationNote:live.stationNote,savedAt:live.savedAt,mode:live.mode,selMode:live.selMode,wagons:live.wagons,cargo:live.cargo};
 }
 function loadSave(){
  var sv=(typeof s!=='undefined'&&s&&s.kereta)?s.kereta:null;
@@ -14435,6 +14680,20 @@ function loadSave(){
  live.stamps=((sv&&sv.stamps)||[]).filter(function(v){return ORDER.indexOf(v)>=0;});
  live.stampTicketDay=sv?sv.stampTicketDay||null:null;
  live.mood=sv?sv.mood||null:null;live.stationNote=sv?sv.stationNote||null:null;
+ live.mode=sv&&['penumpang','barang'].indexOf(sv.mode)>=0?sv.mode:null;
+ live.selMode=sv&&['penumpang','barang'].indexOf(sv.selMode)>=0?sv.selMode:(live.mode||'barang');
+ live.wagons={owned:{},attached:[]};
+ if(sv&&sv.wagons){
+  WAGON_ORDER.forEach(function(k){if(sv.wagons.owned&&sv.wagons.owned[k])live.wagons.owned[k]=true;});
+  live.wagons.attached=((sv.wagons.attached)||[])
+   .filter(function(k){return WAGON_ORDER.indexOf(k)>=0&&live.wagons.owned[k];})
+   .filter(function(k,i,a){return a.indexOf(k)===i;}).slice(0,3);
+ }
+ live.cargo={};
+ if(sv&&sv.cargo&&typeof sv.cargo==='object')
+  Object.keys(sv.cargo).forEach(function(k){
+   var v=Math.floor(+sv.cargo[k]);if(v>0)live.cargo[k]=Math.min(v,999);});
+ live.page=null;
  live.savedAt=sv&&sv.savedAt?sv.savedAt:0;
  live.eff=live.phase==='dwell'?0:live.speed;
  live.waitingAway=false;live.awayNotice=null;live.selPass=null;live.talkKind=null;live.talkSeat=null;
@@ -14549,18 +14808,14 @@ function enter(){
  var st=document.querySelector('#gameScreen .stats:not(.arcCtl)');
  if(!scene||!p||!st)return false;
  var cv=document.createElement('canvas');cv.id='krCanvas';cv.width=300;cv.height=170;scene.appendChild(cv);
- var bk=document.createElement('button');bk.id='krBack';bk.textContent='‹';
- bk.setAttribute('aria-label',en()?'Get off, back to Tour choices':'Turun, kembali ke pilihan Tour');
- bk.onclick=function(){exit(true);hub();};scene.appendChild(bk);
  var top=document.createElement('div');top.id='krTop';
  top.innerHTML='<div id="krRoute"></div><div id="krBar"><div id="krFill"></div></div>';
  p.appendChild(top);
- var sheet=document.createElement('div');sheet.id='krSheetWrap';
- sheet.innerHTML='<div id="krSheet"><div class="hd"><div><b>🗺 '+(en()?'Journey Route':'Rute Perjalanan')+'</b><small id="krSheetSub">'+
-  (en()?'7 regions · 246 km loop · the train follows the route':'7 daerah · total rute 246 km · kereta mengikuti jalurnya')+
-  '</small></div><button id="krSheetX" aria-label="'+(en()?'Close route':'Tutup rute')+'" onclick="__KR.rute(false)">✕</button></div><div id="krList"></div></div>';
- sheet.addEventListener('click',function(e){if(e.target===sheet)rute(false);});
- scene.appendChild(sheet);
+ var sheet=document.createElement('div');sheet.id='krPageDim';
+ sheet.innerHTML='<div id="krPage"><button class="xclose" aria-label="'+(en()?'Close':'Tutup')+
+  '" onclick="__KR.closePage()">✕</button><div id="krPageBody"></div></div>';
+ sheet.addEventListener('click',function(e){if(e.target===sheet)krClosePage();});
+ document.body.appendChild(sheet);
  var ctl=document.createElement('div');ctl.id='krCtl';
  ctl.innerHTML='<button class="big" data-sp="0" onclick="__KR.setSpeed(0)"><span class="ic">'+KR_IC.stop+'</span><span class="lb">'+(en()?'Stop':'Berhenti')+'</span></button>'+
   '<button class="big" data-sp="1" onclick="__KR.setSpeed(1)"><span class="ic">'+KR_IC.go+'</span><span class="lb">'+(en()?'Go':'Jalan')+'</span></button>'+
@@ -14568,12 +14823,13 @@ function enter(){
  st.appendChild(ctl);
  tabTxt(en()?'Journey':'Perjalanan');
  document.body.classList.add('krPanel');
- document.querySelectorAll('.nav .nb').forEach(function(b){b.disabled=true;b.setAttribute('aria-disabled','true');});
+ krBarInstall();
  if(window.getSelection)window.getSelection().removeAllRanges();
  var bub=document.getElementById('bubble');if(bub)bub.style.display='none';
  if(typeof bubble!=='undefined'&&bubble){bubble.t=0;bubble.pr=0;}
- live.on=true;live.acc=1;live.ui=0;
+ live.on=true;live.acc=1;live.ui=0;live.page=null;
  keretaSuaraSync();
+ krPageMode();
  clearTalk(false);live.talkCount=0;live.petReact=null;live.petNext=null;scheduleTalk();
  refreshPanel();
  if(live.awayNotice){toast(live.awayNotice);live.awayNotice=null;}
@@ -14587,10 +14843,10 @@ function exit(silent,keepSavedAt){
  if(wasOn)syncSave(keepSavedAt?live.savedAt:Date.now());
  live.on=false;
  if(wasOn&&typeof saveNow==='function')saveNow();
- ['krCanvas','krBack','krTop','krCtl','krSheetWrap','krToast'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});
+ ['krCanvas','krTop','krCtl','krPageDim','krToast'].forEach(function(id){var e=document.getElementById(id);if(e)e.remove();});
+ live.page=null;krBarRestore();
  if(document.body.classList.contains('krPanel')){
   document.body.classList.remove('krPanel');tabTxt(en()?'Pet Status':'Status Pet');
-  document.querySelectorAll('.nav .nb').forEach(function(b){b.disabled=false;b.removeAttribute('aria-disabled');});
  }
  if(wasOn&&!silent&&typeof say==='function')
   say(en()?'You got off the train. See you on the next trip 🚂':'Turun dari kereta. Sampai jumpa di perjalanan berikutnya 🚂');
@@ -14628,8 +14884,14 @@ function finishDepart(){
  live.stationX=999;live.eff=live.speed;
  refreshPanel();
 }
+function sec0(dt){return Math.min(.05,dt/60);}
 function step(dt){
  if(!live.on)return;
+ if(live.page==='mode'){live.eff=0;
+  live.acc+=sec0(dt);
+  if(live.acc>=1/30){live.acc=0;var cv0=document.getElementById('krCanvas');
+   if(cv0)drawScene(cv0.getContext('2d'));}
+  return;}
  if(sleepBlocked()){blockForSleep();return;}
  var sec=Math.min(.05,dt/60);
  live.t+=sec;live.ui+=sec;
@@ -14652,7 +14914,9 @@ function step(dt){
   if(delta>=rem||rem<1.2){live.dist+=Math.max(rem,0);arriveAtStation(false);}
   else{live.dist+=delta;live.stationX-=delta;}
  }else if(live.phase==='dwell'){
-  live.eff=0;live.dwellT-=sec*live.speed;
+  live.eff=0;
+  /* mode barang: tidak berangkat sendiri, pemain menekan Jalan hijau */
+  if(live.mode!=='barang')live.dwellT-=sec*live.speed;
   if(live.dwellT<=1.1&&live.dwellT>0&&!KERETA_SND.bellDone){
    KERETA_SND.bellDone=true;sfxLoncengStasiun();}
   if(live.dwellT<=0)startDepart();
@@ -14688,11 +14952,11 @@ function hub(){
  '<small style="font-weight:600;opacity:.75">'+festTxt+'</small></button>'+
  '<button class="tab" style="padding:16px 8px;font-size:15px;line-height:1.5" onclick="__fish.tourGo(\'memancing\')">🎣<br><b>'+(en()?'Fishing':'Memancing')+'</b></button>'+
  '<button class="tab on" style="padding:16px 8px;font-size:15px;line-height:1.5;grid-column:1/3" onclick="__KR.enter()">🚂<br><b>'+(en()?'Train Ride':'Jalan-Jalan Kereta')+'</b><br>'+
- '<small style="font-weight:600;opacity:.8">'+(en()?'A relaxing ride to watch, ferry transit passengers':'Teman santai menonton, antar pengunjung transit')+'</small></button></div>';
+ '<small style="font-weight:600;opacity:.8">'+(en()?'Passengers, or passengers + goods':'Penumpang, atau penumpang + barang')+'</small></button></div>';
  showPop('🗺️ TOUR',h);
 }
 function questActive(){return live.passengers.length+live.boardingList.length+live.alightingList.length>0;}
-window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
+window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,openPage:krOpenPage,closePage:function(){if(live.page==='mode'){exit(true);hub();}else krClosePage();},selMode:function(m){live.selMode=m;krPageMode();},berangkat:krBerangkat,toggleWagon:krToggleWagon,buyWagon:krBuyWagon,
  blockForSleep:blockForSleep,sleepBlocked:sleepBlocked,
  go:function(th){
   /* Rute hanya peta; lompat daerah ditolak selama ada quest pengunjung */
@@ -14703,7 +14967,11 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
   keretaSuaraSync();
   rute(false);refreshPanel();return true;},
  pilihPass:function(i){if(!live.on)return;live.selPass=(live.selPass===i?null:i);refreshPanel();},
- setSpeed:function(v){if(live.on){live.speed=v;live.eff=live.phase==='dwell'?0:v;keretaSuaraSync();refreshPanel();}},
+ setSpeed:function(v){if(!live.on)return;
+  if(live.page==='mode')return;
+  live.speed=v;
+  if(live.phase==='dwell'&&live.mode==='barang'&&v>0){startDepart();return;}
+  live.eff=live.phase==='dwell'?0:v;keretaSuaraSync();refreshPanel();},
  genBoarding:genBoarding,rewardFor:rewardFor,routeKm:routeKm,legKmMap:LEG_KM,maxPass:MAX_PASS,
  simulateAway:function(sec){
   if(!live.on)return null;
@@ -14764,8 +15032,16 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,
    icon:(document.getElementById('clkIc')||{}).textContent||null},
   weather:weatherNow(),
   panel:document.body.classList.contains('krPanel'),
-  sheetOpen:!!(document.getElementById('krSheetWrap')||{}).classList&&document.getElementById('krSheetWrap').classList.contains('open'),
-  listCount:document.querySelectorAll('#krList .krRow').length,
+  sheetOpen:!!(document.getElementById('krPageDim')||{}).classList&&document.getElementById('krPageDim').classList.contains('open'),
+  listCount:document.querySelectorAll('#krPage .rvRow').length,
+  mode:live.mode,selMode:live.selMode,page:live.page,
+  wagons:{owned:Object.assign({},live.wagons.owned),
+   attached:live.wagons.attached.slice(),drawn:wagonAttached().slice(),
+   cap:wagonCap(),load:cargoLoad()},
+  goGreen:!!document.querySelector('#krCtl button.goReady'),
+  trainBar:!!document.querySelector('.nav.trainNav'),
+  backBtn:!!document.getElementById('krBack'),
+  ruteBtn:!!document.getElementById('krRuteBtn'),
   saved:!!(typeof s!=='undefined'&&s&&s.kereta),
   sound:{timer:!!KERETA_SND.timer,speed:+KERETA_SND.speed.toFixed(3),
    rumble:!!KERETA_SND.rumble,duck:SND_DUCK,
