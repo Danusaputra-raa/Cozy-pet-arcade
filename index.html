@@ -14050,7 +14050,14 @@ function drawEvent(x,th){
  ey-=hillElevAt(th,ex+sz[0]/2);
  live.eventInfo={th:th,x:Math.round(ex),y:Math.round(ey),
   w:sz[0],h:sz[1],q:+q.toFixed(3)};
- x.drawImage(eventSprite(th,frame),ex,ey,sz[0],sz[1]);drawCalls++;
+ /* rusa/sepeda/kerbau/bebek aslinya menghadap kanan, gerak
+    layarnya ke kiri: cerminkan supaya kepala searah gerak
+    (maju, bukan mundur). Kapal/balon tetap seperti semula. */
+ if(th==='hutan'||th==='salju'||th==='kampung'||th==='sawah'||th==='danau'){
+  x.save();x.translate(ex+sz[0],ey);x.scale(-1,1);
+  x.drawImage(eventSprite(th,frame),0,0,sz[0],sz[1]);x.restore();
+ }else x.drawImage(eventSprite(th,frame),ex,ey,sz[0],sz[1]);
+ drawCalls++;
 }
 /* ===== bukit + flyover sesekali (prototipe) =====
    Sekali per jalur di daerah tertentu: Hutan/Kampung menanjak
@@ -14134,7 +14141,7 @@ function drawSlope(x){
   if(roadR>0){
    R(x,roadL,140,roadR-roadL,13,'#3c3a44');
    R(x,roadL,140,roadR-roadL,2,'#55525e');
-   for(i=0;i<10;i++){var lx=((i*36-(live.dist*1.5+live.t*40)%360)+360)%360-30-shift;
+   for(i=0;i<10;i++){var lx=i*36-30-shift; /* strip kuning diam, mobilnya saja yang jalan */
     if(lx+16>roadL&&lx<roadR)R(x,lx,146,16,2,'rgba(246,220,150,.75)');}
    for(i=0;i<3;i++){
     var cx=((i*170-(live.dist*.9+live.t*58)%510)+510)%510-60-shift;
