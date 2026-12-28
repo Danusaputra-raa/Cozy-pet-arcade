@@ -12865,21 +12865,23 @@ bungaEs:{st:'salju',n:['Bunga es hias','Ice Flower'],buy:32,stock:[2,4],win:[114
 var GOODS_ORDER=['bijiPinus','maduHutan','getahPinus','jamurSenja','kopiHutan','nanas','pisangRaja','singkong','telurKampung','gulaAren','kelapaMuda','garamLaut','ikanAsin','kerangMutiara','rumputLaut','berasPandan','cabaiMerah','kacangTanah','jagungManis','belutSawah','teratai','ecengGondok','kangkung','ikanNila','udangDanau','rotiKota','susuBotol','permenKota','lampuHias','bukuCerita','stroberiSalju','susuHangat','kejuSalju','wolDomba','bungaEs'];
 
 /* ===== toko stasiun + dagang barang (tahap 2 quest kereta) =====
-   Beli hanya di stasiun asal harga tabel; stok terbatas digulir
-   harian dan tersimpan, barang jam hanya di jamnya. Jual balik di
-   stasiun asal 60% beli; di stasiun lain rendah/netral/tinggi
-   digulir harian per barang per stasiun (benih tanggal, jadi
-   konsisten tanpa membebani simpanan). Quest tahap 3 belum. */
+   Beli hanya di stasiun asal harga tabel; stok terbatas restok
+   tiap 6 jam (00/06/12/18 waktu HP) dan tersimpan, barang jam
+   hanya di jamnya. Jual balik di stasiun asal 60% beli; di stasiun
+   lain rendah/netral/tinggi digulir per periode restok yang sama
+   per barang per stasiun (benih periode, konsisten tanpa
+   membebani simpanan). */
 function krSeed(str){var h=2166136261;for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
  return function(){h=Math.imul(h^h>>>15,2246822519);h^=h>>>13;h=Math.imul(h,3266489917);h^=h>>>16;return (h>>>0)/4294967296;};}
-function krDayKey(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
-function ensureStock(){var day=krDayKey();if(live.stockDay===day&&live.stock)return;
- live.stockDay=day;live.stock={};
- GOODS_ORDER.forEach(function(id){var g=GOODS[id],r=krSeed(day+'|stok|'+id)();
+function krPeriodKey(){var d=new Date();
+ return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+'-'+Math.floor(d.getHours()/6);}
+function ensureStock(){var per=krPeriodKey();if(live.stockDay===per&&live.stock)return;
+ live.stockDay=per;live.stock={};
+ GOODS_ORDER.forEach(function(id){var g=GOODS[id],r=krSeed(per+'|stok|'+id)();
   live.stock[id]=g.stock[0]+Math.floor(r*(g.stock[1]-g.stock[0]+1));});}
 function sellPrice(id,st){var g=GOODS[id];if(!g)return 0;
  if(st===g.st)return Math.max(1,Math.floor(g.buy*0.6));
- var r=krSeed(krDayKey()+'|jual|'+st+'|'+id),a=r(),b=r(),m;
+ var r=krSeed(krPeriodKey()+'|jual|'+st+'|'+id),a=r(),b=r(),m;
  if(a<0.30)m=0.7+b*0.2;else if(a<0.80)m=1.05+b*0.25;else m=1.6+b*0.4;
  return Math.max(1,Math.round(g.buy*m));}
 function hourOk(g){if(!g.win)return true;var m=gameMinute();return m>=g.win[0]&&m<g.win[1];}
@@ -12946,7 +12948,10 @@ function krPickConfirm(){var p=live.pick;if(!p||!canTrade())return false;
 /* ===== quest barang stasiun (tahap 3) =====
    1 quest per stasiun, aktif di 1-5 stasiun, sesekali tidak ada.
    Kartu cukup nama item + tujuan + progres + hadiah, TANPA asal
-   tempat (pemain cari sendiri). Jumlah acak bisa melebihi kapasitas
+   tempat (pemain cari sendiri). Jumlah mengikuti stok barangnya:
+   sekitar 1-2x stok rata-rata per restok (setara 1-2 hari stok
+   lama), jadi barang umum diminta besar, barang langka sedikit
+   tapi hadiah per barang tetap besar. Bisa melebihi kapasitas
    gerbong; antar sebagian boleh, sisanya kunjungan berikutnya.
    Hadiah = nilai beli total x1,7 dibulatkan ke 10 terdekat.
    Selesai -> peluang quest baru di stasiun LAIN (kadang tidak ada);
@@ -12954,18 +12959,26 @@ function krPickConfirm(){var p=live.pick;if(!p||!canTrade())return false;
    supaya tidak buntu. Barang quest tidak pernah berasal dari stasiun
    tujuannya sendiri (tidak bisa beli-antarkan di tempat yang sama). */
 function questReward(id,need){return Math.round(GOODS[id].buy*need*1.7/10)*10;}
+function questNeedRange(id){var g=GOODS[id],avg=(g.stock[0]+g.stock[1])/2;
+ var lo=Math.max(4,Math.round(avg));
+ var hi=Math.min(Math.max(lo,Math.round(avg*2.2)),
+  Math.max(6,Math.floor(470/g.buy)));
+ return[lo,Math.max(lo,hi)];}
 function cleanGoodsQuest(q){
  if(!q||!GOODS[q.id]||ORDER.indexOf(q.dest)<0||GOODS[q.id].st===q.dest)return null;
  var need=Math.floor(+q.need),got=Math.floor(+q.got)||0;
  if(!(need>=1&&need<=99)||got<0||got>=need)return null;
+ /* quest lama di atas skala stok baru dipangkas, progres tetap */
+ need=Math.min(need,questNeedRange(q.id)[1]);
+ if(got>=need)need=got+1;
  return{id:q.id,dest:q.dest,need:need,got:got,reward:questReward(q.id,need)};}
 function mkGoodsQuest(dest){
  var used=live.quests.map(function(q){return q.id;});
  var pool=GOODS_ORDER.filter(function(id){
   return GOODS[id].st!==dest&&used.indexOf(id)<0;});
  var id=pool[Math.floor(Math.random()*pool.length)];
- var need=8+Math.floor(Math.random()*38); /* 8-45, bisa > kapasitas */
- need=Math.min(need,Math.max(6,Math.floor(470/GOODS[id].buy)));
+ var rg=questNeedRange(id);
+ var need=rg[0]+Math.floor(Math.random()*(rg[1]-rg[0]+1));
  return{id:id,dest:dest,need:need,got:0,reward:questReward(id,need)};}
 function spawnGoodsQuest(excludeDest){
  if(live.quests.length>=5)return null;
@@ -13682,6 +13695,7 @@ function krBerangkat(){
   live.wagons.owned.kecilGratis=true;
   live.wagons.attached=['kecilGratis'];
  }
+ if(live.mode==='barang')ensureStock();
  krClosePage();syncSave();
  if(typeof saveNow==='function')saveNow();
  refreshPanel();
