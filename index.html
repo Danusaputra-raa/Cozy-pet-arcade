@@ -14933,6 +14933,8 @@ function arriveAtStation(silent){
  if(live.mode==='barang'&&live.questInit&&!live.quests.length&&Math.random()<0.5){
   var qn=1+Math.floor(Math.random()*3);
   for(var qi2=0;qi2<qn;qi2++)spawnGoodsQuest(null);}
+ else if(live.mode==='barang'&&live.questInit&&live.quests.length>=1&&live.quests.length<=2&&Math.random()<0.25)
+  spawnGoodsQuest(null);
  live.waitingAway=false;
  var msg=(en()?'Arriving at ':'Sampai di Stasiun ')+THEMES[live.to].short[li()]+(en()?' Station 🚉 Brief stop.':' 🚉 Berhenti sebentar ya.');
  keretaSuaraAtur(0);
