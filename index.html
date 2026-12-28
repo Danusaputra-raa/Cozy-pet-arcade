@@ -15109,7 +15109,8 @@ function step(dt){
  if(!live.on)return;
  if(live.page==='mode'){live.eff=0;
   live.acc+=sec0(dt);
-  if(live.acc>=1/30){live.acc=0;var cv0=document.getElementById('krCanvas');
+  if(live.acc>=1/30){live.acc=Math.min(live.acc-1/30,1/30);
+   var cv0=document.getElementById('krCanvas');
    if(cv0)drawScene(cv0.getContext('2d'));}
   return;}
  if(sleepBlocked()){blockForSleep();return;}
@@ -15150,7 +15151,9 @@ function step(dt){
  if(live.ui>.25){live.ui=0;refreshPanel();}
  live.acc+=sec;
  if(live.acc>=1/30){
-  live.acc=0;
+  /* simpan sisa akumulator (maks satu interval): gambar mendekati
+     30 fps batas aslinya, bukan ~22 fps karena sisa dibuang */
+  live.acc=Math.min(live.acc-1/30,1/30);
   var cv=document.getElementById('krCanvas');if(!cv)return;
   var t0=performance.now();
   drawScene(cv.getContext('2d'));
