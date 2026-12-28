@@ -200,10 +200,9 @@
   .screen:after{content:''; position:absolute; left:8%; right:8%; bottom:-14px; height:24px; background:rgba(50,25,10,.18); filter:blur(14px); border-radius:50%; z-index:-1; pointer-events:none;}
   .log{background:rgba(82,52,38,.94); color:#ffe9d0; font-size:12px; height:34px;}
   /* Label Kertas Diary (pilihan Zein): kertas krem bergaris, bilah oranye, selotip */
-  .clockcap{position:absolute; top:13px; right:10px; z-index:4; display:flex; align-items:center; gap:5px; line-height:1; padding:6px 11px 6px 17px; border-radius:5px 12px 12px 5px; background:repeating-linear-gradient(180deg,#fff8e7 0 11px,#f3e2bd 11px 12px); border:2px solid #e8cf9f; color:#6b4028; font-size:11px; font-weight:800; letter-spacing:.3px; box-shadow:0 3px 8px rgba(120,70,30,.25); transform:rotate(-1deg); pointer-events:none;}
+  .clockcap{position:absolute; top:13px; right:10px; z-index:4; display:flex; align-items:center; gap:6px; line-height:1; padding:6px 10px 6px 16px; border-radius:5px 12px 12px 5px; background:repeating-linear-gradient(180deg,#fff8e7 0 11px,#f3e2bd 11px 12px); border:2px solid #e8cf9f; color:#6b4028; font-family:Georgia,serif; font-size:11px; font-weight:700; letter-spacing:.3px; box-shadow:0 3px 8px rgba(120,70,30,.25); transform:rotate(-1deg); pointer-events:none;}
   .clockcap:before{content:''; position:absolute; left:0; top:0; bottom:0; width:8px; background:#f07f3c; border-radius:4px 0 0 4px;}
-  .clockcap:after{content:''; position:absolute; top:-7px; left:42%; width:42px; height:12px; background:rgba(255,231,150,.85); transform:rotate(-4deg); border-radius:2px;}
-  .clockcap svg{width:14px; height:14px; flex:none;}
+  .clockcap:after{content:''; position:absolute; top:-7px; left:38%; width:32px; height:12px; background:rgba(255,231,150,.85); transform:rotate(-4deg); border-radius:2px;}
   .clockcap .csep{width:2px; height:12px; border-radius:2px; background:#d9b77c; display:block;}
   .spanel{position:relative; margin:22px 2px 12px; padding:16px 12px 12px; border-radius:24px; background:rgba(255,248,238,.86); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border:2px solid rgba(255,255,255,.85); box-shadow:0 12px 28px rgba(60,30,10,.16),0 2px 6px rgba(60,30,10,.06);}
   .spanel:after{content:''; position:absolute; left:8%; right:8%; bottom:-13px; height:24px; background:rgba(40,20,10,.2); filter:blur(14px); border-radius:50%; z-index:-1; pointer-events:none;}
@@ -244,7 +243,7 @@
     .logoWrap svg{max-width:215px;} .hbtn{width:40px; height:40px;} .hbtn svg{width:21px; height:21px;}
     .nb{font-size:9px;} .nb svg{width:28px; height:28px;} .nb.mid .gm{width:56px; height:56px;} .nb.mid .gm svg{width:33px; height:33px;}
     .spstage{font-size:12px;} .pav{width:62px; height:62px;} .pav canvas{width:52px; height:52px;}
-    .stats{gap:8px 12px; padding:11px 11px;} .srow{font-size:11px;} .srow .sl{width:48px;} .clockcap{font-size:10px; padding:5px 9px 5px 15px;}
+    .stats{gap:8px 12px; padding:11px 11px;} .srow{font-size:11px;} .srow .sl{width:48px;} .clockcap{font-size:10px; padding:5px 8px 5px 14px;}
   }
   /* ARCADE */
   .pills{display:flex; gap:6px; justify-content:center; margin:6px 0; flex-wrap:wrap;}
@@ -738,7 +737,7 @@ body.result-guard #arcAgain{pointer-events:none;}
 <g fill="#ffd166" stroke="#e0a030" stroke-width=".6"><path d="M22 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M238 16 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z"/><path d="M88 8 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z"/><path d="M174 10 l1.4 3.4 3.4 1.4 -3.4 1.4 -1.4 3.4 -1.4 -3.4 -3.4 -1.4 3.4 -1.4z"/></g></svg></div>
       <button class="hbtn" onclick="openSettings()" title="Pengaturan" aria-label="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="#6b4a36" stroke-width="3.4" stroke-dasharray="3.6 3.6"/><circle cx="12" cy="12" r="6.4" fill="#6b4a36"/><circle cx="12" cy="12" r="2.6" fill="#fff4e0"/></svg></button>
     </div>
-    <div class="screen"><div class="scene"><canvas id="cv" width="200" height="125"></canvas><div class="bubble" id="bubble"></div><div class="clockcap"><svg viewBox="0 0 16 16"><rect x="1.5" y="2.5" width="13" height="12" rx="2.5" fill="#fff"/><rect x="1.5" y="2.5" width="13" height="4" rx="2" fill="#ff7a6a"/><rect x="4.2" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><rect x="10" y="1" width="1.8" height="3" rx=".9" fill="#8a5a4a"/><g fill="#8a6a5a"><rect x="3.6" y="8" width="2" height="2"/><rect x="7" y="8" width="2" height="2"/><rect x="10.4" y="8" width="2" height="2"/><rect x="3.6" y="11" width="2" height="2"/><rect x="7" y="11" width="2" height="2"/></g></svg><span id="clkDay">Hari 1</span><i class="csep"></i><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="#fff"/><circle cx="8" cy="8" r="6.6" fill="none" stroke="#8a6a5a" stroke-width="1.4"/><path d="M8 4.2 V8 L10.6 9.6" stroke="#8a6a5a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="clkTime">08:00</span><span id="clkIc">☀️</span></div><div class="arcStage" id="arcStage"><div class="arcCar" id="arcCar"></div><div class="arcPlay" id="arcPlay"><canvas id="gameCanvas" width="300" height="170"></canvas><div id="gameResult" class="result" style="display:none"></div></div></div></div><div class="log" id="log">Halo!</div></div>
+    <div class="screen"><div class="scene"><canvas id="cv" width="200" height="125"></canvas><div class="bubble" id="bubble"></div><div class="clockcap"><span id="clkDay">Hari 1</span><i class="csep"></i><span id="clkTime">08:00</span></div><div class="arcStage" id="arcStage"><div class="arcCar" id="arcCar"></div><div class="arcPlay" id="arcPlay"><canvas id="gameCanvas" width="300" height="170"></canvas><div id="gameResult" class="result" style="display:none"></div></div></div></div><div class="log" id="log">Halo!</div></div>
     <div class="spanel arcInfo" id="arcInfo" style="display:none"><div class="sptab">ARCADE</div>
       <div class="arcHead"><span class="pill"><i id="icCoin"></i><b id="arcadeCoin">0</b></span><span class="pill"><i id="icBolt"></i><b id="arcadeEnergy">0</b></span><span class="pill" id="sndBtn" onclick="toggleSnd()" style="cursor:pointer"></span><span class="pill" id="gameScore" style="display:none">Skor: 0</span><span class="pill" id="gameTime" style="display:none"></span></div>
       <div class="arcTabs" id="arcTabs"><button class="on" onclick="arcTab('info')">Keterangan</button><button onclick="arcTab('rec')">Riwayat</button></div>
@@ -4079,7 +4078,7 @@ function update(){
   setCoin(s.coin); setTxt('lvl',s.level);
   var stg=getStage(), pd=Math.floor(ageDays())+1;
   setTxt('stage',STAGE_EMO[stg]+' '+STAGE_NAME[stg]+' - '+s.name);
-  var hh=Math.floor(s.minute/60), mm=s.minute%60; setTxt('clkDay','Hari '+pd); setTxt('clkTime',(hh<10?'0'+hh:hh)+':'+(mm<10?'0'+mm:mm)); setTxt('clkIc',((hh>=6&&hh<18)?'☀️':'🌙'));
+  var hh=Math.floor(s.minute/60), mm=s.minute%60; setTxt('clkDay','Hari '+pd); setTxt('clkTime',(hh<10?'0'+hh:hh)+':'+(mm<10?'0'+mm:mm));
   var ne=nextEvoLv();
   var enM=(typeof LANG!=='undefined'&&LANG==='en'), pNow=persOf();
   var persTxt=pNow?(PERS[pNow].i+' '+(enM?PERS[pNow].en:PERS[pNow].n)):'😊 Normal';
@@ -13355,7 +13354,7 @@ var CSS='#krCanvas{position:absolute;inset:0;width:100%;height:100%;image-render
 'body.krPanel .stats:not(.arcCtl){display:block;padding:8px 10px}'+'body.krPanel .spanel:not(.arcInfo),body.krPanel .stats:not(.arcCtl){background:linear-gradient(180deg,#2e2622,#241c19);border:1px solid #4a3a30;border-radius:20px;box-shadow:0 10px 24px rgba(35,20,10,.35);color:#f7ead9}'+'body.krPanel .spanel:not(.arcInfo) *,body.krPanel .stats:not(.arcCtl) *{font-family:Georgia,"Times New Roman",serif!important;font-weight:700!important}'+
 'body.krPanel .stats:not(.arcCtl) .srow{display:none}'+
 '#krTop{padding:2px 2px 0}'+
-'#krRoute{display:grid;grid-template-columns:1fr;gap:5px;color:#f7ead9;line-height:1.25}'+'.pk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}'+'.pk-reg{display:flex;align-items:center;gap:7px;min-width:0}'+'.pk-reg .reg{font-size:17px;line-height:1.15;color:#fff6e8;overflow-wrap:anywhere}'+'#krRoute .km{font-size:23px;line-height:1;color:#ffb15e;white-space:nowrap;font-variant-numeric:tabular-nums}'+'#krRoute .km small{font-size:10px;opacity:.75}'+'.pk-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px}'+'.pk-next,.pk-pass{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:6px 9px}'+'.pk-lab{font-size:8.5px;letter-spacing:1.2px;opacity:.6}'+'.pk-nextTxt{font-size:13px;line-height:1.25;color:#fff6e8;overflow-wrap:anywhere}'+'.pk-passTxt{font-size:11.5px;line-height:1.3;color:#e8d8c4;overflow-wrap:anywhere}'+'.pk-passTxt b{color:#ffb15e}'+'#krPassIcons{display:flex;gap:3px;align-items:center;min-height:24px}'+'#krPassIcons button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;margin:0;border-radius:50%;border:1.5px solid rgba(255,177,94,.4);background:rgba(255,255,255,.08);font-size:13px;line-height:1;cursor:pointer;box-shadow:none;}'+'#krPassIcons button.boarding{border-style:dashed;background:rgba(255,255,255,.04)}'+'#krPassIcons button.talk{background:#ffe3b8;border-color:#f58a2a;box-shadow:0 0 0 2px rgba(245,138,42,.55),0 0 9px rgba(245,160,60,.85);transform:scale(1.10)}'+'#krPassIcons button.sel{outline:2px solid #7fb069;outline-offset:1px}'+'#krPassIcons button .sad{position:absolute;right:-3px;bottom:-4px;font-size:9px;line-height:1}'+'#krPassIcons .empty{font-size:11px;opacity:.55;letter-spacing:2px;color:#f7ead9}'+'#krRuteBtn{flex:0 0 auto;min-height:24px;padding:3px 9px;border-radius:999px;border:1.5px solid rgba(255,177,94,.65);background:transparent;color:#ffb15e;font-size:11.5px;cursor:pointer;box-shadow:none;margin-top:1px}'+'#krRuteBtn:active{transform:scale(.97)}'+'#krBar{height:5px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:5px 0 1px}'+'#krFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#e8a33d,#ffb15e)}'+'#krSheetWrap{position:absolute;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;background:rgba(45,28,18,.28);opacity:0;pointer-events:none;transition:opacity .22s}'+
+'#krRoute{display:grid;grid-template-columns:1fr;gap:5px;color:#f7ead9;line-height:1.25}'+'.pk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}'+'.pk-reg{display:flex;align-items:center;gap:7px;min-width:0}'+'.pk-reg .reg{font-size:17px;line-height:1.15;color:#fff6e8;overflow-wrap:anywhere}'+'#krRoute .km{font-size:23px;line-height:1;color:#ffb15e;white-space:nowrap;font-variant-numeric:tabular-nums}'+'#krRoute .km small{font-size:10px;opacity:.75}'+'.pk-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px}'+'.pk-next,.pk-pass{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:6px 9px}'+'.pk-lab{font-size:8.5px;letter-spacing:1.2px;opacity:.6}'+'.pk-nextTxt{font-size:13px;line-height:1.25;color:#fff6e8;overflow-wrap:anywhere}'+'.pk-passTxt{font-size:11.5px;line-height:1.3;color:#e8d8c4;overflow-wrap:anywhere}'+'.pk-passTxt b{color:#ffb15e}'+'#krPassIcons{display:flex;gap:3px;align-items:center;min-height:24px}'+'#krPassIcons button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;margin:0;border-radius:50%;border:1.5px solid rgba(255,177,94,.4);background:rgba(255,255,255,.08);font-size:13px;line-height:1;cursor:pointer;box-shadow:none;}'+'#krPassIcons button.boarding{border-style:dashed;background:rgba(255,255,255,.04)}'+'#krPassIcons button.talk{background:#ffe3b8;border-color:#f58a2a;box-shadow:0 0 0 2px rgba(245,138,42,.55),0 0 9px rgba(245,160,60,.85);transform:scale(1.10)}'+'#krPassIcons button.sel{outline:2px solid #7fb069;outline-offset:1px}'+'#krPassIcons .empty{font-size:11px;opacity:.55;letter-spacing:2px;color:#f7ead9}'+'#krRuteBtn{flex:0 0 auto;min-height:24px;padding:3px 9px;border-radius:999px;border:1.5px solid rgba(255,177,94,.65);background:transparent;color:#ffb15e;font-size:11.5px;cursor:pointer;box-shadow:none;margin-top:1px}'+'#krRuteBtn:active{transform:scale(.97)}'+'#krBar{height:5px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:5px 0 1px}'+'#krFill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#e8a33d,#ffb15e)}'+'#krSheetWrap{position:absolute;inset:0;z-index:8;display:flex;align-items:flex-end;justify-content:center;background:rgba(45,28,18,.28);opacity:0;pointer-events:none;transition:opacity .22s}'+
 '#krSheetWrap.open{opacity:1;pointer-events:auto}'+
 '#krSheet{width:calc(100% - 18px);max-height:88%;margin:0 9px 9px;background:#fff8ee;border:2px solid #f0d7b8;border-radius:18px;box-shadow:0 14px 34px rgba(60,30,10,.34);padding:10px 10px 8px;transform:translateY(18px);transition:transform .24s ease;overflow:hidden}'+
 '#krSheetWrap.open #krSheet{transform:translateY(0)}'+
@@ -13425,11 +13424,9 @@ function sisaKe(dest){
 }
 function syncClockLabel(){
  var m=gameMinute(),hh=Math.floor(m/60),mm=m%60;
- var te=document.getElementById('clkTime'),ie=document.getElementById('clkIc');
+ var te=document.getElementById('clkTime');
  var txt=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
  if(te&&te.textContent!==txt)te.textContent=txt;
- var ic=PHASES[phaseOf(m)].ic;
- if(ie&&ie.textContent!==ic)ie.textContent=ic;
 }
 function toast(html){
  var scene=document.querySelector('#gameScreen .scene');if(!scene||!live.on)return;
@@ -13701,12 +13698,12 @@ function refreshPanel(){
  if(live.selPass!=null&&live.selPass>=icons.length)live.selPass=null;
  var iconHtml=icons.length?icons.map(function(it,i){
    var q=it.q,cls=(it.boarding?'boarding':'')+(live.talk&&live.talkSeat===i?' talk':'')+(live.selPass===i?' sel':'');
-   return '<button class="'+cls.trim()+'" title="'+PASS[q.kind].n+' → '+THEMES[q.dest].n[li()]+'" aria-label="'+PASS[q.kind].n+(en()?' heading to ':' tujuan ')+THEMES[q.dest].n[li()]+'" onclick="__KR.pilihPass('+i+')">'+PASS[q.kind].ic+(q.disappointed?'<span class="sad">😔</span>':'')+'</button>';
+   return '<button class="'+cls.trim()+'" title="'+PASS[q.kind].n+' → '+THEMES[q.dest].n[li()]+'" aria-label="'+PASS[q.kind].n+(en()?' heading to ':' tujuan ')+THEMES[q.dest].n[li()]+'" onclick="__KR.pilihPass('+i+')">'+PASS[q.kind].ic+'</button>';
   }).join(''):'<span class="empty">○○○○</span>';
  var ringkas,terpilih=false;
  if(live.selPass!=null&&icons[live.selPass]){
   var sq=icons[live.selPass].q;terpilih=true;
-  ringkas='<b>'+PASS[sq.kind].n+'</b> → '+THEMES[sq.dest].short[li()]+' · '+(en()?'alights in ':'turun ')+fmtKm(sisaKe(sq.dest))+' km'+(sq.disappointed?' 😔':'');
+  ringkas='<b>'+PASS[sq.kind].n+'</b> → '+THEMES[sq.dest].short[li()]+' · '+(en()?'alights in ':'turun ')+fmtKm(sisaKe(sq.dest))+' km';
  }else if(live.passengers.length){
   var dekat=live.passengers.slice().sort(function(a,b){return sisaKe(a.dest)-sisaKe(b.dest);})[0];
   ringkas=live.passengers.length+(en()?' passengers · next off <b>':' penumpang · turun <b>')+THEMES[dekat.dest].singkat[li()]+'</b>';
@@ -15238,7 +15235,7 @@ window.__KR={enter:enter,show:enter,exit:exit,hub:hub,step:step,rute:rute,openPa
   minute:gameMinute(),phaseOfDay:phaseOf(gameMinute()),
   clock:{visible:(function(){var e=document.querySelector('.clockcap');return !!e&&getComputedStyle(e).display!=='none';})(),
    text:(document.getElementById('clkTime')||{}).textContent||null,
-   icon:(document.getElementById('clkIc')||{}).textContent||null},
+   icon:null},
   weather:weatherNow(),
   panel:document.body.classList.contains('krPanel'),
   sheetOpen:!!(document.getElementById('krPageDim')||{}).classList&&document.getElementById('krPageDim').classList.contains('open'),
