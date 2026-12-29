@@ -14834,7 +14834,7 @@ function drawScene(x){
  x.drawImage(tsp,77-tw,-25,tw,50);drawCalls++;
  var ang=live.dist/7;
  var wpos=[[-64,18,6],[-44,18,6],[-18,18,6],[2,18,6],[30,19,7],[52,19,7]];
- for(var wi=0;wi<wagonAttached().length;wi++){wpos.push([-74-wi*40,18,6]);wpos.push([-92-wi*40,18,6]);}
+ for(var wi=0;wi<wagonAttached().length;wi++){wpos.push([-88-wi*40,18,6]);wpos.push([-110-wi*40,18,6]);}
  wpos.forEach(function(w){wheel(x,w[0],w[1]-bob*.65,w[2],ang);});
  x.restore();
  drawPassengers(x,live.t);
