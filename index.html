@@ -924,7 +924,7 @@ function checkEvolution(){
 }
 
 /* ===== KEPRIBADIAN: sering elus = Manja, sering main arcade = Aktif, sering lapar = Pemarah ===== */
-var PERS={manja:{n:'Manja',en:'Clingy',i:'🥰',th:10,msg:'Sering diusap, jadi manja! 🥰',enMsg:'Petted so often, now clingy! 🥰'},aktif:{n:'Aktif',en:'Active',i:'⚡',th:9,msg:'Sering diajak main, jadi aktif! ⚡',enMsg:'Played with so often, now active! ⚡'},pemarah:{n:'Pemarah',en:'Grumpy',i:'😠',th:12,msg:'Sering dibiarkan lapar, jadi pemarah... 😠',enMsg:'Left hungry so often, now grumpy... 😠'}}; function persEnsure(){ if(!s) return null; if(!s.pers||typeof s.pers!=='object'||Array.isArray(s.pers)) s.pers={}; for(var k in PERS){ var v=Number(s.pers[k]); s.pers[k]=isFinite(v)?Math.max(0,Math.min(999,v)):0; } if(!s.persCd||typeof s.persCd!=='object'||Array.isArray(s.persCd)) s.persCd={}; for(var k2 in s.persCd){ var v2=Number(s.persCd[k2]); if(!isFinite(v2)||v2<0) delete s.persCd[k2]; else s.persCd[k2]=v2; } if(s.persSeen&&s.persSeen!=='normal'&&!PERS[s.persSeen]) s.persSeen='normal'; return s.pers; }
+var PERS={manja:{n:'Manja',en:'Clingy',i:'🥰',th:10,msg:'Sering diusap, jadi manja! 🥰',enMsg:'Petted so often, now clingy! 🥰'},aktif:{n:'Aktif',en:'Active',i:'⚡',th:9,msg:'Sering diajak main, jadi aktif! ⚡',enMsg:'Played with so often, now active! ⚡'},pemarah:{n:'Pemarah',en:'Grumpy',i:'😠',th:12,msg:'Sering dibiarkan lapar, jadi pemarah... 😠',enMsg:'Left hungry so often, now grumpy... 😠'}}; function persEnsure(){ if(!s) return null; if(!s.pers||typeof s.pers!=='object'||Array.isArray(s.pers)) s.pers={}; for(var k in PERS){ var v=Number(s.pers[k]); s.pers[k]=isFinite(v)?Math.max(0,Math.min(PERS[k].th*3,v)):0; } if(!s.persCd||typeof s.persCd!=='object'||Array.isArray(s.persCd)) s.persCd={}; for(var k2 in s.persCd){ var v2=Number(s.persCd[k2]); if(!isFinite(v2)||v2<0) delete s.persCd[k2]; else s.persCd[k2]=v2; } if(s.persSeen&&s.persSeen!=='normal'&&!PERS[s.persSeen]) s.persSeen='normal'; return s.pers; }
 var persMemo={f:-99,v:null,s:null};
 function persOf(force){
   if(!s||!persEnsure()) return null;
@@ -935,7 +935,7 @@ function persCalc(){
   if(!s||!persEnsure()) return null;
   var cur=(s.persSeen&&s.persSeen!=='normal'&&PERS[s.persSeen])?s.persSeen:null, best=null, bv=0, k, v;
   for(k in PERS){ v=(s.pers[k]||0)/PERS[k].th; if(v>=1&&v>bv){ best=k; bv=v; } }
-  if(cur&&best!==cur){ var cv=(s.pers[cur]||0)/PERS[cur].th; if(cv>=0.7&&bv<cv*1.3) return cur; }   /* histeresis: sifat tidak gonta-ganti */
+  if(cur&&best!==cur){ var cv=(s.pers[cur]||0)/PERS[cur].th; if(cv>=0.7&&bv<cv*(cur==='pemarah'?1:1.3)) return cur; }   /* histeresis: sifat tidak gonta-ganti */
   return best;
 }
 function petReact(){
@@ -959,8 +959,12 @@ function checkPers(){
 /* cdMs: anti farming beruntun. */
 function persAdd(k,n,cdMs){ if(!s||!persEnsure()||!PERS[k]) return false;
   if(cdMs){ var now=Date.now(); if(now-(s.persCd[k]||0)<cdMs) return false; s.persCd[k]=now; }
-  s.pers[k]=Math.max(0,Math.min(999,(s.pers[k]||0)+n)); checkPers(); return true; }
-function persDecay(){ if(!s||!persEnsure()) return; for(var k in PERS) if(s.pers[k]) s.pers[k]*=0.9993; checkPers(); }
+  s.pers[k]=Math.max(0,Math.min(PERS[k].th*3,(s.pers[k]||0)+n)); checkPers(); return true; }
+function persDecay(){ if(!s||!persEnsure()) return; for(var k in PERS) if(s.pers[k]) s.pers[k]*=(k==='pemarah'?0.998:0.9993); checkPers(); }
+/* v92: skor sifat ikut turun selama game tertutup (Pemarah lebih cepat pulih),
+   supaya sifat tidak terkunci berhari-hari. Dipakai catchUp() saat memuat. */
+function persCatchUp(ms){ if(!s||!persEnsure()||!(ms>0)) return; var h=ms/3600000;
+  for(var k in PERS) if(s.pers[k]) s.pers[k]*=Math.pow(k==='pemarah'?0.85:0.97,h); }
 
 /* ===== AKIBAT MERAWAT tahap 1: pola perawatan membentuk wujud dewasa =====
    Catatan tersembunyi lima dimensi (0-100), rata-rata bergerak lambat dari
@@ -4328,7 +4332,7 @@ window.svImportFile=function(input){
         ['hunger','happy','energy','clean','health'].forEach(function(k){ if(!isFinite(s[k])) s[k]=80; });
         if(!isFinite(s.minute)) s.minute=480; if(!isFinite(s.day)||s.day<1) s.day=1;
         if(!s.bornAt) s.bornAt=Date.now()-(((s.day-1)+s.minute/1440)*12*60000);
-        migrate(); s.stageSeen=levelStage(); rollMissions(); initWorld(); pickBehavior();
+        migrate(); persCatchUp(Date.now()-(s.savedAt||Date.now())); s.stageSeen=levelStage(); rollMissions(); initWorld(); pickBehavior();
         update(); saveNow();
         askConfirm(svEn()?'✅ Save restored':'✅ Simpanan dipulihkan',
           svEn()?('<b>'+svEsc(s.name)+'</b> Lv '+s.level+' is back in Slot '+currentSlot+'.')
@@ -4377,7 +4381,9 @@ function migrate(){
   if(s.digest==null) s.digest=0; if(!s.trough) s.trough={p:0}; if(s.lightsOff==null) s.lightsOff=!!s.sleeping; if(!s.level){ s.level=1; s.xp=0; } if(s.xpCurve!==2){ if(s.level<MAXLV) s.xp=Math.floor((s.xp||0)/xpNeedOld(s.level)*xpNeed(s.level)); s.xpCurve=2; } if(!s.pers) s.pers={}; if(!s.persSeen) s.persSeen='normal'; if(!s.crit) s.crit=[]; if(!s.cout) s.cout=[]; if(!s.eggs) s.eggs=[]; if(!s.crSeq) s.crSeq=1; if(typeof expEnsure==='function') expEnsure(); s.wantPoop=!!s.wantPoop; s.realtime=true; try{ localStorage.removeItem('cpa_rt'); }catch(e){} syncClock(); if(!s.best) s.best={}; careEnsure();
 }
 function catchUp(){
-  var el=s.savedAt?Math.min(Date.now()-s.savedAt,12*3600*1000):0; if(el<60000) return;
+  var rawEl=s.savedAt?Math.max(0,Date.now()-s.savedAt):0;
+  if(rawEl>=60000) persCatchUp(rawEl);
+  var el=Math.min(rawEl,12*3600*1000); if(el<60000) return;
   var ticks=el/5000, used, msg='', woke=false;
   if(s.sleeping){
     /* tidur: energi terus bertambah; makan & senang tetap berjalan normal selama game ditutup */
@@ -4416,7 +4422,7 @@ setInterval(function(){
   if(s.lightsOff&&!s.sleeping){ s.lampT=(s.lampT||0)+1; if(s.lampT%12===1) petSay('Nyalakan lampunya dong 💡',3500,1); }
   var k=(s.hunger<20?1:0)+(s.clean<20?1:0)+(s.energy<15?1:0);
   if(k>=2) s.health=Math.max(0,s.health-0.5); else if(s.hunger>50&&!s.sleeping) s.health=Math.min(100,s.health+0.3);
-  if(s.hunger<20&&!s.sleeping) persAdd('pemarah',0.4); persDecay(); careTick(); weatherTick(); visitTick(); eggTick(); critTick(); if(typeof expTick==='function') expTick(); checkEvolution();
+  if(s.hunger<20&&!s.sleeping) persAdd('pemarah',0.05); persDecay(); careTick(); weatherTick(); visitTick(); eggTick(); critTick(); if(typeof expTick==='function') expTick(); checkEvolution();
   update(); save();
 },5000);
 
